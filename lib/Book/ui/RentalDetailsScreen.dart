@@ -274,7 +274,7 @@ class _RentalDetailsScreenState
           height: 64,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: _background.withOpacity(0.82),
+            color: _background.withValues(alpha: 0.82),
             border: const Border(
               bottom: BorderSide(
                 color: Color(0x33BDC8D1),
@@ -613,7 +613,7 @@ class _RentalDetailsScreenState
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        Colors.black.withOpacity(0.18),
+                        Colors.black.withValues(alpha: 0.18),
                       ],
                     ),
                   ),
@@ -628,7 +628,7 @@ class _RentalDetailsScreenState
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.92),
+                    color: Colors.white.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Row(
@@ -677,7 +677,7 @@ class _RentalDetailsScreenState
               12,
             ),
             decoration: BoxDecoration(
-              color: _background.withOpacity(0.9),
+              color: _background.withValues(alpha: 0.9),
               border: const Border(
                 top: BorderSide(
                   color: Color(0x4DBDC8D1),

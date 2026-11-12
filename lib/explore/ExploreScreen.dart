@@ -308,7 +308,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           height: 66,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.75),
+            color: Colors.white.withValues(alpha: 0.75),
             border: const Border(
               bottom: BorderSide(
                 color: Color(0x4DBDC8D1),
@@ -828,7 +828,7 @@ class _PartnerCafeCard extends StatelessWidget {
           sigmaY: 12,
         ),
         child: Material(
-          color: Colors.white.withOpacity(0.72),
+          color: Colors.white.withValues(alpha: 0.72),
           child: InkWell(
             onTap: onTap,
             child: Container(
@@ -922,7 +922,7 @@ class _CafeImage extends StatelessWidget {
                 vertical: 6,
               ),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.92),
+                color: Colors.white.withValues(alpha: 0.92),
                 borderRadius: BorderRadius.circular(10),
                 boxShadow: const [
                   BoxShadow(
@@ -1208,7 +1208,7 @@ class _SectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) trailing!,
+        ?trailing,
       ],
     );
   }

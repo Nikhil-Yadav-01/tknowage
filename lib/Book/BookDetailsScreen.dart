@@ -187,7 +187,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
           height: 64,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.82),
+            color: Colors.white.withValues(alpha: 0.82),
             border: const Border(
               bottom: BorderSide(
                 color: Color(0x33BDC8D1),
@@ -249,10 +249,10 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
             vertical: 42,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.48),
+            color: Colors.white.withValues(alpha: 0.48),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: Colors.white.withOpacity(0.7),
+              color: Colors.white.withValues(alpha: 0.7),
             ),
           ),
           child: Stack(
@@ -262,14 +262,14 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
                 top: -90,
                 right: -80,
                 child: _GlowCircle(
-                  color: _primaryContainer.withOpacity(0.18),
+                  color: _primaryContainer.withValues(alpha: 0.18),
                 ),
               ),
               Positioned(
                 left: -80,
                 bottom: -90,
                 child: _GlowCircle(
-                  color: _secondaryContainer.withOpacity(0.16),
+                  color: _secondaryContainer.withValues(alpha: 0.16),
                 ),
               ),
               if (isDesktop)
@@ -541,7 +541,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
           color: _surfaceContainerHigh,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: _outlineVariant.withOpacity(0.45),
+            color: _outlineVariant.withValues(alpha: 0.45),
           ),
         ),
         child: Stack(
@@ -556,7 +556,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
               width: 54,
               height: 54,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.82),
+                color: Colors.white.withValues(alpha: 0.82),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -601,10 +601,10 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
               12,
             ),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.94),
+              color: Colors.white.withValues(alpha: 0.94),
               border: Border(
                 top: BorderSide(
-                  color: _outlineVariant.withOpacity(0.35),
+                  color: _outlineVariant.withValues(alpha: 0.35),
                 ),
               ),
               boxShadow: const [
@@ -675,7 +675,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
                             style: OutlinedButton.styleFrom(
                               padding: EdgeInsets.zero,
                               side: BorderSide(
-                                color: _outlineVariant.withOpacity(0.55),
+                                color: _outlineVariant.withValues(alpha: 0.55),
                               ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -780,9 +780,9 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
                                 backgroundColor: _primaryContainer,
                                 foregroundColor: Colors.white,
                                 disabledBackgroundColor:
-                                _primaryContainer.withOpacity(0.6),
+                                _primaryContainer.withValues(alpha: 0.6),
                                 elevation: 6,
-                                shadowColor: _primary.withOpacity(0.3),
+                                shadowColor: _primary.withValues(alpha: 0.3),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                 ),
@@ -860,7 +860,7 @@ class _BookInformation extends StatelessWidget {
           decoration: BoxDecoration(
             color:
             _BookDetailsScreenState._secondaryContainer
-                .withOpacity(0.2),
+                .withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(30),
           ),
           child: const Text(
@@ -1182,7 +1182,7 @@ class _AvailabilityCard extends StatelessWidget {
                 style: IconButton.styleFrom(
                   backgroundColor:
                   _BookDetailsScreenState._primaryContainer
-                      .withOpacity(0.12),
+                      .withValues(alpha: 0.12),
                   foregroundColor:
                   _BookDetailsScreenState._primary,
                 ),
@@ -1278,7 +1278,7 @@ class _MapPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Paint linePaint = Paint()
-      ..color = const Color(0xFFBDC8D1).withOpacity(0.45)
+      ..color = const Color(0xFFBDC8D1).withValues(alpha: 0.45)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 

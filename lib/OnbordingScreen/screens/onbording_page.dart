@@ -363,7 +363,7 @@ class _RentalPlanCard extends StatelessWidget {
       height: 98,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.68),
+        color: Colors.white.withValues(alpha: 0.68),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: active
@@ -426,7 +426,7 @@ class _GuaranteeCard extends StatelessWidget {
         vertical: 10,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.88),
+        color: Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white),
         boxShadow: const [
@@ -468,7 +468,7 @@ class _StandardRentalCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.90),
+        color: Colors.white.withValues(alpha: 0.90),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white),
         boxShadow: const [
@@ -529,7 +529,7 @@ class _CafeLocationCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.88),
+        color: Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white),
         boxShadow: const [

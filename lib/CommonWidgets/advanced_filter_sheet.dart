@@ -252,7 +252,7 @@ class _AdvancedFilterSheetState
         width: 42,
         height: 5,
         decoration: BoxDecoration(
-          color: _outlineVariant.withOpacity(0.7),
+          color: _outlineVariant.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(20),
         ),
       ),
@@ -387,9 +387,9 @@ class _AdvancedFilterSheetState
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: _primary,
               inactiveTrackColor:
-              _outlineVariant.withOpacity(0.35),
+              _outlineVariant.withValues(alpha: 0.35),
               thumbColor: Colors.white,
-              overlayColor: _primary.withOpacity(0.12),
+              overlayColor: _primary.withValues(alpha: 0.12),
               rangeThumbShape:
               const RoundRangeSliderThumbShape(
                 enabledThumbRadius: 12,
@@ -472,9 +472,9 @@ class _AdvancedFilterSheetState
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: _primary,
               inactiveTrackColor:
-              _outlineVariant.withOpacity(0.35),
+              _outlineVariant.withValues(alpha: 0.35),
               thumbColor: Colors.white,
-              overlayColor: _primary.withOpacity(0.12),
+              overlayColor: _primary.withValues(alpha: 0.12),
               thumbShape: const RoundSliderThumbShape(
                 enabledThumbRadius: 12,
                 elevation: 4,
@@ -536,7 +536,7 @@ class _AdvancedFilterSheetState
             label: Text(_conditionLabel(condition)),
             selected: selected,
             showCheckmark: false,
-            selectedColor: _primary.withOpacity(0.1),
+            selectedColor: _primary.withValues(alpha: 0.1),
             backgroundColor: Colors.transparent,
             side: BorderSide(
               color: selected
@@ -599,7 +599,7 @@ class _AdvancedFilterSheetState
         ),
         Switch.adaptive(
           value: _filter.availableNow,
-          activeColor: _primary,
+          activeTrackColor: _primary,
           onChanged: (value) {
             setState(() {
               _filter = _filter.copyWith(
@@ -664,7 +664,7 @@ class _AdvancedFilterSheetState
               14,
             ),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.86),
+              color: Colors.white.withValues(alpha: 0.86),
               border: const Border(
                 top: BorderSide(
                   color: Color(0x4DBDC8D1),

@@ -473,7 +473,7 @@ class _WalletScreenState extends State<WalletScreen> {
           height: 66,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.78),
+            color: Colors.white.withValues(alpha: 0.78),
             border: const Border(
               bottom: BorderSide(
                 color: Color(0x33BDC8D1),
@@ -562,7 +562,7 @@ class _WalletScreenState extends State<WalletScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: _outlineVariant.withOpacity(0.35),
+          color: _outlineVariant.withValues(alpha: 0.35),
         ),
         boxShadow: const [
           BoxShadow(
@@ -579,14 +579,14 @@ class _WalletScreenState extends State<WalletScreen> {
             top: -70,
             right: -50,
             child: _GlowCircle(
-              color: _primaryContainer.withOpacity(0.18),
+              color: _primaryContainer.withValues(alpha: 0.18),
             ),
           ),
           Positioned(
             bottom: -80,
             left: -60,
             child: _GlowCircle(
-              color: _secondaryContainer.withOpacity(0.14),
+              color: _secondaryContainer.withValues(alpha: 0.14),
             ),
           ),
           Column(
@@ -642,7 +642,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         backgroundColor: _primaryContainer,
                         foregroundColor: Colors.white,
                         disabledBackgroundColor:
-                        _primaryContainer.withOpacity(0.65),
+                        _primaryContainer.withValues(alpha: 0.65),
                         elevation: 4,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -822,7 +822,7 @@ class _WalletStatCard extends StatelessWidget {
         color: _WalletScreenState._surfaceContainerLow,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: _WalletScreenState._outlineVariant.withOpacity(0.3),
+          color: _WalletScreenState._outlineVariant.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -904,7 +904,7 @@ class _TransactionCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color:
-              _WalletScreenState._outlineVariant.withOpacity(0.25),
+              _WalletScreenState._outlineVariant.withValues(alpha: 0.25),
             ),
           ),
           child: Row(
@@ -1008,7 +1008,7 @@ class _PaymentMethodCard extends StatelessWidget {
         color: _WalletScreenState._surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: _WalletScreenState._outlineVariant.withOpacity(0.35),
+          color: _WalletScreenState._outlineVariant.withValues(alpha: 0.35),
         ),
       ),
       child: Column(

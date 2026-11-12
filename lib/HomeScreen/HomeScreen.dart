@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../explore/ExploreScreen.dart';
 import '../Book/BookDetailsScreen.dart';
-import '../CommonWidgets/search_results_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -213,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
           height: 72,
           padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
-            color: _background.withOpacity(0.82),
+            color: _background.withValues(alpha: 0.82),
             border: const Border(
               bottom: BorderSide(
                 color: Color(0x1ABDC8D1),
@@ -498,7 +497,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Icon(
                 Icons.menu_book_rounded,
                 size: 175,
-                color: Colors.white.withOpacity(0.18),
+                color: Colors.white.withValues(alpha: 0.18),
               ),
             ),
             Column(
@@ -869,7 +868,7 @@ class _GlassDashboardCard extends StatelessWidget {
           width: 145,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.72),
+            color: Colors.white.withValues(alpha: 0.72),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: const Color(0x4DBDC8D1),
@@ -949,7 +948,7 @@ class _TrendingBookCard extends StatelessWidget {
                 top: 12,
                 right: 12,
                 child: Material(
-                  color: Colors.white.withOpacity(0.92),
+                  color: Colors.white.withValues(alpha: 0.92),
                   shape: const CircleBorder(),
                   child: InkWell(
                     onTap: onFavoriteTap,
@@ -1054,7 +1053,7 @@ class _CafeCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF00658E)
-                            .withOpacity(0.92),
+                            .withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(22),
                       ),
                       child: Text(
@@ -1404,7 +1403,7 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
         ),
-        if (trailing != null) trailing!,
+        ?trailing,
       ],
     );
   }

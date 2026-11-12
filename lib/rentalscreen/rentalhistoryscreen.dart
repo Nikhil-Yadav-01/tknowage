@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import 'package:tnacostumer/rentalscreen/rentaldetailsscreen.dart';
+import 'package:tknowage/rentalscreen/rentaldetailsscreen.dart';
 
 
 class RentalHistoryScreen extends StatefulWidget {
@@ -177,7 +177,7 @@ class _RentalHistoryScreenState extends State<RentalHistoryScreen> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: filters.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                     const SizedBox(width: 8),
                     itemBuilder: (context, index) {
                       final filter = filters[index];
@@ -220,7 +220,7 @@ class _RentalHistoryScreenState extends State<RentalHistoryScreen> {
                 20, 4, 20, 24,
               ),
               itemCount: filteredRentals.length,
-              separatorBuilder: (_, __) =>
+              separatorBuilder: (_, _) =>
               const SizedBox(height: 16),
               itemBuilder: (context, index) {
                 return rentalCard(filteredRentals[index]);
@@ -252,7 +252,7 @@ class _RentalHistoryScreenState extends State<RentalHistoryScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.9),
+        color: Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: const Color(0xFFE0E8ED),
@@ -288,7 +288,7 @@ class _RentalHistoryScreenState extends State<RentalHistoryScreen> {
                           width: 88,
                           height: 124,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) {
+                          errorBuilder: (_, _, _) {
                             return Container(
                               width: 88,
                               height: 124,

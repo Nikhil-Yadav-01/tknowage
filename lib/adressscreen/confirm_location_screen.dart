@@ -38,7 +38,7 @@ class _ConfirmLocationScreenState
   String selectedAddress =
       '452 East 57th Street, Manhattan, NY';
 
-  bool _sheetExpanded = true;
+  final bool _sheetExpanded = true;
   bool _satelliteView = false;
 
   @override
@@ -92,7 +92,7 @@ class _ConfirmLocationScreenState
                 fit: BoxFit.cover,
                 color: Colors.white.withAlpha(35),
                 colorBlendMode: BlendMode.lighten,
-                errorBuilder: (_, __, ___) {
+                errorBuilder: (_, _, _) {
                   return const ColoredBox(
                     color: Color(0xFFE4E9EE),
                     child: Center(

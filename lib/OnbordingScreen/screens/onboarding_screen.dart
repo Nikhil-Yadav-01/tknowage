@@ -181,7 +181,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         onPressed: _openLoginScreen,
         style: OutlinedButton.styleFrom(
           foregroundColor: _secondaryColor,
-          backgroundColor: Colors.white.withOpacity(0.18),
+          backgroundColor: Colors.white.withValues(alpha: 0.18),
           side: const BorderSide(
             color: Color(0x6635B6F6),
             width: 1.2,
@@ -628,7 +628,7 @@ class _RentalPlanCard extends StatelessWidget {
       height: 94,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.68),
+        color: Colors.white.withValues(alpha: 0.68),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: active
@@ -697,7 +697,7 @@ class _SmallGlassCard extends StatelessWidget {
         vertical: 10,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.82),
+        color: Colors.white.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white),
         boxShadow: const [
@@ -739,7 +739,7 @@ class _RentalPriceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.84),
+        color: Colors.white.withValues(alpha: 0.84),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white),
         boxShadow: const [

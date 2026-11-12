@@ -142,7 +142,7 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
             horizontal: 12,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.82),
+            color: Colors.white.withValues(alpha: 0.82),
             border: const Border(
               bottom: BorderSide(
                 color: Color(0x33BDC8D1),
@@ -299,7 +299,7 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
           icon: Icons.local_cafe_outlined,
           iconColor: primary,
           iconBackground:
-          primaryContainer.withOpacity(0.16),
+          primaryContainer.withValues(alpha: 0.16),
           title: 'Drop at Café',
           subtitle: 'Nearest Partner: Blue Bottle, Soho',
           onTap: () {
@@ -316,7 +316,7 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
           icon: Icons.local_shipping_outlined,
           iconColor: secondary,
           iconBackground:
-          secondaryContainer.withOpacity(0.18),
+          secondaryContainer.withValues(alpha: 0.18),
           title: 'Home Pickup',
           subtitle: 'Scheduled courier collection',
           badgeText: 'PREMIUM',
@@ -381,7 +381,7 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                           borderRadius:
                           BorderRadius.circular(8),
                           boxShadow: const [
@@ -427,10 +427,10 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: primaryContainer.withOpacity(0.09),
+        color: primaryContainer.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: primaryContainer.withOpacity(0.22),
+          color: primaryContainer.withValues(alpha: 0.22),
         ),
       ),
       child: Stack(
@@ -444,7 +444,7 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
               child: Icon(
                 Icons.auto_stories_rounded,
                 size: 115,
-                color: primary.withOpacity(0.05),
+                color: primary.withValues(alpha: 0.05),
               ),
             ),
           ),
@@ -504,7 +504,7 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
               12,
             ),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.92),
+              color: Colors.white.withValues(alpha: 0.92),
               border: const Border(
                 top: BorderSide(
                   color: Color(0x4DBDC8D1),
@@ -722,7 +722,7 @@ class _ReturnMethodCard extends StatelessWidget {
                                     color:
                                     _ReturnBookScreenState
                                         .tertiaryContainer
-                                        .withOpacity(0.28),
+                                        .withValues(alpha: 0.28),
                                     borderRadius:
                                     BorderRadius.circular(
                                       30,
@@ -779,7 +779,7 @@ class _ReturnMethodCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (child != null) child!,
+                ?child,
               ],
             ),
           ),
@@ -809,7 +809,7 @@ class _GlassCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.74),
+            color: Colors.white.withValues(alpha: 0.74),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: const Color(0xFFE0E8ED),

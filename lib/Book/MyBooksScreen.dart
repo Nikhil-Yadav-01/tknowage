@@ -3,7 +3,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:tnacostumer/Book/ui/RentalDetailsScreen.dart';
+import 'package:tknowage/Book/ui/RentalDetailsScreen.dart';
 
 import '../ReturnAndRefund/ui/ReturnBookScreen.dart';
 
@@ -264,7 +264,7 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
             horizontal: 16,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.78),
+            color: Colors.white.withValues(alpha: 0.78),
             border: const Border(
               bottom: BorderSide(
                 color: Color(0x33BDC8D1),
@@ -374,7 +374,7 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
           Container(
             width: 1,
             height: 54,
-            color: outlineVariant.withOpacity(0.45),
+            color: outlineVariant.withValues(alpha: 0.45),
           ),
           Expanded(
             child: _SummaryItem(
@@ -769,7 +769,7 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
             width: 170,
             height: 170,
             decoration: BoxDecoration(
-              color: primaryContainer.withOpacity(0.18),
+              color: primaryContainer.withValues(alpha: 0.18),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -1136,17 +1136,17 @@ class _ListedBookCard extends StatelessWidget {
     switch (book.type) {
       case _ListingStatus.available:
         badgeColor = _MyBooksScreenState.secondaryContainer
-            .withOpacity(0.2);
+            .withValues(alpha: 0.2);
         badgeText = _MyBooksScreenState.secondary;
 
       case _ListingStatus.rentedOut:
         badgeColor =
-            _MyBooksScreenState.primaryContainer.withOpacity(0.2);
+            _MyBooksScreenState.primaryContainer.withValues(alpha: 0.2);
         badgeText = _MyBooksScreenState.primary;
 
       case _ListingStatus.pending:
         badgeColor =
-            _MyBooksScreenState.tertiaryContainer.withOpacity(0.2);
+            _MyBooksScreenState.tertiaryContainer.withValues(alpha: 0.2);
         badgeText = const Color(0xFF006494);
     }
 
@@ -1491,10 +1491,10 @@ class _HistoryBookCard extends StatelessWidget {
                     color: purchased
                         ? _MyBooksScreenState
                         .secondaryContainer
-                        .withOpacity(0.35)
+                        .withValues(alpha: 0.35)
                         : _MyBooksScreenState
                         .tertiaryContainer
-                        .withOpacity(0.35),
+                        .withValues(alpha: 0.35),
                     borderRadius:
                     BorderRadius.circular(30),
                   ),
@@ -1667,7 +1667,7 @@ class _GlassCard extends StatelessWidget {
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.72),
+            color: Colors.white.withValues(alpha: 0.72),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: const Color(0x80E0E8ED),

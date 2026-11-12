@@ -229,9 +229,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
   Widget _buildHeader() {
     return Material(
-      color: _background.withOpacity(0.96),
+      color: _background.withValues(alpha: 0.96),
       elevation: 1,
-      shadowColor: Colors.black.withOpacity(0.08),
+      shadowColor: Colors.black.withValues(alpha: 0.08),
       child: Column(
         children: [
           Padding(
@@ -261,7 +261,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                     backgroundColor: _surfaceContainer,
                     foregroundColor: _onSurfaceVariant,
                     side: BorderSide(
-                      color: _outlineVariant.withOpacity(0.4),
+                      color: _outlineVariant.withValues(alpha: 0.4),
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(13),
@@ -288,7 +288,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         color: _surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: _outlineVariant.withOpacity(0.4),
+          color: _outlineVariant.withValues(alpha: 0.4),
         ),
       ),
       child: Row(
@@ -369,7 +369,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               size: 16,
             ),
             backgroundColor:
-            _secondaryContainer.withOpacity(0.18),
+            _secondaryContainer.withValues(alpha: 0.18),
             side: const BorderSide(
               color: _secondaryContainer,
             ),
@@ -451,7 +451,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               width: 88,
               height: 88,
               decoration: BoxDecoration(
-                color: _primaryContainer.withOpacity(0.16),
+                color: _primaryContainer.withValues(alpha: 0.16),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -623,7 +623,7 @@ class _SearchBookCard extends StatelessWidget {
             child: Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.42),
+                color: Colors.black.withValues(alpha: 0.42),
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Container(

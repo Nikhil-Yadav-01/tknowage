@@ -578,7 +578,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
               fit: BoxFit.cover,
               color: Colors.white.withAlpha(115),
               colorBlendMode: BlendMode.lighten,
-              errorBuilder: (_, __, ___) {
+              errorBuilder: (_, _, _) {
                 return const ColoredBox(
                   color: Color(0xFFE4E9EE),
                   child: Center(

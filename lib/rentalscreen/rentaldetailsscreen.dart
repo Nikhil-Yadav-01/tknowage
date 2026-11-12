@@ -136,7 +136,7 @@ class RentalDetailsScreen extends StatelessWidget {
                 Image.network(
                   bookImage,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) {
+                  errorBuilder: (_, _, _) {
                     return const ColoredBox(
                       color: Color(0xFFE4E9EE),
                       child: Center(
@@ -432,7 +432,7 @@ class RentalDetailsScreen extends StatelessWidget {
                   Image.network(
                     cafeImage,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) {
+                    errorBuilder: (_, _, _) {
                       return const ColoredBox(
                         color: Color(0xFFE4E9EE),
                         child: Center(

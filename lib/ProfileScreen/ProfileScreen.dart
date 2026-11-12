@@ -3,10 +3,10 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:tnacostumer/wallet&payout/wallet_payouts_screen.dart';
+import 'package:tknowage/wallet&payout/wallet_payouts_screen.dart';
 import '../../rentalscreen/rentalhistoryscreen.dart';
-import 'package:tnacostumer/adressscreen/savedaddressesscreen.dart.dart';
-import 'package:tnacostumer/kycscreen/kyc_status_screen.dart';
+import 'package:tknowage/adressscreen/savedaddressesscreen.dart.dart';
+import 'package:tknowage/kycscreen/kyc_status_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -286,7 +286,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           height: 66,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.78),
+            color: Colors.white.withValues(alpha: 0.78),
             border: const Border(
               bottom: BorderSide(
                 color: Color(0x33BDC8D1),
@@ -661,7 +661,7 @@ class _ProfileStatCard extends StatelessWidget {
             vertical: 16,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.72),
+            color: Colors.white.withValues(alpha: 0.72),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: const Color(0x80E0E8ED),
@@ -727,8 +727,8 @@ class _SettingsSection extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color:
-          _ProfileScreenState._outlineVariant.withOpacity(
-            0.35,
+          _ProfileScreenState._outlineVariant.withValues(
+            alpha: 0.35,
           ),
         ),
         boxShadow: const [
@@ -822,11 +822,11 @@ class _SettingsTile extends StatelessWidget {
         : _ProfileScreenState._primary;
 
     final Color iconBackground = destructive
-        ? _ProfileScreenState._errorContainer.withOpacity(0.35)
+        ? _ProfileScreenState._errorContainer.withValues(alpha: 0.35)
         : neutralIcon
         ? _ProfileScreenState._surfaceContainer
         : _ProfileScreenState._primaryContainer
-        .withOpacity(0.12);
+        .withValues(alpha: 0.12);
 
     return Material(
       color: Colors.transparent,
@@ -950,7 +950,7 @@ class _SettingsSwitchTile extends StatelessWidget {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeColor: Colors.white,
+            activeThumbColor: Colors.white,
             activeTrackColor:
             _ProfileScreenState._primaryContainer,
             inactiveThumbColor: Colors.white,
