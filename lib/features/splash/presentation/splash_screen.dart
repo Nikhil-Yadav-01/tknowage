@@ -3,6 +3,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/app_gradients.dart';
+import '../../../core/design/app_durations.dart';
+import '../../../core/constants/app_assets.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -31,12 +34,12 @@ class _SplashScreenState extends State<SplashScreen>
   void _initializeAnimations() {
     _fadeController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: AppDurations.splashFade,
     )..forward();
 
     _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: AppDurations.splashFloating,
     )..repeat(reverse: true);
 
     _floatAnimation = Tween<double>(
@@ -45,19 +48,19 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(
       CurvedAnimation(
         parent: _floatController,
-        curve: Curves.easeInOut,
+        curve: AppDurations.defaultCurve,
       ),
     );
 
     _loadingController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2),
+      duration: AppDurations.splashLoading,
     )..repeat();
   }
 
   void _startNavigationTimer() {
     _navigationTimer = Timer(
-      const Duration(seconds: 4),
+      AppDurations.splashTimer,
       _openOnboardingScreen,
     );
   }
@@ -139,11 +142,7 @@ class _SplashScreenState extends State<SplashScreen>
             1,
             cos(animationValue),
           ),
-          colors: const [
-            Color(0xFF081A33),
-            Color(0xFF35B6F6),
-            Color(0xFF66D5FF),
-          ],
+          colors: AppGradients.splashColors,
         ),
       ),
     );
@@ -180,7 +179,7 @@ class _SplashScreenState extends State<SplashScreen>
           height: 220,
           width: 220,
           child: Image.asset(
-            'assets/images/book.png',
+            AppAssets.bookImage,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) {
               return const Icon(

@@ -3,6 +3,8 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/app_formatters.dart';
 
 import '../../books/presentation/book_details_screen.dart';
 import 'widgets/advanced_filter_sheet.dart';
@@ -16,18 +18,18 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryContainer = Color(0xFF35B6F6);
-  static const Color secondary = Color(0xFF006495);
-  static const Color tertiaryContainer = Color(0xFF64B3EC);
-  static const Color background = Color(0xFFF6FAFF);
-  static const Color surfaceContainer = Color(0xFFEAEFF4);
-  static const Color surfaceContainerHigh = Color(0xFFE4E9EE);
-  static const Color surfaceContainerHighest = Color(0xFFDEE3E8);
-  static const Color outline = Color(0xFF6E7881);
-  static const Color outlineVariant = Color(0xFFBDC8D1);
-  static const Color onSurface = Color(0xFF171C20);
-  static const Color onSurfaceVariant = Color(0xFF3E4850);
+  static const Color primary = AppColors.primary;
+  static const Color primaryContainer = AppColors.primaryLight;
+  static const Color secondary = AppColors.secondary;
+  static const Color tertiaryContainer = AppColors.tertiaryContainer;
+  static const Color background = AppColors.backgroundLight;
+  static const Color surfaceContainer = AppColors.surfaceContainer;
+  static const Color surfaceContainerHigh = AppColors.surfaceContainerHigh;
+  static const Color surfaceContainerHighest = AppColors.surfaceContainerHighest;
+  static const Color outline = AppColors.outline;
+  static const Color outlineVariant = AppColors.outlineVariant;
+  static const Color onSurface = AppColors.onSurface;
+  static const Color onSurfaceVariant = AppColors.onSurfaceVariant;
   AdvancedFilterResult _selectedFilter = AdvancedFilterResult.initial();
 
   final TextEditingController _searchController =
@@ -48,7 +50,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
               SearchFilterChipData(
                 id: 'price',
-                label: '< â‚¹50/day',
+                label: '< ${AppFormatters.rupeeSymbol}50/day',
               ),
               SearchFilterChipData(
                 id: 'distance',
@@ -160,7 +162,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _ExploreBook(
       title: 'Atomic Habits',
       author: 'James Clear',
-      rentPrice: 'â‚¹12/day',
+      rentPrice: '${AppFormatters.rupeeSymbol}12/day',
       rating: '4.9',
       rentals: '2.4k rentals',
       imageUrl:
@@ -169,7 +171,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _ExploreBook(
       title: 'The Psychology of Money',
       author: 'Morgan Housel',
-      rentPrice: 'â‚¹15/day',
+      rentPrice: '${AppFormatters.rupeeSymbol}15/day',
       rating: '4.8',
       rentals: '1.8k rentals',
       imageUrl:
@@ -178,7 +180,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _ExploreBook(
       title: 'Essentialism',
       author: 'Greg McKeown',
-      rentPrice: 'â‚¹10/day',
+      rentPrice: '${AppFormatters.rupeeSymbol}10/day',
       rating: '4.7',
       rentals: '900 rentals',
       imageUrl:
@@ -202,7 +204,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       distance: '1.5 km',
       rating: '4.7',
       description:
-      'Minimalist glass-fronted library cafÃ© offering a serene high-end experience.',
+      'Minimalist glass-fronted library caf\u00E9 offering a serene high-end experience.',
       books: '320+ Books Available',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuDVGeygPIx7h65x0y2BpWZ2z43pqDy8DkOvAnS_3BJajY9vuh0uLeY_tpIP6JDoDDyRjei2zp_HpgTx4cB_yJHGK1B_gcFZLLew8mITHZ0OcDJnuR1z07iiFZhMzbLGnFXaobDc5qQxzFqQ_0zZuYqFBoIKRv1o3CvA5tb3XQVfuLhVsoCObfWz3QgTtqxnzFqTONmzDsZC2-oPL3CE5X0h7sMZLfZ8uwCm2n48znebz_iBJTWV6p19NA',
@@ -213,35 +215,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _AffordableBook(
       title: 'The Alchemist',
       author: 'Paulo Coelho',
-      price: 'â‚¹29/day',
+      price: '${AppFormatters.rupeeSymbol}29/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuC3kCul_5W_oElV9BJTx-qtY1bMoZzPAcEGNw_9ko-yalbChXHaNarjKznc1erqc-_-SNmnvUFitz-fM6Mf35dVlWyny9Lu4ytMbClNK-zXfCOrRRlgDTUq-BVlnTGabx5N2pWoGE_pAVYeztj_dhVjgJTqMhNqpb3qC5UuJu-OdKdtAED6gYTKnS6ZnWldwf63902hU3FxcwTqntJjkyxlGzYvpnsnWE3czMdB8BMgc43zktY0jyvjOA',
     ),
     _AffordableBook(
       title: '1984',
       author: 'George Orwell',
-      price: 'â‚¹19/day',
+      price: '${AppFormatters.rupeeSymbol}19/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuDHPHP-KXuhmin_LggsAsByYWLemgJb464PSqEdP1xVVLScVoRRS8hhFb6C8EpoqSiB6GCR1PSjRW1M2tvzf_6Fu9_K5Ip3UpJHzPunATeE3KmTL0tcue7VSaE2x8rsOBYuNwY36t5ICF7DtyfHqWjw_1uH8MfAuMS8h6D6GOOFGDo5GRQs0KbaUHk_nqgBYnUpSyrYjFfVvAEjuWtzLptbYDkMxEAiwHFD-u3ngU_D9M2yUbaNbEm9iA',
     ),
     _AffordableBook(
       title: 'Pride and Prejudice',
       author: 'Jane Austen',
-      price: 'â‚¹35/day',
+      price: '${AppFormatters.rupeeSymbol}35/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuBeLYD_UFwjQ9edsv_9xtwjZnzyKSy6w56agiHccHN3ej2PpHbzi7EV1Esry-4DY73LYibckeYRHqQRoHINfbxLvyNx-XpWhSGNjoq1j_UMpPErTVBRPI3TrEMbfz2zUIQ5fvZIWBTa5xVPQWOd4IP8hqFhcbCBCrKUeWfRImhX8TK7vXrHmzv7SsPYpaRjrvNrO722ljJQZDd7QdiBNLMgI5jAxuFPRWGPw1ZM_PdF0eucdBYISjIiiw',
     ),
     _AffordableBook(
       title: 'Start With Why',
       author: 'Simon Sinek',
-      price: 'â‚¹45/day',
+      price: '${AppFormatters.rupeeSymbol}45/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuCe-e2gZw3rcV0WB5M-nUpur2Diy4c3diWkcl4mBZoKjj_wRDz-lzhAZu1N98xsLCXizj0FI8FW0NIxNdqp3lsJp2OKSPOoq9uw6TE0bJ6ime-9bzzSA3YlygUpQp4iExhW-J4tRfbvozLI_whvAb_9X25ApxVZxH06bcQVSuo9IFbIe1EpsmKUGr3T_DfRyR0gONsOkt-rJe_Hgy6U4Xtj66jBZ9VERJ3nNOe_Ix64W2LN-60GAHGyFw',
     ),
     _AffordableBook(
       title: 'The Great Gatsby',
       author: 'F. Scott Fitzgerald',
-      price: 'â‚¹39/day',
+      price: '${AppFormatters.rupeeSymbol}39/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuBEmMrDystDKX4KZbTydhGtDnnoedUkB0R9kTUpoGi5ZuU6LkWL3cR91t7xtFvldmjiMbag3TX4kiRkK54UNy05ba-3rmNOUam8lj2W5pggbw09BbYe5_63ks33tosQHGgPgfbTR_V1pzaK6ov5eip4AMM9zjADNXbFV3RD2j9ftKTt7ZrnJmvv1Dq8PBFpuprE_gPpll4CDx05nigZdA3Rqbpd3gIXuQcd3xjTEpkD1iAdEZH1LleAKg',
     ),
@@ -450,6 +452,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 },
                 decoration: const InputDecoration(
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  filled: false,
                   hintText: 'Search for titles, authors, or genres...',
                   hintStyle: TextStyle(
                     color: Color(0xFF8A959D),
@@ -593,7 +600,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _SectionHeader(
-            title: 'Partner Book CafÃ©s',
+            title: 'Partner Book Caf\u00E9s',
             subtitle: 'Pick up or read at these cozy spots',
           ),
           const SizedBox(height: 16),
@@ -632,7 +639,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _SectionHeader(
-            title: 'Books Under â‚¹49',
+            title: 'Books Under ${AppFormatters.rupeeSymbol}49',
             subtitle: 'Pocket-friendly reads for your weekend',
           ),
           const SizedBox(height: 16),
@@ -780,7 +787,7 @@ class _TrendingBookCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 7),
                 const Text(
-                  'â€¢',
+                  '\u2022',
                   style: TextStyle(
                     color: Color(0xFFBDC8D1),
                   ),

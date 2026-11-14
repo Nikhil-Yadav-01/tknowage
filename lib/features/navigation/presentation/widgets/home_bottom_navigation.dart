@@ -3,6 +3,10 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/design/app_sizes.dart';
+import '../../../../core/design/app_radii.dart';
 
 enum HomeNavigationItem {
   home,
@@ -22,11 +26,11 @@ class HomeBottomNavigation extends StatelessWidget {
     super.key,
   });
 
-  static const Color _primary = Color(0xFF00658E);
-  static const Color _primaryContainer = Color(0xFF35B6F6);
-  static const Color _selectedText = Color(0xFF004462);
-  static const Color _unselectedText = Color(0xFF3E4850);
-  static const Color _outlineVariant = Color(0xFFBDC8D1);
+  static const Color _primary = AppColors.primary;
+  static const Color _primaryContainer = AppColors.primaryLight;
+  static const Color _selectedText = AppColors.secondaryDark;
+  static const Color _unselectedText = AppColors.bodyText;
+  static const Color _outlineVariant = AppColors.outlineVariant;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,7 @@ class HomeBottomNavigation extends StatelessWidget {
       top: false,
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(22),
+          top: Radius.circular(AppRadii.r22),
         ),
         child: BackdropFilter(
           filter: ImageFilter.blur(
@@ -42,7 +46,7 @@ class HomeBottomNavigation extends StatelessWidget {
             sigmaY: 18,
           ),
           child: Container(
-            height: 82,
+            height: AppSizes.bottomNavBarHeight,
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.78),
@@ -65,31 +69,31 @@ class HomeBottomNavigation extends StatelessWidget {
                   item: HomeNavigationItem.home,
                   icon: Icons.home_outlined,
                   selectedIcon: Icons.home_rounded,
-                  label: 'Home',
+                  label: AppStrings.navHome,
                 ),
                 _buildNavigationItem(
                   item: HomeNavigationItem.explore,
                   icon: Icons.explore_outlined,
                   selectedIcon: Icons.explore_rounded,
-                  label: 'Explore',
+                  label: AppStrings.navExplore,
                 ),
                 _buildNavigationItem(
                   item: HomeNavigationItem.myBooks,
                   icon: Icons.menu_book_outlined,
                   selectedIcon: Icons.menu_book_rounded,
-                  label: 'My Books',
+                  label: AppStrings.navMyBooks,
                 ),
                 _buildNavigationItem(
                   item: HomeNavigationItem.wallet,
                   icon: Icons.account_balance_wallet_outlined,
                   selectedIcon: Icons.account_balance_wallet_rounded,
-                  label: 'Wallet',
+                  label: AppStrings.navWallet,
                 ),
                 _buildNavigationItem(
                   item: HomeNavigationItem.profile,
                   icon: Icons.person_outline_rounded,
                   selectedIcon: Icons.person_rounded,
-                  label: 'Profile',
+                  label: AppStrings.navProfile,
                 ),
               ],
             ),
@@ -116,7 +120,7 @@ class HomeBottomNavigation extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: () => onItemSelected(item),
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(AppRadii.r30),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeInOut,

@@ -1,10 +1,55 @@
 import 'package:flutter/material.dart';
+import 'app_colors.dart';
 
 /// Centralized Typography Tokens & TextStyle Builders
 class AppTypography {
   AppTypography._();
 
   static const String fontFamily = 'Roboto'; // Default fallback font family
+
+  // Semantic Presets for T9A Screens
+  static const TextStyle screenTitle = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.bold,
+    color: AppColors.primary,
+  );
+
+  static const TextStyle sectionHeader = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.bold,
+    color: AppColors.darkText,
+  );
+
+  static const TextStyle cardTitle = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.bold,
+    color: AppColors.darkText,
+  );
+
+  static const TextStyle body = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.normal,
+    color: AppColors.bodyText,
+    height: 1.5,
+  );
+
+  static const TextStyle caption = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.normal,
+    color: AppColors.outline,
+  );
+
+  static const TextStyle price = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+    color: AppColors.primary,
+  );
+
+  static const TextStyle button = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+    color: Colors.white,
+  );
 
   // Display Styles
   static const TextStyle displayLarge = TextStyle(

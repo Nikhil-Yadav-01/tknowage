@@ -1,26 +1,23 @@
 ﻿
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_network_images.dart';
 
 class ActiveRentalDetailsScreen extends StatelessWidget {
   const ActiveRentalDetailsScreen({super.key});
 
-  static const primary = Color(0xFF00658E);
-  static const primaryLight = Color(0xFF35B6F6);
-  static const background = Color(0xFFF4FAFD);
-  static const textColor = Color(0xFF171C20);
-  static const secondaryText = Color(0xFF3E4850);
-  static const outline = Color(0xFFBDC8D1);
-  static const error = Color(0xFFBA1A1A);
-  static const muted = Color(0xFF6E7881);
+  static const primary = AppColors.primary;
+  static const primaryLight = AppColors.primaryLight;
+  static const background = AppColors.backgroundAlt;
+  static const textColor = AppColors.darkText;
+  static const secondaryText = AppColors.bodyText;
+  static const outline = AppColors.outlineVariant;
+  static const error = AppColors.error;
+  static const muted = AppColors.outline;
 
-  static const String bookImage =
-      'https://lh3.googleusercontent.com/aida/'
-      'AP1WRLtiE9fJj3GEGM3PLx80rCFLuphgX0dDISm6TDEn6r9yIzGLkujqEs0mVpf9gBnAEjXqojsu0VOc-lK8VWQ3TOEHu84klgbBZ1D1l4Ls1n7_sgIu0qeg9wQmxXdmtfrCRpBMK1uAi26UMpuoW44xO6dRd4vkswhxjcRQ2GkgAICkzy_I7Spnb9hY844MNotTPN1_1xUgTAFBDUD9cumNZ9gfQ8t_LzmvG7NPrQTaywPJY4vChR-SPiCv3M3b';
-
-  static const String cafeImage =
-      'https://lh3.googleusercontent.com/aida-public/'
-      'AB6AXuBWBWB3A1V0EwsuXNlK8PlSQs_KzjGgYFR4xFCI5V2joFKVLWRcijSqPhGKJajWdMLd5EjGnFkHuHxuye_-C9-1vMrLD8ICsrd25rIkie5x__0ape5dZ1CwsQcqpuQg5ocUIVw8E2gotB0kEEc2PJH0cAUep0W_tclSZSOzW-tNEj_6Sfpn7o-KdzVnyQt-I3uh3kUldf-1_1uPueOQCbhunfNtlGafn4frza_D_ta0CaeZZ6tLlfXSXQ';
+  static const String bookImage = AppNetworkImages.bookAtomicHabitsAlt;
+  static const String cafeImage = AppNetworkImages.cafeBlueTokai;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +57,7 @@ class ActiveRentalDetailsScreen extends StatelessWidget {
                   text:
                   'Atomic Habits by James Clear\n'
                       'Return: The Coffee Cup Cafe\n'
-                      'Total Paid: Â£40.50',
+                      'Total Paid: \u00A340.50',
                 ),
               );
 
@@ -492,13 +489,13 @@ class ActiveRentalDetailsScreen extends StatelessWidget {
                   _detailRow(
                     Icons.calendar_month_outlined,
                     'Pickup Date',
-                    'Oct 12, 2023 â€¢ 10:30 AM',
+                    'Oct 12, 2023 \u2022 10:30 AM',
                   ),
                   const SizedBox(height: 22),
                   _detailRow(
                     Icons.event_repeat_rounded,
                     'Return Due Date',
-                    'Oct 26, 2023 â€¢ 06:00 PM',
+                    'Oct 26, 2023 \u2022 06:00 PM',
                     valueColor: error,
                   ),
                   const SizedBox(height: 22),
@@ -568,17 +565,17 @@ class ActiveRentalDetailsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           _paymentRow(
             'Rental Fee (14 days)',
-            'Â£14.00',
+            '\u00A314.00',
           ),
           const SizedBox(height: 18),
           _paymentRow(
             'Security Deposit (Refundable)',
-            'Â£25.00',
+            '\u00A325.00',
           ),
           const SizedBox(height: 18),
           _paymentRow(
             'Platform Service Charge',
-            'Â£1.50',
+            '\u00A31.50',
           ),
           const SizedBox(height: 20),
           const Divider(
@@ -601,7 +598,7 @@ class ActiveRentalDetailsScreen extends StatelessWidget {
               ),
               SizedBox(width: 8),
               Text(
-                'Â£40.50',
+                '\u00A340.50',
                 style: TextStyle(
                   color: primary,
                   fontSize: 25,

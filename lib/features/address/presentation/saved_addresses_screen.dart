@@ -1,5 +1,8 @@
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_network_images.dart';
+import '../../../shared/presentation/components/screen_app_bar.dart';
 import 'confirm_location_screen.dart';
 
 class SavedAddressesScreen extends StatefulWidget {
@@ -11,17 +14,15 @@ class SavedAddressesScreen extends StatefulWidget {
 }
 
 class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryLight = Color(0xFF35B6F6);
-  static const Color background = Color(0xFFF6FAFF);
-  static const Color textColor = Color(0xFF171C20);
-  static const Color secondaryText = Color(0xFF3E4850);
-  static const Color outline = Color(0xFFBDC8D1);
-  static const Color error = Color(0xFFBA1A1A);
+  static const Color primary = AppColors.primary;
+  static const Color primaryLight = AppColors.primaryLight;
+  static const Color background = AppColors.backgroundLight;
+  static const Color textColor = AppColors.darkText;
+  static const Color secondaryText = AppColors.bodyText;
+  static const Color outline = AppColors.outlineVariant;
+  static const Color error = AppColors.error;
 
-  static const String mapImage =
-      'https://lh3.googleusercontent.com/aida-public/'
-      'AB6AXuD0iOIP0_BkkSf0pnlNgCxFnNj2OLqH5kMkGJlIuIE-0tzP5-fYL-6h6lrNfOOMapwJ40AOgb3019NbAWtOgyaMLOEpoqW0y_zdXjrhkpqe0gz3gb6C4F3dXXdCOPILY53HDsP9s-51z6R_bCjUz-S4p1Fp5S1VzvIRhU6t69pMkRvK3AP-P09W0h7DVLAB-l8A4jugcC3EqwtZZFVmVfFv-c8sY3jNDNnVWNUDpFlyrMrMWiY31KWStA';
+  static const String mapImage = AppNetworkImages.mapSavedAddress;
 
   final TextEditingController _searchController =
   TextEditingController();
@@ -285,27 +286,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: background,
-      appBar: AppBar(
-        toolbarHeight: 64,
-        backgroundColor: background,
-        surfaceTintColor: Colors.transparent,
+      appBar: ScreenAppBar(
+        title: 'Saved Addresses',
         elevation: 1,
-        shadowColor: Colors.black12,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            color: primary,
-          ),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        title: const Text(
-          'Saved Addresses',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: primary,
-          ),
-        ),
+
         actions: [
           IconButton(
             tooltip: 'Add address',

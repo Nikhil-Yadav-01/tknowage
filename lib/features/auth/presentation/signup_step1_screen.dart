@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/constants/app_colors.dart';
 
 class SignupStep1Screen extends StatefulWidget {
   final VoidCallback? onLogin;
@@ -22,15 +23,15 @@ class SignupStep1Screen extends StatefulWidget {
 }
 class _SignupStep1ScreenState extends State<SignupStep1Screen>
     with TickerProviderStateMixin {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryLight = Color(0xFF35B6F6);
-  static const Color background = Color(0xFFF6FAFF);
-  static const Color surfaceLow = Color(0xFFF0F4F9);
-  static const Color surfaceContainer = Color(0xFFEAEFF4);
-  static const Color outline = Color(0xFFBDC8D1);
-  static const Color darkText = Color(0xFF171C20);
-  static const Color bodyText = Color(0xFF3E4850);
-  static const Color error = Color(0xFFBA1A1A);
+  static const Color primary = AppColors.primary;
+  static const Color primaryLight = AppColors.primaryLight;
+  static const Color background = AppColors.backgroundLight;
+  static const Color surfaceLow = AppColors.surfaceContainerLow;
+  static const Color surfaceContainer = AppColors.surfaceContainer;
+  static const Color outline = AppColors.outlineVariant;
+  static const Color darkText = AppColors.darkText;
+  static const Color bodyText = AppColors.bodyText;
+  static const Color error = AppColors.error;
 
   static const int totalSteps = 5;
 

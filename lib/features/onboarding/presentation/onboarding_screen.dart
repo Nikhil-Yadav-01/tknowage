@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../core/design/app_durations.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../domain/models/onboarding_model.dart';
 import 'widgets/page_indicator.dart';
@@ -15,11 +17,11 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const Color _backgroundColor = Color(0xFFF4FAFD);
-  static const Color _primaryColor = Color(0xFF35B6F6);
-  static const Color _secondaryColor = Color(0xFF00658E);
+  static const Color _backgroundColor = AppColors.backgroundAlt;
+  static const Color _primaryColor = AppColors.primaryLight;
+  static const Color _secondaryColor = AppColors.primary;
   static const Color _darkTextColor = Color(0xFF102A3A);
-  static const Color _bodyTextColor = Color(0xFF3E4850);
+  static const Color _bodyTextColor = AppColors.bodyText;
 
   final PageController _pageController = PageController();
   int _currentPage = 0;
@@ -45,16 +47,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
 
     await _pageController.nextPage(
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeInOut,
+      duration: AppDurations.pageTransition,
+      curve: AppDurations.defaultCurve,
     );
   }
 
   Future<void> _handleSkip() async {
     await _pageController.animateToPage(
       onboardingPages.length - 1,
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeInOut,
+      duration: AppDurations.pageTransition,
+      curve: AppDurations.defaultCurve,
     );
   }
 
@@ -206,7 +208,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     IconData? icon;
 
     if (_currentPage == 2) {
-      text = '42 cafÃ©s near you in London';
+      text = '42 caf\u00E9s near you in London';
       icon = Icons.location_on_outlined;
     }
 
@@ -495,7 +497,7 @@ class _OnboardingPageContentState extends State<_OnboardingPageContent>
               bottom: 8,
               child: _SmallGlassCard(
                 icon: Icons.location_on_rounded,
-                text: 'Library Square CafÃ©',
+                text: 'Library Square Caf\u00E9',
               ),
             ),
         ],

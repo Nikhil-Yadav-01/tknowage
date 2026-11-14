@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/constants/app_colors.dart';
 
 /// T9A Aadhaar verification UI.
 /// No UIDAI, OTP, or camera service is connected.
@@ -14,12 +15,12 @@ class AadhaarVerificationScreen extends StatefulWidget {
 
 class _AadhaarVerificationScreenState
     extends State<AadhaarVerificationScreen> {
-  static const primary = Color(0xFF00658E);
-  static const sky = Color(0xFF35B6F6);
-  static const surface = Color(0xFFF6FAFF);
-  static const ink = Color(0xFF171C20);
-  static const muted = Color(0xFF3E4850);
-  static const border = Color(0xFFBDC8D1);
+  static const primary = AppColors.primary;
+  static const sky = AppColors.primaryLight;
+  static const surface = AppColors.backgroundLight;
+  static const ink = AppColors.darkText;
+  static const muted = AppColors.bodyText;
+  static const border = AppColors.outlineVariant;
 
   final _aadhaar = TextEditingController();
   final _otp = List.generate(

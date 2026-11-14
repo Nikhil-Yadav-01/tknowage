@@ -3,6 +3,8 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/app_formatters.dart';
 import '../../rentals/presentation/past_rental_details_screen.dart';
 
 import '../../returns/presentation/return_book_screen.dart';
@@ -23,20 +25,20 @@ class MyBooksScreen extends StatefulWidget {
 }
 
 class _MyBooksScreenState extends State<MyBooksScreen> {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryContainer = Color(0xFF35B6F6);
-  static const Color secondaryContainer = Color(0xFF5ABCFF);
-  static const Color tertiaryContainer = Color(0xFF64B3EC);
-  static const Color background = Color(0xFFF6FAFF);
-  static const Color surfaceContainer = Color(0xFFEAEFF4);
-  static const Color surfaceContainerLow = Color(0xFFF0F4F9);
-  static const Color surfaceContainerHigh = Color(0xFFE4E9EE);
-  static const Color outline = Color(0xFF6E7881);
-  static const Color outlineVariant = Color(0xFFBDC8D1);
-  static const Color onSurface = Color(0xFF171C20);
-  static const Color onSurfaceVariant = Color(0xFF3E4850);
-  static const Color error = Color(0xFFBA1A1A);
-  static const Color secondary = Color(0xFF006495);
+  static const Color primary = AppColors.primary;
+  static const Color primaryContainer = AppColors.primaryLight;
+  static const Color secondaryContainer = AppColors.secondaryContainer;
+  static const Color tertiaryContainer = AppColors.tertiaryContainer;
+  static const Color background = AppColors.backgroundLight;
+  static const Color surfaceContainer = AppColors.surfaceContainer;
+  static const Color surfaceContainerLow = AppColors.surfaceContainerLow;
+  static const Color surfaceContainerHigh = AppColors.surfaceContainerHigh;
+  static const Color outline = AppColors.outline;
+  static const Color outlineVariant = AppColors.outlineVariant;
+  static const Color onSurface = AppColors.onSurface;
+  static const Color onSurfaceVariant = AppColors.onSurfaceVariant;
+  static const Color error = AppColors.error;
+  static const Color secondary = AppColors.secondary;
 
   MyBooksTab _selectedTab = MyBooksTab.active;
 
@@ -151,28 +153,28 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
     const _WishlistBook(
       title: 'The Psychology of Money',
       author: 'Morgan Housel',
-      rentPrice: 'â‚¹12/day',
+      rentPrice: '${AppFormatters.rupeeSymbol}12/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuDcftVG_qWocDaxu5q7PJow4jHiUogQE7XTGiF7kfr8_rKy3Pqjy3_W-vgoEHQtABcp8bzg3LBnDDnmfiqu6yyKWuVLIFMdFTQCEgBFF_Ji92YdtR3_i0KlvhrhGupMOUt3tTHDY4fLx2qXOVoYRafw2YACjhhBfRsXeIPri5Sq3iGfblhgDq78_rL9LL-S7Gj3kJNsje7AhwlMpo9sjD6ij2xq5JjTNmyRxZYeR5YGPD2CbXw6sa5GDQ',
     ),
     const _WishlistBook(
       title: 'Atomic Habits',
       author: 'James Clear',
-      rentPrice: 'â‚¹15/day',
+      rentPrice: '${AppFormatters.rupeeSymbol}15/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuBDqJInGHvFg-HWo85OExY1LpMDN1PsJDLv7K7MxXzBaYcPKw8w4RKJRDTLtDC-O_hQK78cEYmXhgBKjm7k5e_H0SQDX-DPst3ddEnServYV-cgDtB9OtJJtTy3X34W9snX4BhVhd_KmNjNbOU9p6oOao10zvzELr6joM8RA2SFqms0CELXRYkyOLBYhvUtqWP0DV7Rr154yNovrJP4pwZ98__zPz7uNdrlTpx3kekgN39TKDaD3bNOUQ',
     ),
     const _WishlistBook(
       title: 'Start With Why',
       author: 'Simon Sinek',
-      rentPrice: 'â‚¹10/day',
+      rentPrice: '${AppFormatters.rupeeSymbol}10/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuCXVFFfRJBBuJ3Foy4kxSxddn0yONZ1gzUPkyXb4VorgCm8FOxS8S9_hH34QQ2xMH_9dGsqPExYQgvgr6zh-4JcZWwS8KzZ8mQg46T7IUIBKcR-4iwIoNAo1_pzutfD1NqLGjhYa_5JW92PCIKVZscw6DgXx5uo5_rGBPOIbZAwR7LZADzGTawxEX-EpwH8onUKDP1r_TMh_Jiah35PnY8Dj0QAEiZovdCcwkTKsuZLlLtFvFldqoxOyw',
     ),
     const _WishlistBook(
       title: 'Thinking, Fast and Slow',
       author: 'Daniel Kahneman',
-      rentPrice: 'â‚¹18/day',
+      rentPrice: '${AppFormatters.rupeeSymbol}18/day',
       imageUrl:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuDPtr6bkzrh-K8dRhB_l4rgDp5hI5koFx7wa7Vv9nvlzk4-5jl28iODV7Uso0QzFDPeFz0ZOYM9sNxmiF9ifwVULYUqQVhT3qNFXONfB1urhkcL2gkRyKbwAR0jJU4YKFV3sxrn8c3PaiSvO9NZ19pt8tv61LPn61PL0ogCveWOTMfp8xIoVX_7ybIRqvNe15SI1xRb3Xr1qLeXr_-yNt7IRv0P2_fVgo5fEmXv5TH-_pOJ2EfX85xe6A',
     ),
@@ -731,7 +733,7 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Browse our curated collection of physical books at your local T9A cafÃ©. Your reading history helps us suggest books you will love.',
+                'Browse our curated collection of physical books at your local T9A caf\u00E9. Your reading history helps us suggest books you will love.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: outline,
@@ -1103,7 +1105,7 @@ class _ActiveBookCard extends StatelessWidget {
                     ),
                   ),
                   child: const Text(
-                    'Return to CafÃ©',
+                    'Return to Caf\u00E9',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -1153,6 +1155,7 @@ class _ListedBookCard extends StatelessWidget {
     return _GlassCard(
       padding: const EdgeInsets.all(14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _BookImage(
             imageUrl: book.imageUrl,
@@ -1422,6 +1425,7 @@ class _HistoryBookCard extends StatelessWidget {
     return _GlassCard(
       padding: const EdgeInsets.all(14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _BookImage(
             imageUrl: book.imageUrl,
@@ -1544,6 +1548,7 @@ class _WishlistBookCard extends StatelessWidget {
     return _GlassCard(
       padding: const EdgeInsets.all(14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _BookImage(
             imageUrl: book.imageUrl,
@@ -1600,7 +1605,7 @@ class _WishlistBookCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(height: 14),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(

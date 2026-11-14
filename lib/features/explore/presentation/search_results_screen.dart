@@ -1,6 +1,8 @@
 ﻿// lib/CommonScreens/search_results_screen.dart
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/app_formatters.dart';
 import '../../books/presentation/book_details_screen.dart';
 
 class SearchBookItem {
@@ -102,17 +104,17 @@ class SearchResultsScreen extends StatefulWidget {
 }
 
 class _SearchResultsScreenState extends State<SearchResultsScreen> {
-  static const Color _primary = Color(0xFF00658E);
-  static const Color _primaryContainer = Color(0xFF35B6F6);
-  static const Color _secondaryContainer = Color(0xFF5ABCFF);
-  static const Color _background = Color(0xFFF6FAFF);
-  static const Color _surfaceContainer = Color(0xFFEAEFF4);
-  static const Color _surfaceContainerLow = Color(0xFFF0F4F9);
-  static const Color _outline = Color(0xFF6E7881);
-  static const Color _outlineVariant = Color(0xFFBDC8D1);
-  static const Color _onSurface = Color(0xFF171C20);
-  static const Color _onSurfaceVariant = Color(0xFF3E4850);
-  static const Color _error = Color(0xFFBA1A1A);
+  static const Color _primary = AppColors.primary;
+  static const Color _primaryContainer = AppColors.primaryLight;
+  static const Color _secondaryContainer = AppColors.secondaryContainer;
+  static const Color _background = AppColors.backgroundLight;
+  static const Color _surfaceContainer = AppColors.surfaceContainer;
+  static const Color _surfaceContainerLow = AppColors.surfaceContainerLow;
+  static const Color _outline = AppColors.outline;
+  static const Color _outlineVariant = AppColors.outlineVariant;
+  static const Color _onSurface = AppColors.onSurface;
+  static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;
+  static const Color _error = AppColors.error;
 
   late final TextEditingController _searchController;
   late List<SearchBookItem> _books;
@@ -312,6 +314,11 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               },
               decoration: const InputDecoration(
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                filled: false,
                 isCollapsed: true,
                 hintText: 'Search books, authors or ISBN',
                 hintStyle: TextStyle(
@@ -738,7 +745,7 @@ class _SearchBookCard extends StatelessWidget {
       runSpacing: 3,
       children: [
         Text(
-          'Rent at â‚¹${book.rentPrice.toStringAsFixed(0)}/day',
+          'Rent at ${AppFormatters.rupee(book.rentPrice)}/day',
           style: TextStyle(
             color: book.isAvailable
                 ? const Color(0xFF00658E)
@@ -751,14 +758,14 @@ class _SearchBookCard extends StatelessWidget {
           ),
         ),
         const Text(
-          'â€¢',
+          '\u2022',
           style: TextStyle(
             color: Color(0xFF6E7881),
             fontSize: 11,
           ),
         ),
         Text(
-          'Buy at â‚¹${book.buyPrice.toStringAsFixed(0)}',
+          'Buy at ${AppFormatters.rupee(book.buyPrice)}',
           style: const TextStyle(
             color: Color(0xFF171C20),
             fontSize: 12,

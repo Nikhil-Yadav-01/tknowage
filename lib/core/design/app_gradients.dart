@@ -5,20 +5,48 @@ import 'app_colors.dart';
 class AppGradients {
   AppGradients._();
 
+  // Signature T9A Primary Gradient (Sky to Ocean)
   static const LinearGradient primary = LinearGradient(
-    colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+    colors: [Color(0xFF35B6F6), Color(0xFF00658E)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient primaryReversed = LinearGradient(
+    colors: [Color(0xFF00658E), Color(0xFF35B6F6)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  // Home Hero Banner Gradient
+  static const LinearGradient banner = LinearGradient(
+    colors: [Color(0xFF35B6F6), Color(0xFF0873A8)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  // Splash Screen Animated Gradient Colors
+  static const List<Color> splashColors = [
+    Color(0xFF081A33),
+    Color(0xFF35B6F6),
+    Color(0xFF66D5FF),
+  ];
+
+  // Disabled Button Gradient
+  static const LinearGradient disabled = LinearGradient(
+    colors: [Color(0xFFB8C4CC), Color(0xFF8E9AA2)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient accent = LinearGradient(
-    colors: [Color(0xFF0EA5E9), Color(0xFF2563EB)],
+    colors: [Color(0xFF35B6F6), Color(0xFF00658E)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient success = LinearGradient(
-    colors: [Color(0xFF10B981), Color(0xFF059669)],
+    colors: [Color(0xFF16A34A), Color(0xFF15803D)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -30,7 +58,7 @@ class AppGradients {
   );
 
   static const LinearGradient header = LinearGradient(
-    colors: [AppColors.primary, AppColors.secondary],
+    colors: [AppColors.primaryLight, AppColors.primary],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );

@@ -550,7 +550,7 @@ class _CafeLocationCard extends StatelessWidget {
           ),
           SizedBox(width: 7),
           Text(
-            'Library Square CafÃ©',
+            'Library Square Caf\u00E9',
             style: TextStyle(
               color: Color(0xFF102A3A),
               fontSize: 13,

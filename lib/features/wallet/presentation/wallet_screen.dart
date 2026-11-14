@@ -3,6 +3,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -12,17 +13,17 @@ class WalletScreen extends StatefulWidget {
 }
 
 class _WalletScreenState extends State<WalletScreen> {
-  static const Color _primary = Color(0xFF00658E);
-  static const Color _primaryContainer = Color(0xFF35B6F6);
-  static const Color _secondaryContainer = Color(0xFF5ABCFF);
-  static const Color _background = Color(0xFFF6FAFF);
-  static const Color _surfaceContainer = Color(0xFFEAEFF4);
-  static const Color _surfaceContainerLow = Color(0xFFF0F4F9);
-  static const Color _outline = Color(0xFF6E7881);
-  static const Color _outlineVariant = Color(0xFFBDC8D1);
-  static const Color _onSurface = Color(0xFF171C20);
-  static const Color _onSurfaceVariant = Color(0xFF3E4850);
-  static const Color _success = Color(0xFF16A34A);
+  static const Color _primary = AppColors.primary;
+  static const Color _primaryContainer = AppColors.primaryLight;
+  static const Color _secondaryContainer = AppColors.secondaryContainer;
+  static const Color _background = AppColors.backgroundLight;
+  static const Color _surfaceContainer = AppColors.surfaceContainer;
+  static const Color _surfaceContainerLow = AppColors.surfaceContainerLow;
+  static const Color _outline = AppColors.outline;
+  static const Color _outlineVariant = AppColors.outlineVariant;
+  static const Color _onSurface = AppColors.onSurface;
+  static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;
+  static const Color _success = AppColors.success;
 
   bool _isWithdrawing = false;
   bool _isAddingMoney = false;

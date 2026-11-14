@@ -3,6 +3,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 
 class PastRentalDetailsScreen extends StatefulWidget {
   final String bookTitle;
@@ -24,10 +25,10 @@ class PastRentalDetailsScreen extends StatefulWidget {
     this.imageUrl =
     'https://lh3.googleusercontent.com/aida-public/AB6AXuDcNaOOtEtL4OapvxcsmLACQHqKYf9N20J4v3spYYSdKcIv-dhnlIwHGAbfgkaMCZwaM-FPJi_84pKJa-GQdY1Q80Wz3qX0SVbn3WLI3HwR-JDFS_19CKGutH5QpKogmu5bprs5tZLjUXHVhdIwNgYEGYlA15ziUJDtRyzzzk2Kr9PXp5yFZhNevXdK6nM8V1Oh4aHBffBKUAcMAUYNBhkqjbBX46C1MWQhFkxmYi2WA2FSJleMyT32nA',
     this.returnedDate = 'Returned Oct 12, 2023',
-    this.rentalFee = 'â‚¹249',
-    this.securityDeposit = 'â‚¹500',
-    this.refundedDeposit = '-â‚¹500',
-    this.totalPaid = 'â‚¹249',
+    this.rentalFee = '\u20B9249',
+    this.securityDeposit = '\u20B9500',
+    this.refundedDeposit = '-\u20B9500',
+    this.totalPaid = '\u20B9249',
     this.cafeName = 'Blue Tokai Coffee Roasters',
     this.cafeAddress = 'Galleria Market, DLF Phase 4',
     this.cafeCity = 'Gurugram, Haryana 122002',
@@ -40,35 +41,33 @@ class PastRentalDetailsScreen extends StatefulWidget {
 
 class _RentalDetailsScreenState
     extends State<PastRentalDetailsScreen> {
-  static const Color _primary = Color(0xFF00658E);
-  static const Color _primaryContainer = Color(0xFF35B6F6);
-  static const Color _background = Color(0xFFF6FAFF);
-  static const Color _surfaceContainer = Color(0xFFEAEFF4);
-  static const Color _surfaceContainerHigh =
-  Color(0xFFE4E9EE);
-  static const Color _outline = Color(0xFF6E7881);
-  static const Color _outlineVariant = Color(0xFFBDC8D1);
-  static const Color _onSurface = Color(0xFF171C20);
-  static const Color _onSurfaceVariant =
-  Color(0xFF3E4850);
-  static const Color _success = Color(0xFF16A34A);
+  static const Color _primary = AppColors.primary;
+  static const Color _primaryContainer = AppColors.primaryLight;
+  static const Color _background = AppColors.backgroundLight;
+  static const Color _surfaceContainer = AppColors.surfaceContainer;
+  static const Color _surfaceContainerHigh = AppColors.surfaceContainerHigh;
+  static const Color _outline = AppColors.outline;
+  static const Color _outlineVariant = AppColors.outlineVariant;
+  static const Color _onSurface = AppColors.onSurface;
+  static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;
+  static const Color _success = AppColors.success;
 
   bool _isRentingAgain = false;
 
   final List<_RentalTimelineItem> _timelineItems = const [
     _RentalTimelineItem(
       title: 'Order Placed',
-      subtitle: 'Sep 28, 2023 â€¢ 10:45 AM',
+      subtitle: 'Sep 28, 2023 \u2022 10:45 AM',
       completed: true,
     ),
     _RentalTimelineItem(
-      title: 'Picked up from Blue Tokai CafÃ©',
-      subtitle: 'Sep 30, 2023 â€¢ 04:12 PM',
+      title: 'Picked up from Blue Tokai Caf\u00E9',
+      subtitle: 'Sep 30, 2023 \u2022 04:12 PM',
       completed: true,
     ),
     _RentalTimelineItem(
       title: 'Returned on Oct 12, 2023',
-      subtitle: 'Verified at Blue Tokai CafÃ© â€¢ 11:30 AM',
+      subtitle: 'Verified at Blue Tokai Caf\u00E9 \u2022 11:30 AM',
       completed: true,
       finalStep: true,
     ),
@@ -498,7 +497,7 @@ class _RentalDetailsScreenState
                   CrossAxisAlignment.start,
                   children: [
                     const _SectionTitle(
-                      title: 'Partner CafÃ©',
+                      title: 'Partner Caf\u00E9',
                     ),
                     const SizedBox(height: 7),
                     Text(
@@ -573,7 +572,7 @@ class _RentalDetailsScreenState
   Widget _buildMapPreview() {
     return InkWell(
       onTap: () {
-        _showMessage('Opening cafÃ© location');
+        _showMessage('Opening caf\u00E9 location');
       },
       borderRadius: BorderRadius.circular(16),
       child: ClipRRect(

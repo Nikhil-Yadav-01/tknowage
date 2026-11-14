@@ -3,6 +3,9 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_network_images.dart';
+import '../../../core/utils/app_formatters.dart';
 import 'book_cart_screen.dart';
 
 class BookDetailsScreen extends StatefulWidget {
@@ -18,19 +21,17 @@ class BookDetailsScreen extends StatefulWidget {
 }
 
 class _BookDetailsScreenState extends State<BookDetailsScreen> {
-  static const Color _primary = Color(0xFF00658E);
-  static const Color _primaryContainer = Color(0xFF35B6F6);
-  static const Color _secondaryContainer = Color(0xFF5ABCFF);
-  static const Color _background = Color(0xFFF6FAFF);
-  static const Color _surfaceContainerLow =
-  Color(0xFFF0F4F9);
-  static const Color _surfaceContainerHigh =
-  Color(0xFFE4E9EE);
-  static const Color _outline = Color(0xFF6E7881);
-  static const Color _outlineVariant = Color(0xFFBDC8D1);
-  static const Color _onSurface = Color(0xFF171C20);
-  static const Color _onSurfaceVariant = Color(0xFF3E4850);
-  static const Color _starColor = Color(0xFFFFB400);
+  static const Color _primary = AppColors.primary;
+  static const Color _primaryContainer = AppColors.primaryLight;
+  static const Color _secondaryContainer = AppColors.secondaryContainer;
+  static const Color _background = AppColors.backgroundLight;
+  static const Color _surfaceContainerLow = AppColors.surfaceContainerLow;
+  static const Color _surfaceContainerHigh = AppColors.surfaceContainerHigh;
+  static const Color _outline = AppColors.outline;
+  static const Color _outlineVariant = AppColors.outlineVariant;
+  static const Color _onSurface = AppColors.onSurface;
+  static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;
+  static const Color _starColor = AppColors.star;
 
   bool _showFullSummary = false;
   bool _isAddingToCart = false;
@@ -335,8 +336,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(5),
           child: const _NetworkImage(
-            imageUrl:
-            'https://lh3.googleusercontent.com/aida/AP1WRLtiE9fJj3GEGM3PLx80rCFLuphgX0dDISm6TDEn6r9yIzGLkujqEs0mVpf9gBnAEjXqojsu0VOc-lK8VWQ3TOEHu84klgbBZ1D1l4Ls1n7_sgIu0qeg9wQmxXdmtfrCRpBMK1uAi26UMpuoW44xO6dRd4vkswhxjcRQ2GkgAICkzy_I7Spnb9hY844MNotTPN1_1xUgTAFBDUD9cumNZ9gfQ8t_LzmvG7NPrQTaywPJY4vChR-SPiCv3M3b',
+            imageUrl: AppNetworkImages.bookAtomicHabitsAlt,
           ),
         ),
       ),
@@ -386,7 +386,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
   Widget _buildAboutCard() {
     const String shortSummary =
         'No matter your goals, Atomic Habits offers a proven '
-        'framework for improvingâ€”every day. James Clear, one '
+        'framework for improving\u2014every day. James Clear, one '
         'of the world\'s leading experts on habit formation, '
         'reveals practical strategies that will teach you '
         'exactly how to form good habits, break bad ones, and '
@@ -751,7 +751,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
                                   : FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  'Buy @ â‚¹${widget.buyPrice.toStringAsFixed(0)}',
+                                  'Buy @ ${AppFormatters.rupee(widget.buyPrice)}',
                                   maxLines: 1,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
@@ -812,7 +812,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: Text(
-                                        'Rent @ â‚¹${widget.rentPrice.toStringAsFixed(0)}/day',
+                                        'Rent @ ${AppFormatters.rupee(widget.rentPrice)}/day',
                                         maxLines: 1,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,

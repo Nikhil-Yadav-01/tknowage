@@ -3,6 +3,8 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_network_images.dart';
 
 enum ReturnMethod {
   cafeDrop,
@@ -20,8 +22,7 @@ class ReturnBookScreen extends StatefulWidget {
     this.bookTitle = 'The Midnight Library',
     this.author = 'Matt Haig',
     this.dueText = 'Due in 2 days',
-    this.bookImageUrl =
-    'https://lh3.googleusercontent.com/aida-public/AB6AXuAcEnyoP048Va6fL9cbHcE_FPB55K2T1YFwuht9oYuJBMUt1UtzYt1blLbYVwIkAyQr4m5WM6HwcHtCR6yBJ_2VxDA3UJYAaSBXBBOQuLrtHF7Mri4lEFFRvsPUtUNmc1m51EuomWUPMQa8R4ALvm4kkW-p4LHtlJI8oLLhzCMGNtD9oA1rJu2n5aWt3mk2jEDP_KBTuy4vY28htEuN8jf2MWrNqcLPXe37UztgdgrLeXgGmwzseRA6gQ',
+    this.bookImageUrl = AppNetworkImages.bookMidnightLibrary,
   });
 
   @override
@@ -30,18 +31,18 @@ class ReturnBookScreen extends StatefulWidget {
 }
 
 class _ReturnBookScreenState extends State<ReturnBookScreen> {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryContainer = Color(0xFF35B6F6);
-  static const Color secondary = Color(0xFF006495);
-  static const Color secondaryContainer = Color(0xFF5ABCFF);
-  static const Color tertiaryContainer = Color(0xFF64B3EC);
-  static const Color background = Color(0xFFF6FAFF);
-  static const Color surfaceContainer = Color(0xFFEAEFF4);
-  static const Color surfaceContainerHigh = Color(0xFFE4E9EE);
-  static const Color outline = Color(0xFF6E7881);
-  static const Color outlineVariant = Color(0xFFBDC8D1);
-  static const Color onSurface = Color(0xFF171C20);
-  static const Color onSurfaceVariant = Color(0xFF3E4850);
+  static const Color primary = AppColors.primary;
+  static const Color primaryContainer = AppColors.primaryLight;
+  static const Color secondary = AppColors.secondary;
+  static const Color secondaryContainer = AppColors.secondaryContainer;
+  static const Color tertiaryContainer = AppColors.tertiaryContainer;
+  static const Color background = AppColors.backgroundLight;
+  static const Color surfaceContainer = AppColors.surfaceContainer;
+  static const Color surfaceContainerHigh = AppColors.surfaceContainerHigh;
+  static const Color outline = AppColors.outline;
+  static const Color outlineVariant = AppColors.outlineVariant;
+  static const Color onSurface = AppColors.onSurface;
+  static const Color onSurfaceVariant = AppColors.onSurfaceVariant;
 
   ReturnMethod _selectedMethod = ReturnMethod.cafeDrop;
   bool _isSubmitting = false;

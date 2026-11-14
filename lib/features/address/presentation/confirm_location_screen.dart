@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_network_images.dart';
 
 class ConfirmLocationScreen extends StatefulWidget {
   const ConfirmLocationScreen({super.key});
@@ -11,17 +13,15 @@ class ConfirmLocationScreen extends StatefulWidget {
 
 class _ConfirmLocationScreenState
     extends State<ConfirmLocationScreen> {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryLight = Color(0xFF35B6F6);
-  static const Color background = Color(0xFFF6FAFF);
-  static const Color textColor = Color(0xFF171C20);
-  static const Color secondaryText = Color(0xFF3E4850);
-  static const Color outline = Color(0xFFBDC8D1);
-  static const Color inputBackground = Color(0xFFF0F4F9);
+  static const Color primary = AppColors.primary;
+  static const Color primaryLight = AppColors.primaryLight;
+  static const Color background = AppColors.backgroundLight;
+  static const Color textColor = AppColors.darkText;
+  static const Color secondaryText = AppColors.bodyText;
+  static const Color outline = AppColors.outlineVariant;
+  static const Color inputBackground = AppColors.surfaceContainerLow;
 
-  static const String mapImage =
-      'https://lh3.googleusercontent.com/aida-public/'
-      'AB6AXuAnSFyBdNDOMJYmeeR0C5CKURBNgmCUcA5TIL8KaH13kXxvPrp-M_5TIMN3di3NbcjTiGf9yeaGDJ82Ob_KOyybgPwlT38-_BqJliumvPHcoZEGwnfHDWMCUz_nf84648IUciUJKcfy9mR4XtkpkSxON2yUrb3dqeotXS6nni9zD2h3YC0yeAtGHT15dQj_Wx-5tutllhS8mANlJYrVJmdXOSxf8ZijRYx_whJTR2r4rVjXd5o0x-rW4w';
+  static const String mapImage = AppNetworkImages.mapConfirmLocation;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -238,6 +238,11 @@ class _ConfirmLocationScreenState
                       color: primary,
                     ),
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    filled: false,
                     contentPadding: EdgeInsets.symmetric(
                       vertical: 15,
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 import '../features/splash/presentation/splash_screen.dart';
 
 class T9AApp extends StatelessWidget {
@@ -9,15 +10,9 @@ class T9AApp extends StatelessWidget {
     return MaterialApp(
       title: 'T9A',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF6FAFF),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF35B6F6),
-          primary: const Color(0xFF35B6F6),
-          secondary: const Color(0xFF00658E),
-        ),
-      ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.light,
       home: const SplashScreen(),
     );
   }

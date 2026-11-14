@@ -4,7 +4,12 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../shared/presentation/components/ambient_glow.dart';
+import '../../../shared/presentation/components/custom_button.dart';
+import '../../../shared/presentation/components/custom_text_field.dart';
+import '../../../shared/presentation/components/social_auth_button.dart';
 import '../../navigation/presentation/navigation_screen.dart';
 import 'signup_step1_screen.dart';
 import 'otp_verification_screen.dart';
@@ -17,11 +22,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const Color _primary = Color(0xFF00658E);
-  static const Color _primaryLight = Color(0xFF35B6F6);
-  static const Color _background = Color(0xFFF6FAFF);
-  static const Color _darkText = Color(0xFF171C20);
-  static const Color _bodyText = Color(0xFF3E4850);
+  static const Color _primary = AppColors.primary;
+  static const Color _primaryLight = AppColors.primaryLight;
+  static const Color _background = AppColors.backgroundLight;
+  static const Color _darkText = AppColors.darkText;
+  static const Color _bodyText = AppColors.bodyText;
 
   final TextEditingController _usernameController =
   TextEditingController();
@@ -220,12 +225,12 @@ class _LoginScreenState extends State<LoginScreen> {
           const Positioned(
             top: -180,
             left: -180,
-            child: _AmbientGlow(),
+            child: AmbientGlow(size: 600),
           ),
           const Positioned(
             right: -180,
             bottom: -180,
-            child: _AmbientGlow(),
+            child: AmbientGlow(size: 600),
           ),
           SafeArea(
             child: LayoutBuilder(
@@ -309,7 +314,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 20),
         const Text(
-          'Welcome Back',
+          AppStrings.welcomeBack,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: _primary,
@@ -322,8 +327,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(
           width: 290,
           child: Text(
-            'Continue your literary journey in our modern '
-                'cafe culture space.',
+            AppStrings.authSubtitle,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: _bodyText,
@@ -371,24 +375,11 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 22),
               const _OrDivider(),
               const SizedBox(height: 22),
-              _SocialButton(
-                icon: _buildGoogleIcon(),
-                text: 'Continue with Google',
-                backgroundColor: Colors.white,
-                textColor: _darkText,
-                borderColor: const Color(0x80BDC8D1),
+              SocialAuthButton.google(
                 onPressed: _handleGoogleLogin,
               ),
               const SizedBox(height: 14),
-              _SocialButton(
-                icon: const Icon(
-                  Icons.apple,
-                  color: Colors.white,
-                  size: 27,
-                ),
-                text: 'Continue with Apple',
-                backgroundColor: const Color(0xFF2C3135),
-                textColor: Colors.white,
+              SocialAuthButton.apple(
                 onPressed: _handleAppleLogin,
               ),
             ],
@@ -399,12 +390,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildUsernameField() {
-    return _LabeledTextField(
-      label: 'Username or Email',
+    return CustomTextField(
+      label: AppStrings.usernameOrEmail,
       controller: _usernameController,
       focusNode: _usernameFocusNode,
-      prefixIcon: Icons.person_outline_rounded,
-      hintText: 'Enter your username',
+      prefixIconData: Icons.person_outline_rounded,
+      hintText: AppStrings.hintEnterUsername,
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
       onSubmitted: (_) {
@@ -414,12 +405,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildPasswordField() {
-    return _LabeledTextField(
-      label: 'Password',
+    return CustomTextField(
+      label: AppStrings.password,
       controller: _passwordController,
       focusNode: _passwordFocusNode,
-      prefixIcon: Icons.lock_outline_rounded,
-      hintText: 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢',
+      prefixIconData: Icons.lock_outline_rounded,
+      hintText: AppStrings.hintPassword,
       obscureText: _obscurePassword,
       textInputAction: TextInputAction.done,
       onSubmitted: (_) {
@@ -442,83 +433,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildLoginButton() {
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 250),
-      opacity: _canLogin ? 1 : 0.5,
-      child: SizedBox(
-        width: double.infinity,
-        height: 56,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                _primaryLight,
-                _primary,
-              ],
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x4035B6F6),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              onTap: _canLogin ? _handleLogin : null,
-              borderRadius: BorderRadius.circular(14),
-              child: Center(
-                child: _isLoading
-                    ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.3,
-                    color: Colors.white,
-                  ),
-                )
-                    : const Text(
-                  'Login',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGoogleIcon() {
-    return Container(
-      width: 26,
-      height: 26,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: const Color(0xFFE4E9EE),
-        ),
-      ),
-      child: const Text(
-        'G',
-        style: TextStyle(
-          color: Color(0xFF4285F4),
-          fontSize: 17,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
+    return CustomButton(
+      text: AppStrings.login,
+      isLoading: _isLoading,
+      isEnabled: _canLogin,
+      onPressed: _handleLogin,
     );
   }
 
@@ -529,7 +448,7 @@ class _LoginScreenState extends State<LoginScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text(
-              'New to T9A? ',
+              AppStrings.newToApp,
               style: TextStyle(
                 color: _bodyText,
                 fontSize: 16,
@@ -538,7 +457,7 @@ class _LoginScreenState extends State<LoginScreen> {
             GestureDetector(
               onTap: _handleSignUp,
               child: const Text(
-                'Sign Up',
+                AppStrings.signUp,
                 style: TextStyle(
                   color: _primary,
                   fontSize: 16,
@@ -586,156 +505,6 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-class _LabeledTextField extends StatelessWidget {
-  final String label;
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final IconData prefixIcon;
-  final String hintText;
-  final bool obscureText;
-  final TextInputType? keyboardType;
-  final TextInputAction? textInputAction;
-  final ValueChanged<String>? onSubmitted;
-  final Widget? suffixIcon;
-
-  const _LabeledTextField({
-    required this.label,
-    required this.controller,
-    required this.focusNode,
-    required this.prefixIcon,
-    required this.hintText,
-    this.obscureText = false,
-    this.keyboardType,
-    this.textInputAction,
-    this.onSubmitted,
-    this.suffixIcon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF3E4850),
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          focusNode: focusNode,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          onSubmitted: onSubmitted,
-          style: const TextStyle(
-            color: Color(0xFF171C20),
-            fontSize: 16,
-          ),
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: const TextStyle(
-              color: Color(0xFF8B969E),
-            ),
-            prefixIcon: Icon(
-              prefixIcon,
-              color: const Color(0xFF3E4850),
-            ),
-            suffixIcon: suffixIcon,
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 17,
-            ),
-            enabledBorder: _border(
-              const Color(0xFFBDC8D1),
-            ),
-            focusedBorder: _border(
-              const Color(0xFF35B6F6),
-              width: 2,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  OutlineInputBorder _border(
-      Color color, {
-        double width = 1,
-      }) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: color,
-        width: width,
-      ),
-    );
-  }
-}
-
-class _SocialButton extends StatelessWidget {
-  final Widget icon;
-  final String text;
-  final Color backgroundColor;
-  final Color textColor;
-  final Color? borderColor;
-  final VoidCallback onPressed;
-
-  const _SocialButton({
-    required this.icon,
-    required this.text,
-    required this.backgroundColor,
-    required this.textColor,
-    required this.onPressed,
-    this.borderColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: backgroundColor,
-          foregroundColor: textColor,
-          side: BorderSide(
-            color: borderColor ?? Colors.transparent,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            icon,
-            const SizedBox(width: 10),
-            Text(
-              text,
-              style: TextStyle(
-                color: textColor,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _OrDivider extends StatelessWidget {
   const _OrDivider();
 
@@ -767,27 +536,6 @@ class _OrDivider extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _AmbientGlow extends StatelessWidget {
-  const _AmbientGlow();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 600,
-      height: 600,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            Color(0x2635B6F6),
-            Color(0x00F6FAFF),
-          ],
-        ),
-      ),
     );
   }
 }

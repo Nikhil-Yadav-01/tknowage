@@ -7,6 +7,7 @@ class AppAssets {
 
   // Images
   static const String logo = '$_images/logo.png';
+  static const String bookImage = '$_images/book.png';
   static const String placeholder = '$_images/placeholder.png';
   static const String avatarDefault = '$_images/avatar_default.png';
 

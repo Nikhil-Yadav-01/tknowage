@@ -1,13 +1,15 @@
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../shared/presentation/components/custom_button.dart';
 import 'bank_details_screen.dart';
 
-const bankPrimary = Color(0xFF00658E);
-const bankSky = Color(0xFF35B6F6);
-const bankBg = Color(0xFFF6FAFF);
-const bankInk = Color(0xFF171C20);
-const bankMuted = Color(0xFF3E4850);
-const bankOutline = Color(0xFFBDC8D1);
+const bankPrimary = AppColors.primary;
+const bankSky = AppColors.primaryLight;
+const bankBg = AppColors.backgroundLight;
+const bankInk = AppColors.darkText;
+const bankMuted = AppColors.bodyText;
+const bankOutline = AppColors.outlineVariant;
 
 class BankActionButton extends StatelessWidget {
   final String text;
@@ -23,44 +25,11 @@ class BankActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
+    return CustomButton(
+      text: text,
+      onPressed: onPressed,
+      trailingIcon: icon,
       height: 54,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [bankSky, bankPrimary],
-          ),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  text,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (icon != null) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    icon,
-                    color: Colors.white,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

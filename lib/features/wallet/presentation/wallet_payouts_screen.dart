@@ -1,6 +1,7 @@
 ﻿import 'bank_setup_screen.dart';
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 
 class WalletPayoutsScreen extends StatefulWidget {
   const WalletPayoutsScreen({super.key});
@@ -11,41 +12,41 @@ class WalletPayoutsScreen extends StatefulWidget {
 }
 
 class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryLight = Color(0xFF35B6F6);
-  static const Color background = Color(0xFFF4FAFD);
-  static const Color secondary = Color(0xFF006495);
-  static const Color textColor = Color(0xFF171C20);
-  static const Color secondaryText = Color(0xFF3E4850);
-  static const Color outline = Color(0xFFBDC8D1);
+  static const Color primary = AppColors.primary;
+  static const Color primaryLight = AppColors.primaryLight;
+  static const Color background = AppColors.backgroundAlt;
+  static const Color secondary = AppColors.secondary;
+  static const Color textColor = AppColors.darkText;
+  static const Color secondaryText = AppColors.bodyText;
+  static const Color outline = AppColors.outlineVariant;
 
   static const double balance = 1284.50;
 
   final List<Map<String, dynamic>> transactions = [
     {
       'title': 'Rental Income: Atomic Habits',
-      'subtitle': 'Oct 24, 2023 â€¢ 14 days',
+      'subtitle': 'Oct 24, 2023 \u2022 14 days',
       'amount': '+\$12.40',
       'income': true,
       'icon': Icons.menu_book_rounded,
     },
     {
       'title': 'Payout to Bank Account',
-      'subtitle': 'Oct 22, 2023 â€¢ Ref: #8291',
+      'subtitle': 'Oct 22, 2023 \u2022 Ref: #8291',
       'amount': '-\$450.00',
       'income': false,
       'icon': Icons.account_balance_rounded,
     },
     {
       'title': 'Rental Income: Dune',
-      'subtitle': 'Oct 20, 2023 â€¢ 7 days',
+      'subtitle': 'Oct 20, 2023 \u2022 7 days',
       'amount': '+\$8.50',
       'income': true,
       'icon': Icons.menu_book_rounded,
     },
     {
       'title': 'Rental Income: Sapiens',
-      'subtitle': 'Oct 18, 2023 â€¢ 30 days',
+      'subtitle': 'Oct 18, 2023 \u2022 30 days',
       'amount': '+\$22.00',
       'income': true,
       'icon': Icons.menu_book_rounded,

@@ -3,6 +3,9 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_network_images.dart';
+import '../../../core/utils/app_formatters.dart';
 import '../../wallet/presentation/wallet_payouts_screen.dart';
 import '../../rentals/presentation/rental_history_screen.dart';
 import '../../address/presentation/saved_addresses_screen.dart';
@@ -16,22 +19,21 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  static const Color _primary = Color(0xFF00658E);
-  static const Color _primaryContainer = Color(0xFF35B6F6);
-  static const Color _secondary = Color(0xFF006495);
-  static const Color _background = Color(0xFFF6FAFF);
-  static const Color _surfaceContainer = Color(0xFFEAEFF4);
-  static const Color _surfaceContainerLow = Color(0xFFF0F4F9);
-  static const Color _surfaceContainerHigh = Color(0xFFE4E9EE);
-  static const Color _outline = Color(0xFF6E7881);
-  static const Color _outlineVariant = Color(0xFFBDC8D1);
-  static const Color _onSurface = Color(0xFF171C20);
-  static const Color _onSurfaceVariant = Color(0xFF3E4850);
-  static const Color _error = Color(0xFFBA1A1A);
-  static const Color _errorContainer = Color(0xFFFFDAD6);
+  static const Color _primary = AppColors.primary;
+  static const Color _primaryContainer = AppColors.primaryLight;
+  static const Color _secondary = AppColors.secondary;
+  static const Color _background = AppColors.backgroundLight;
+  static const Color _surfaceContainer = AppColors.surfaceContainer;
+  static const Color _surfaceContainerLow = AppColors.surfaceContainerLow;
+  static const Color _surfaceContainerHigh = AppColors.surfaceContainerHigh;
+  static const Color _outline = AppColors.outline;
+  static const Color _outlineVariant = AppColors.outlineVariant;
+  static const Color _onSurface = AppColors.onSurface;
+  static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;
+  static const Color _error = AppColors.error;
+  static const Color _errorContainer = AppColors.errorContainer;
 
-  static const String _profileImage =
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDWX0LCPJSxPSCpTIiw2HOBt-oGBlh8X4jpcbmjD5ISWmiewTwmh_sl78Mkr8R67QIHknEu5gLw8W4W4L6I5ml8nHVn7LEH3J7e6BZ1LzSVMyPDgsdrpMGe2CErTBTpvzBDs3M8Y7qhKnPmdjdc_Fz-MUxHD8Z11aDP1AoYRUMxd4PUJS_wZVTllfC9SdAxp55_YJnw3u3acVwXfCrsQ00iR1NLdFl92pG2Hanbi9lDV7WuRBmVi0Aj6A';
+  static const String _profileImage = AppNetworkImages.avatarProfile;
 
   bool _notificationsEnabled = true;
   bool _darkModeEnabled = false;
@@ -255,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _buildPreferences(),
                         const SizedBox(height: 24),
                         const Text(
-                          'T9A Book Rentals â€¢ Version 1.0.2',
+                          'T9A Book Rentals \u2022 Version 1.0.2',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: _outline,
@@ -509,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(width: 10),
         const Expanded(
           child: _ProfileStatCard(
-            value: 'â‚¹1,240',
+            value: '${AppFormatters.rupeeSymbol}1,240',
             title: 'Earned',
           ),
         ),

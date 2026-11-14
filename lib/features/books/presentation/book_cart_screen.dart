@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/app_formatters.dart';
+import '../../../shared/presentation/components/custom_button.dart';
+import '../../../shared/presentation/components/screen_app_bar.dart';
 import 'book_checkout_screen.dart';
 
 class BookCartScreen extends StatefulWidget {
@@ -15,18 +20,18 @@ class _BookCartScreenState extends State<BookCartScreen> {
   int quantity = 1;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF6FAFF),
-    appBar: AppBar(title: const Text('My Cart'), backgroundColor: const Color(0xFFF6FAFF)),
+    backgroundColor: AppColors.backgroundLight,
+    appBar: const ScreenAppBar(title: 'My Cart'),
     body: ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('Review Your Books', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 26)),
+      const Text('Review Your Books', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 26, color: AppColors.darkText)),
       const SizedBox(height: 20),
       Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
-        const Icon(Icons.menu_book_rounded, color: Color(0xFF00658E), size: 54),
+        const Icon(Icons.menu_book_rounded, color: AppColors.primary, size: 54),
         const SizedBox(width: 15),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(widget.bookTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-          Text(widget.isRental ? 'Rental • per day' : 'Purchase', style: const TextStyle(color: Color(0xFF3E4850))),
-          Text('₹${widget.price.toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFF00658E), fontWeight: FontWeight.bold)),
+          Text(widget.bookTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppColors.darkText)),
+          Text(widget.isRental ? 'Rental • per day' : 'Purchase', style: const TextStyle(color: AppColors.bodyText)),
+          Text(AppFormatters.rupee(widget.price), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
         ])),
         IconButton(onPressed: quantity > 1 ? () => setState(() => quantity--) : null, icon: const Icon(Icons.remove_circle_outline)),
         Text('$quantity'),
@@ -34,15 +39,14 @@ class _BookCartScreenState extends State<BookCartScreen> {
       ]))),
       const SizedBox(height: 18),
       Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal'), Text('₹${(widget.price * quantity).toStringAsFixed(0)}')]),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal'), Text(AppFormatters.rupee(widget.price * quantity))]),
         const Divider(),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total', style: TextStyle(fontWeight: FontWeight.bold)), Text('₹${(widget.price * quantity).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF00658E)))]),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total', style: TextStyle(fontWeight: FontWeight.bold)), Text(AppFormatters.rupee(widget.price * quantity), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary))]),
       ]))),
     ]),
-    bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: SizedBox(height: 54, child: FilledButton(
-      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF00658E)),
+    bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: CustomButton(
+      text: AppStrings.proceedToCheckout,
       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookCheckoutScreen(bookTitle: widget.bookTitle, total: widget.price * quantity, isRental: widget.isRental))),
-      child: const Text('Proceed to Checkout'),
-    )))),
+    ))),
   );
 }

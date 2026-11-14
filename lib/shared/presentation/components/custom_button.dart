@@ -1,94 +1,167 @@
 ﻿import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_typography.dart';
-import '../../../core/utils/app_spacing.dart';
+import '../../../core/design/app_gradients.dart';
+import '../../../core/design/app_shadows.dart';
 
-enum ButtonVariant { primary, secondary, outline, text }
+enum ButtonVariant { gradient, solid, secondary, outline, text }
 
+/// Centralized T9A Action Button supporting the signature gradient pill style,
+/// solid brand fills, outlines, and loading states.
 class CustomButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
   final ButtonVariant variant;
   final bool isLoading;
+  final bool isEnabled;
   final IconData? icon;
+  final IconData? trailingIcon;
   final double? width;
   final double height;
+  final BorderRadius? borderRadius;
+  final TextStyle? textStyle;
+  final Color? backgroundColor;
 
   const CustomButton({
     super.key,
     required this.text,
     this.onPressed,
-    this.variant = ButtonVariant.primary,
+    this.variant = ButtonVariant.gradient,
     this.isLoading = false,
+    this.isEnabled = true,
     this.icon,
+    this.trailingIcon,
     this.width,
-    this.height = 48.0,
+    this.height = 56.0,
+    this.borderRadius,
+    this.textStyle,
+    this.backgroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDisabled = onPressed == null || isLoading;
+    final bool active = isEnabled && !isLoading && onPressed != null;
+    final effectiveRadius = borderRadius ?? BorderRadius.circular(14);
 
-    return SizedBox(
-      width: width ?? double.infinity,
-      height: height,
-      child: ElevatedButton(
-        onPressed: isDisabled ? null : onPressed,
-        style: _buildButtonStyle(context),
-        child: isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+    if (variant == ButtonVariant.gradient) {
+      return AnimatedOpacity(
+        duration: const Duration(milliseconds: 250),
+        opacity: active ? 1.0 : 0.5,
+        child: SizedBox(
+          width: width ?? double.infinity,
+          height: height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: effectiveRadius,
+              gradient: active ? AppGradients.primary : AppGradients.disabled,
+              boxShadow: active ? AppShadows.primaryButton : null,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: effectiveRadius,
+              child: InkWell(
+                onTap: active ? onPressed : null,
+                borderRadius: effectiveRadius,
+                child: Center(
+                  child: _buildButtonContent(Colors.white),
                 ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 20),
-                    AppGap.w8,
-                  ],
-                  Text(text, style: AppTypography.labelLarge),
-                ],
               ),
-      ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (variant == ButtonVariant.solid) {
+      return SizedBox(
+        width: width ?? double.infinity,
+        height: height,
+        child: ElevatedButton(
+          onPressed: active ? onPressed : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: backgroundColor ?? AppColors.primary,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: effectiveRadius),
+          ),
+          child: _buildButtonContent(Colors.white),
+        ),
+      );
+    }
+
+    if (variant == ButtonVariant.secondary) {
+      return SizedBox(
+        width: width ?? double.infinity,
+        height: height,
+        child: ElevatedButton(
+          onPressed: active ? onPressed : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: backgroundColor ?? AppColors.surfaceContainerLow,
+            foregroundColor: AppColors.primary,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: effectiveRadius),
+          ),
+          child: _buildButtonContent(AppColors.primary),
+        ),
+      );
+    }
+
+    if (variant == ButtonVariant.outline) {
+      return SizedBox(
+        width: width ?? double.infinity,
+        height: height,
+        child: OutlinedButton(
+          onPressed: active ? onPressed : null,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            foregroundColor: AppColors.primary,
+            elevation: 0,
+            side: const BorderSide(color: AppColors.primary, width: 1.5),
+            shape: RoundedRectangleBorder(borderRadius: effectiveRadius),
+          ),
+          child: _buildButtonContent(AppColors.primary),
+        ),
+      );
+    }
+
+    return TextButton(
+      onPressed: active ? onPressed : null,
+      child: _buildButtonContent(AppColors.primary),
     );
   }
 
-  ButtonStyle _buildButtonStyle(BuildContext context) {
-    switch (variant) {
-      case ButtonVariant.primary:
-        return ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        );
-      case ButtonVariant.secondary:
-        return ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryContainer,
-          foregroundColor: AppColors.primary,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        );
-      case ButtonVariant.outline:
-        return ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          foregroundColor: AppColors.primary,
-          elevation: 0,
-          side: const BorderSide(color: AppColors.primary, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        );
-      case ButtonVariant.text:
-        return ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          foregroundColor: AppColors.primary,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        );
+  Widget _buildButtonContent(Color defaultTextColor) {
+    if (isLoading) {
+      return SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.3,
+          valueColor: AlwaysStoppedAnimation<Color>(defaultTextColor),
+        ),
+      );
     }
+
+    final style = textStyle ??
+        TextStyle(
+          color: defaultTextColor,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 20, color: defaultTextColor),
+          const SizedBox(width: 8),
+        ],
+        Text(text, style: style),
+        if (trailingIcon != null) ...[
+          const SizedBox(width: 8),
+          Icon(trailingIcon, size: 20, color: defaultTextColor),
+        ],
+      ],
+    );
   }
 }

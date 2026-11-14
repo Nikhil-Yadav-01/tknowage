@@ -1,6 +1,8 @@
 // lib/OnbordingScreen/widgets/primary_button.dart
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/design/app_gradients.dart';
 
 class PrimaryButton extends StatefulWidget {
   final String text;
@@ -63,24 +65,12 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
             gradient: widget.isEnabled
-                ? const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF35B6F6),
-                Color(0xFF00658E),
-              ],
-            )
-                : const LinearGradient(
-              colors: [
-                Color(0xFFB8C4CC),
-                Color(0xFF8E9AA2),
-              ],
-            ),
+                ? AppGradients.primary
+                : AppGradients.disabled,
             boxShadow: widget.isEnabled
                 ? [
               BoxShadow(
-                color: const Color(0xFF00658E).withValues(
+                color: AppColors.primary.withValues(
                   alpha: _isHovered ? 0.32 : 0.22,
                 ),
                 blurRadius: _isHovered ? 24 : 18,

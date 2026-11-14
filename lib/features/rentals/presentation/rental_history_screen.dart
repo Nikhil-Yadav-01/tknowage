@@ -1,5 +1,6 @@
 ﻿
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import 'active_rental_details_screen.dart';
 
 
@@ -12,13 +13,13 @@ class RentalHistoryScreen extends StatefulWidget {
 }
 
 class _RentalHistoryScreenState extends State<RentalHistoryScreen> {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryLight = Color(0xFF35B6F6);
-  static const Color background = Color(0xFFF6FAFF);
-  static const Color textColor = Color(0xFF171C20);
-  static const Color secondaryText = Color(0xFF3E4850);
-  static const Color outline = Color(0xFFBDC8D1);
-  static const Color error = Color(0xFFBA1A1A);
+  static const Color primary = AppColors.primary;
+  static const Color primaryLight = AppColors.primaryLight;
+  static const Color background = AppColors.backgroundLight;
+  static const Color textColor = AppColors.darkText;
+  static const Color secondaryText = AppColors.bodyText;
+  static const Color outline = AppColors.outlineVariant;
+  static const Color error = AppColors.error;
 
   String selectedFilter = 'All';
   String searchQuery = '';
@@ -438,7 +439,7 @@ class _RentalHistoryScreenState extends State<RentalHistoryScreen> {
     const navItems = [
       (Icons.auto_stories_outlined, 'Discover'),
       (Icons.history_edu_outlined, 'Rentals'),
-      (Icons.storefront_outlined, 'CafÃ©s'),
+      (Icons.storefront_outlined, 'Caf\u00E9s'),
       (Icons.person, 'Profile'),
     ];
 

@@ -5,6 +5,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../shared/presentation/components/custom_button.dart';
+import '../../../core/constants/app_strings.dart';
+
 class OtpVerificationScreen extends StatefulWidget {
   final String maskedMobileNumber;
   final VoidCallback? onBack;
@@ -333,7 +336,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
           TextButton(
             onPressed: widget.onChangeMobileNumber,
             child: const Text(
-              'Change mobile number',
+              AppStrings.changeMobileNumber,
               style: TextStyle(
                 color: Color(0xFF00658E),
                 fontSize: 14,
@@ -404,74 +407,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   Widget _buildVerifyButton() {
     final bool enabled = _isOtpComplete && !_isVerifying;
 
-    return AnimatedOpacity(
-      opacity: enabled ? 1 : 0.5,
-      duration: const Duration(milliseconds: 250),
-      child: SizedBox(
-        width: double.infinity,
-        height: 56,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF35B6F6),
-                Color(0xFF00658E),
-              ],
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x3335B6F6),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(30),
-            child: InkWell(
-              onTap: enabled ? _verifyOtp : null,
-              borderRadius: BorderRadius.circular(30),
-              child: Center(
-                child: _isVerifying
-                    ? const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Verifying...',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(width: 12),
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                )
-                    : const Text(
-                  'Verify',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return CustomButton(
+      text: _isVerifying ? AppStrings.verifying : AppStrings.verify,
+      borderRadius: BorderRadius.circular(30),
+      isLoading: _isVerifying,
+      isEnabled: enabled,
+      onPressed: _verifyOtp,
     );
   }
 

@@ -1,16 +1,17 @@
 
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import 'verification_document_screen.dart';
 class KycStatusScreen extends StatelessWidget {
   const KycStatusScreen({super.key});
 
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryLight = Color(0xFF35B6F6);
-  static const Color secondary = Color(0xFF006495);
-  static const Color background = Color(0xFFF6FAFF);
-  static const Color textColor = Color(0xFF171C20);
-  static const Color secondaryText = Color(0xFF3E4850);
-  static const Color outline = Color(0xFFBDC8D1);
+  static const Color primary = AppColors.primary;
+  static const Color primaryLight = AppColors.primaryLight;
+  static const Color secondary = AppColors.secondary;
+  static const Color background = AppColors.backgroundLight;
+  static const Color textColor = AppColors.darkText;
+  static const Color secondaryText = AppColors.bodyText;
+  static const Color outline = AppColors.outlineVariant;
 
 
   void _startVerification(BuildContext context) {

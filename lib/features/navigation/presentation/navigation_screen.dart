@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../core/design/app_durations.dart';
 import '../../books/presentation/my_books_screen.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -49,11 +51,11 @@ class _NavigationScreenState extends State<NavigationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6FAFF),
+      backgroundColor: AppColors.backgroundLight,
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
+        duration: AppDurations.tabTransition,
+        switchInCurve: AppDurations.enterCurve,
+        switchOutCurve: AppDurations.exitCurve,
         child: KeyedSubtree(
           key: ValueKey<HomeNavigationItem>(_selectedItem),
           child: _buildSelectedScreen(),
