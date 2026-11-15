@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/app_formatters.dart';
+import '../../../shared/presentation/shells/tab_page_shell.dart';
 
 import '../../books/presentation/book_details_screen.dart';
 import 'widgets/advanced_filter_sheet.dart';
@@ -19,16 +20,11 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   static const Color primary = AppColors.primary;
-  static const Color primaryContainer = AppColors.primaryLight;
-  static const Color secondary = AppColors.secondary;
-  static const Color tertiaryContainer = AppColors.tertiaryContainer;
   static const Color background = AppColors.backgroundLight;
-  static const Color surfaceContainer = AppColors.surfaceContainer;
   static const Color surfaceContainerHigh = AppColors.surfaceContainerHigh;
   static const Color surfaceContainerHighest = AppColors.surfaceContainerHighest;
   static const Color outline = AppColors.outline;
   static const Color outlineVariant = AppColors.outlineVariant;
-  static const Color onSurface = AppColors.onSurface;
   static const Color onSurfaceVariant = AppColors.onSurfaceVariant;
   AdvancedFilterResult _selectedFilter = AdvancedFilterResult.initial();
 
@@ -269,115 +265,58 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return TabPageShell(
       backgroundColor: background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildTopBar(),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.only(bottom: 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSearchSection(),
-                    _buildCategories(),
-                    _buildTrendingSection(),
-                    _buildCafeSection(),
-                    _buildAffordableSection(),
-                  ],
-                ),
-              ),
-            ),
-          ],
+      title: 'T9A',
+      leading: IconButton(
+        onPressed: () {
+          _showMessage('Menu clicked.');
+        },
+        icon: const Icon(
+          Icons.menu_rounded,
+          color: primary,
         ),
       ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 14,
-          sigmaY: 14,
-        ),
-        child: Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+      actions: [
+        Container(
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.75),
-            border: const Border(
-              bottom: BorderSide(
-                color: Color(0x4DBDC8D1),
-              ),
+            color: surfaceContainerHighest,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: const Color(0x80BDC8D1),
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
           ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () {
-                  _showMessage('Menu clicked.');
-                },
-                icon: const Icon(
-                  Icons.menu_rounded,
+          child: ClipOval(
+            child: Image.network(
+              'https://lh3.googleusercontent.com/aida-public/AB6AXuCXNyx6gz5eYi6AyNJBgLtFFH1tg2q42tD4OarqTXMNnOW8iK3cjUgXs-HM3Mm8wsg3kXjjTVXSGk4eEzpnDscE4Tms3A9ughvidAI_vAwhrHrbvzF7H11JeFzEIfYCzrk4fQTy4hYDywCZZKVa36AN96uZxb05wV7eDFLV5NePfwBBvZrAHmG2MmgTFqmBMlavr8t4RSIds17lpTkO9H6eSAkWjsBPtQgLHk-OGc7oa0-cYed7kYHbRw',
+              fit: BoxFit.cover,
+              errorBuilder: (
+                context,
+                error,
+                stackTrace,
+              ) {
+                return const Icon(
+                  Icons.person_rounded,
                   color: primary,
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Expanded(
-                child: Text(
-                  'T9A',
-                  style: TextStyle(
-                    color: primary,
-                    fontSize: 26,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                  ),
-                ),
-              ),
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0x80BDC8D1),
-                  ),
-                ),
-                child: ClipOval(
-                  child: Image.network(
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuCXNyx6gz5eYi6AyNJBgLtFFH1tg2q42tD4OarqTXMNnOW8iK3cjUgXs-HM3Mm8wsg3kXjjTVXSGk4eEzpnDscE4Tms3A9ughvidAI_vAwhrHrbvzF7H11JeFzEIfYCzrk4fQTy4hYDywCZZKVa36AN96uZxb05wV7eDFLV5NePfwBBvZrAHmG2MmgTFqmBMlavr8t4RSIds17lpTkO9H6eSAkWjsBPtQgLHk-OGc7oa0-cYed7kYHbRw',
-                    fit: BoxFit.cover,
-                    errorBuilder: (
-                        context,
-                        error,
-                        stackTrace,
-                        ) {
-                      return const Icon(
-                        Icons.person_rounded,
-                        color: primary,
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
+      ],
+      maxWidth: 1200,
+      padding: const EdgeInsets.only(bottom: 32),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSearchSection(),
+          _buildCategories(),
+          _buildTrendingSection(),
+          _buildCafeSection(),
+          _buildAffordableSection(),
+        ],
       ),
     );
   }
@@ -415,40 +354,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (value) {
                   final String query = value.trim();
-
                   if (query.isEmpty) return;
-
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) {
-                        return SearchResultsScreen(
-                          initialQuery: query,
-                          books: searchBooks,
-                          activeFilters: const [],
-                          onSearch: (newQuery) {
-                            debugPrint('Search query: $newQuery');
-                          },
-                          onFilterPressed: () {
-                            debugPrint('Filter button clicked');
-                          },
-                          onBookTap: (book) {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) {
-                                  return const BookDetailsScreen();
-                                },
-                              ),
-                            );
-                          },
-                          onFavoriteChanged: (book) {
-                            debugPrint(
-                              '${book.title} favorite: ${book.isFavorite}',
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  );
+                  _openSearchResults(query);
                 },
                 decoration: const InputDecoration(
                   border: InputBorder.none,

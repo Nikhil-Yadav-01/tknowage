@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../shared/presentation/components/custom_button.dart';
+import '../../../shared/presentation/shells/auth_shell.dart';
 import '../../../core/constants/app_strings.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
@@ -172,35 +173,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6FAFF),
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Column(
-              children: [
-                _buildHeader(),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: _buildContent(),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (_showSuccessOverlay) _buildSuccessOverlay(),
-        ],
-      ),
+    return AuthShell(
+      header: _buildHeader(),
+      overlay: _showSuccessOverlay ? _buildSuccessOverlay() : null,
+      showGlow: false,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      maxWidth: 440,
+      child: _buildContent(),
     );
   }
 

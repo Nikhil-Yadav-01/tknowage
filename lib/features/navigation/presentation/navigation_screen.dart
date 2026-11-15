@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/design/app_durations.dart';
+import '../../../shared/presentation/shells/adaptive_navigation_shell.dart';
 import '../../books/presentation/my_books_screen.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -50,106 +50,58 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+    return AdaptiveNavigationShell(
+      currentIndex: _selectedItem.index,
+      onDestinationSelected: (index) {
+        _changeNavigationItem(HomeNavigationItem.values[index]);
+      },
+      destinations: const [
+        NavDestinationItem(
+          icon: Icons.home_outlined,
+          selectedIcon: Icons.home_rounded,
+          label: 'Home',
+        ),
+        NavDestinationItem(
+          icon: Icons.explore_outlined,
+          selectedIcon: Icons.explore_rounded,
+          label: 'Explore',
+        ),
+        NavDestinationItem(
+          icon: Icons.book_outlined,
+          selectedIcon: Icons.menu_book_rounded,
+          label: 'My Books',
+        ),
+        NavDestinationItem(
+          icon: Icons.account_balance_wallet_outlined,
+          selectedIcon: Icons.account_balance_wallet_rounded,
+          label: 'Wallet',
+        ),
+        NavDestinationItem(
+          icon: Icons.person_outline_rounded,
+          selectedIcon: Icons.person_rounded,
+          label: 'Profile',
+        ),
+      ],
+      mobileBottomNavigation: HomeBottomNavigation(
+        selectedItem: _selectedItem,
+        onItemSelected: _changeNavigationItem,
+      ),
       body: AnimatedSwitcher(
         duration: AppDurations.tabTransition,
         switchInCurve: AppDurations.enterCurve,
         switchOutCurve: AppDurations.exitCurve,
+        layoutBuilder: (currentChild, previousChildren) {
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              ...previousChildren,
+              ?currentChild,
+            ],
+          );
+        },
         child: KeyedSubtree(
           key: ValueKey<HomeNavigationItem>(_selectedItem),
           child: _buildSelectedScreen(),
-        ),
-      ),
-      bottomNavigationBar: HomeBottomNavigation(
-        selectedItem: _selectedItem,
-        onItemSelected: _changeNavigationItem,
-      ),
-    );
-  }
-}
-
-
-
-
-
-
-
-class _WalletPage extends StatelessWidget {
-  const _WalletPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return const _PagePlaceholder(
-      title: 'Wallet',
-      subtitle: 'Manage wallet and earnings',
-      icon: Icons.account_balance_wallet_rounded,
-    );
-  }
-}
-
-class _ProfilePage extends StatelessWidget {
-  const _ProfilePage();
-
-  @override
-  Widget build(BuildContext context) {
-    return const _PagePlaceholder(
-      title: 'Profile',
-      subtitle: 'Manage your account',
-      icon: Icons.person_rounded,
-    );
-  }
-}
-
-class _PagePlaceholder extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-
-  const _PagePlaceholder({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: const BoxDecoration(
-                color: Color(0x2235B6F6),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                color: const Color(0xFF00658E),
-                size: 44,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              style: const TextStyle(
-                color: Color(0xFF171C20),
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: Color(0xFF3E4850),
-                fontSize: 16,
-              ),
-            ),
-          ],
         ),
       ),
     );

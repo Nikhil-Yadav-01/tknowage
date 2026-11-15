@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_network_images.dart';
-import '../../../shared/presentation/components/screen_app_bar.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'confirm_location_screen.dart';
 
 class SavedAddressesScreen extends StatefulWidget {
@@ -284,131 +284,122 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: background,
-      appBar: ScreenAppBar(
-        title: 'Saved Addresses',
-        elevation: 1,
+      title: 'Saved Addresses',
+      actions: [
+        IconButton(
+          tooltip: 'Add address',
+          icon: const Icon(
+            Icons.add_location_alt_outlined,
+            color: primary,
+          ),
+          onPressed: () async {
+            final result = await Navigator.push<Map<String, String>>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ConfirmLocationScreen(),
+              ),
+            );
 
-        actions: [
-          IconButton(
-            tooltip: 'Add address',
-            icon: const Icon(
-              Icons.add_location_alt_outlined,
-              color: primary,
-            ),
+            if (!mounted || result == null) return;
 
-            onPressed: () async {
-              final result = await Navigator.push<Map<String, String>>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ConfirmLocationScreen(),
+            setState(() {
+              _addresses.add(
+                SavedAddress(
+                  title: result['label'] ?? 'Other',
+                  address: [
+                    result['flat'],
+                    result['floor'],
+                    result['address'],
+                    result['landmark'],
+                  ]
+                      .whereType<String>()
+                      .where((value) => value.isNotEmpty)
+                      .join(', '),
+                  distance: 'Distance unavailable',
+                  icon: result['label'] == 'Home'
+                      ? Icons.home_rounded
+                      : result['label'] == 'Work'
+                          ? Icons.work_rounded
+                          : Icons.location_on_rounded,
                 ),
               );
+            });
 
-              if (!mounted || result == null) return;
-
+            _showMessage('Address saved successfully');
+          },
+        ),
+        const SizedBox(width: 8),
+      ],
+      maxWidth: 700,
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+      bottomNavigationBar: _bottomNavigation(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _searchController,
+            onChanged: (value) {
               setState(() {
-                _addresses.add(
-                  SavedAddress(
-                    title: result['label'] ?? 'Other',
-                    address: [
-                      result['flat'],
-                      result['floor'],
-                      result['address'],
-                      result['landmark'],
-                    ].whereType<String>()
-                        .where((value) => value.isNotEmpty)
-                        .join(', '),
-                    distance: 'Distance unavailable',
-                    icon: result['label'] == 'Home'
-                        ? Icons.home_rounded
-                        : result['label'] == 'Work'
-                        ? Icons.work_rounded
-                        : Icons.location_on_rounded,
-                  ),
-                );
+                _query = value.trim();
               });
-
-              _showMessage('Address saved successfully');
             },
-
+            decoration: InputDecoration(
+              hintText: 'Search saved places...',
+              prefixIcon: const Icon(
+                Icons.search,
+                color: Color(0xFF6E7881),
+              ),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(vertical: 17),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: Color(0xFFD1D9E0),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: primaryLight,
+                  width: 2,
+                ),
+              ),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(height: 28),
+          if (_filteredAddresses.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 50),
+              child: Center(
+                child: Text(
+                  'No saved addresses found',
+                  style: TextStyle(color: secondaryText),
+                ),
+              ),
+            ),
+          ..._filteredAddresses.map(
+            (address) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _addressCard(address),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'NEARBY VIEW',
+            style: TextStyle(
+              color: Color(0xFF6E7881),
+              fontSize: 13,
+              letterSpacing: 1,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _nearbyView(),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 700),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
-            children: [
-              TextField(
-                controller: _searchController,
-                onChanged: (value) {
-                  setState(() {
-                    _query = value.trim();
-                  });
-                },
-                decoration: InputDecoration(
-                  hintText: 'Search saved places...',
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: Color(0xFF6E7881),
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding:
-                  const EdgeInsets.symmetric(vertical: 17),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: Color(0xFFD1D9E0),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: primaryLight,
-                      width: 2,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 28),
-              if (_filteredAddresses.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 50),
-                  child: Center(
-                    child: Text(
-                      'No saved addresses found',
-                      style: TextStyle(color: secondaryText),
-                    ),
-                  ),
-                ),
-              ..._filteredAddresses.map(
-                    (address) => Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: _addressCard(address),
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'NEARBY VIEW',
-                style: TextStyle(
-                  color: Color(0xFF6E7881),
-                  fontSize: 13,
-                  letterSpacing: 1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _nearbyView(),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: _bottomNavigation(),
     );
   }
 

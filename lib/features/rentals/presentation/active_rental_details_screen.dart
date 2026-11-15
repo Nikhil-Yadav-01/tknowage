@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_network_images.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 
 class ActiveRentalDetailsScreen extends StatelessWidget {
   const ActiveRentalDetailsScreen({super.key});
@@ -21,89 +22,53 @@ class ActiveRentalDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
+      title: 'Rental Details',
+      actions: [
+        IconButton(
+          tooltip: 'Copy rental details',
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: primary,
-            size: 20,
+            Icons.share_outlined,
+            color: secondaryText,
           ),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        title: const Text(
-          'Rental Details',
-          style: TextStyle(
-            color: primary,
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Copy rental details',
-            icon: const Icon(
-              Icons.share_outlined,
-              color: secondaryText,
-            ),
-            onPressed: () async {
-              await Clipboard.setData(
-                const ClipboardData(
-                  text:
-                  'Atomic Habits by James Clear\n'
-                      'Return: The Coffee Cup Cafe\n'
-                      'Total Paid: \u00A340.50',
-                ),
-              );
+          onPressed: () async {
+            await Clipboard.setData(
+              const ClipboardData(
+                text:
+                'Atomic Habits by James Clear\n'
+                    'Return: The Coffee Cup Cafe\n'
+                    'Total Paid: \u00A340.50',
+              ),
+            );
 
-              if (!context.mounted) return;
+            if (!context.mounted) return;
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Rental details copied'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 8),
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Rental details copied'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          },
+        ),
+        const SizedBox(width: 8),
+      ],
+      maxWidth: 850,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildBookHeader(),
+          const SizedBox(height: 28),
+          _buildStatusCard(),
+          const SizedBox(height: 16),
+          _buildDestinationCard(),
+          const SizedBox(height: 24),
+          _buildLogisticsCard(),
+          const SizedBox(height: 24),
+          _buildPaymentCard(),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            color: Color(0xFFE4E9EE),
-          ),
-        ),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 850),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              20, 24, 20, 40,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildBookHeader(),
-                const SizedBox(height: 28),
-                _buildStatusCard(),
-                const SizedBox(height: 16),
-                _buildDestinationCard(),
-                const SizedBox(height: 24),
-                _buildLogisticsCard(),
-                const SizedBox(height: 24),
-                _buildPaymentCard(),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

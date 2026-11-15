@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'bank_setup_screen.dart';
 import 'bank_details_screen.dart';
 
@@ -138,281 +138,271 @@ class _PayoutMethodsScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: bankBg,
-      appBar: AppBar(
-        backgroundColor: bankBg,
-        foregroundColor: bankPrimary,
-        title: const Text(
-          'T9A',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+      title: 'T9A',
+      maxWidth: 700,
+      padding: const EdgeInsets.fromLTRB(
+        20, 20, 20, 30,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 700),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              20, 20, 20, 30,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Payout Methods',
+            style: TextStyle(
+              color: bankInk,
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
             ),
-            children: [
-              const Text(
-                'Payout Methods',
-                style: TextStyle(
-                  color: bankInk,
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
+          ),
+
+          const SizedBox(height: 6),
+
+          const Text(
+            'Manage where you receive your earnings '
+                'from book sales and community tips.',
+            style: TextStyle(color: bankMuted),
+          ),
+
+          const SizedBox(height: 24),
+
+          if (methods.isEmpty)
+            const BankSection(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  'No payout methods yet. '
+                      'Add a bank account to get started.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: bankMuted),
                 ),
               ),
+            ),
 
-              const SizedBox(height: 6),
+          // SAVED PAYOUT METHODS
+          ...List.generate(methods.length, (index) {
+            final item = methods[index];
+            final isPrimary = index == primaryIndex;
 
-              const Text(
-                'Manage where you receive your earnings '
-                    'from book sales and community tips.',
-                style: TextStyle(color: bankMuted),
-              ),
-
-              const SizedBox(height: 24),
-
-              if (methods.isEmpty)
-                const BankSection(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
-                      'No payout methods yet. '
-                          'Add a bank account to get started.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: bankMuted),
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 13),
+              child: BankSection(
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor:
+                      const Color(0xFFD8EFFF),
+                      child: Icon(
+                        item.isBank
+                            ? Icons.account_balance
+                            : Icons.qr_code_2,
+                        color: bankPrimary,
+                      ),
                     ),
-                  ),
-                ),
 
-              // SAVED PAYOUT METHODS
-              ...List.generate(methods.length, (index) {
-                final item = methods[index];
-                final isPrimary = index == primaryIndex;
+                    const SizedBox(width: 14),
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 13),
-                  child: BankSection(
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 26,
-                          backgroundColor:
-                          const Color(0xFFD8EFFF),
-                          child: Icon(
-                            item.isBank
-                                ? Icons.account_balance
-                                : Icons.qr_code_2,
-                            color: bankPrimary,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: bankInk,
+                            ),
                           ),
-                        ),
 
-                        const SizedBox(width: 14),
-
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: bankInk,
+                          if (isPrimary) ...[
+                            const SizedBox(height: 5),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                padding:
+                                const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
                                 ),
-                              ),
-
-                              if (isPrimary) ...[
-                                const SizedBox(height: 5),
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Container(
-                                    padding:
-                                    const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color:
-                                      const Color(0xFFBDE8FF),
-                                      borderRadius:
-                                      BorderRadius.circular(12),
-                                    ),
-                                    child: const Text(
-                                      'PRIMARY',
-                                      style: TextStyle(
-                                        color: bankPrimary,
-                                        fontSize: 9,
-                                        fontWeight:
-                                        FontWeight.bold,
-                                      ),
-                                    ),
+                                decoration: BoxDecoration(
+                                  color:
+                                  const Color(0xFFBDE8FF),
+                                  borderRadius:
+                                  BorderRadius.circular(12),
+                                ),
+                                child: const Text(
+                                  'PRIMARY',
+                                  style: TextStyle(
+                                    color: bankPrimary,
+                                    fontSize: 9,
+                                    fontWeight:
+                                    FontWeight.bold,
                                   ),
                                 ),
-                              ],
-
-                              const SizedBox(height: 5),
-
-                              Text(
-                                item.subtitle,
-                                style: const TextStyle(
-                                  color: bankMuted,
-                                  fontSize: 12,
-                                ),
                               ),
-                            ],
+                            ),
+                          ],
+
+                          const SizedBox(height: 5),
+
+                          Text(
+                            item.subtitle,
+                            style: const TextStyle(
+                              color: bankMuted,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-
-                        IconButton(
-                          icon: const Icon(Icons.more_vert),
-                          onPressed: () => _menu(index),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              }),
 
-              const SizedBox(height: 12),
+                    IconButton(
+                      icon: const Icon(Icons.more_vert),
+                      onPressed: () => _menu(index),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
 
-              // ADD ANOTHER ACCOUNT
-              InkWell(
-                onTap: _addAccount,
+          const SizedBox(height: 12),
+
+          // ADD ANOTHER ACCOUNT
+          InkWell(
+            onTap: _addAccount,
+            borderRadius: BorderRadius.circular(15),
+            child: Container(
+              height: 118,
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: bankOutline,
+                  width: 1.5,
+                ),
                 borderRadius: BorderRadius.circular(15),
-                child: Container(
-                  height: 118,
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: bankOutline,
-                      width: 1.5,
+                color: const Color(0xFFF0F7FC),
+              ),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    backgroundColor: Color(0xFFDDF1FF),
+                    child: Icon(
+                      Icons.add,
+                      color: bankPrimary,
                     ),
-                    borderRadius: BorderRadius.circular(15),
-                    color: const Color(0xFFF0F7FC),
                   ),
-                  child: const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: Color(0xFFDDF1FF),
-                        child: Icon(
-                          Icons.add,
-                          color: bankPrimary,
-                        ),
-                      ),
-                      SizedBox(height: 10),
-                      Text(
-                        'ADD ANOTHER ACCOUNT',
-                        style: TextStyle(
-                          color: bankPrimary,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
+                  SizedBox(height: 10),
+                  Text(
+                    'ADD ANOTHER ACCOUNT',
+                    style: TextStyle(
+                      color: bankPrimary,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
+                ],
               ),
-
-              const SizedBox(height: 19),
-
-              // PAYOUT SCHEDULE
-              const BankSection(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Payout Schedule',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 13),
-                    Text(
-                      'NEXT PAYOUT',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: bankMuted,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Not available',
-                      style: TextStyle(
-                        fontSize: 20,
-                        color: bankPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 9),
-                    Text(
-                      'Payout schedule will appear '
-                          'when connected to your account.',
-                      style: TextStyle(
-                        color: bankMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              // SECURE PAYOUTS INFORMATION
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF5ABCFF),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Secure Payouts',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF004A6F),
-                      ),
-                    ),
-                    SizedBox(height: 7),
-                    Text(
-                      'Add and verify payout methods '
-                          'using your secure payment provider.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF004A6F),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              BankActionButton(
-                text: 'Done',
-                onPressed: () {
-                  if (Navigator.canPop(context)) {
-                    Navigator.pop(context);
-                  } else {
-                    _message(
-                      'Payout methods ready for API integration',
-                    );
-                  }
-                },
-              ),
-            ],
+            ),
           ),
-        ),
+
+          const SizedBox(height: 19),
+
+          // PAYOUT SCHEDULE
+          const BankSection(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Payout Schedule',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 13),
+                Text(
+                  'NEXT PAYOUT',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: bankMuted,
+                  ),
+                ),
+                SizedBox(height: 5),
+                Text(
+                  'Not available',
+                  style: TextStyle(
+                    fontSize: 20,
+                    color: bankPrimary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 9),
+                Text(
+                  'Payout schedule will appear '
+                      'when connected to your account.',
+                  style: TextStyle(
+                    color: bankMuted,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          // SECURE PAYOUTS INFORMATION
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF5ABCFF),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Secure Payouts',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF004A6F),
+                  ),
+                ),
+                SizedBox(height: 7),
+                Text(
+                  'Add and verify payout methods '
+                      'using your secure payment provider.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF004A6F),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          BankActionButton(
+            text: 'Done',
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                _message(
+                  'Payout methods ready for API integration',
+                );
+              }
+            },
+          ),
+        ],
       ),
     );
   }

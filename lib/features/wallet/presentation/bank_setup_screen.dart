@@ -1,7 +1,7 @@
-
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../shared/presentation/components/custom_button.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'bank_details_screen.dart';
 
 const bankPrimary = AppColors.primary;
@@ -100,182 +100,166 @@ class _BankSetupScreenState extends State<BankSetupScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: bankBg,
-      appBar: AppBar(
-        centerTitle: true,
-        backgroundColor: bankBg,
-        foregroundColor: bankPrimary,
-        title: const Text(
-          'Bank Setup',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+      title: 'Bank Setup',
+      maxWidth: 520,
+      padding: const EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        28,
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                20,
-                12,
-                20,
-                28,
+      body: Column(
+        children: [
+          const SizedBox(height: 20),
+
+          // ANIMATED BANK ILLUSTRATION
+          AnimatedBuilder(
+            animation: _float,
+            builder: (_, child) {
+              return Transform.translate(
+                offset: Offset(
+                  0,
+                  -9 * _float.value,
+                ),
+                child: child,
+              );
+            },
+            child: Center(
+              child: Container(
+                width: 230,
+                height: 200,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFFE1F3FE),
+                ),
+                child: const Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(
+                      Icons.account_balance_rounded,
+                      size: 112,
+                      color: bankPrimary,
+                    ),
+                    Positioned(
+                      right: 25,
+                      bottom: 28,
+                      child: CircleAvatar(
+                        radius: 23,
+                        backgroundColor: Colors.white,
+                        child: Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: bankSky,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              children: [
-                const SizedBox(height: 20),
-
-                // ANIMATED BANK ILLUSTRATION
-                AnimatedBuilder(
-                  animation: _float,
-                  builder: (_, child) {
-                    return Transform.translate(
-                      offset: Offset(
-                        0,
-                        -9 * _float.value,
-                      ),
-                      child: child,
-                    );
-                  },
-                  child: Center(
-                    child: Container(
-                      width: 230,
-                      height: 200,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color(0xFFE1F3FE),
-                      ),
-                      child: const Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Icon(
-                            Icons.account_balance_rounded,
-                            size: 112,
-                            color: bankPrimary,
-                          ),
-                          Positioned(
-                            right: 25,
-                            bottom: 28,
-                            child: CircleAvatar(
-                              radius: 23,
-                              backgroundColor: Colors.white,
-                              child: Icon(
-                                Icons.account_balance_wallet_rounded,
-                                color: bankSky,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 25),
-
-                // SECURITY BADGE
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDCEFFD),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.verified_user,
-                          size: 18,
-                          color: bankPrimary,
-                        ),
-                        SizedBox(width: 7),
-                        Text(
-                          'Secure and encrypted',
-                          style: TextStyle(
-                            color: bankPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 22),
-
-                const Text(
-                  'Receive Your Book Earnings Automatically',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: bankInk,
-                    height: 1.2,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                const Text(
-                  'Connect your bank account to seamlessly '
-                      'withdraw royalties from your café book sales '
-                      'and community contributions.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: bankMuted,
-                    height: 1.6,
-                  ),
-                ),
-
-                const SizedBox(height: 25),
-
-                // INSTANT WITHDRAWALS
-                _benefit(
-                  Icons.payments_outlined,
-                  'Instant Withdrawals',
-                  'Transfer earnings to your bank account '
-                      'after payout processing.',
-                ),
-
-                const SizedBox(height: 12),
-
-                // BANK-GRADE PROTECTION
-                _benefit(
-                  Icons.security_outlined,
-                  'Bank-Grade Protection',
-                  'Bank information must be encrypted '
-                      'and transmitted securely.',
-                ),
-
-                const SizedBox(height: 32),
-
-                // SETUP BANK ACCOUNT BUTTON
-                BankActionButton(
-                  text: 'Setup Bank Account',
-                  icon: Icons.chevron_right,
-                  onPressed: _openBankDetails,
-                ),
-
-                const SizedBox(height: 13),
-
-                const Text(
-                  'By continuing, you agree to our Financial Terms',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: bankMuted,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
             ),
           ),
-        ),
+
+          const SizedBox(height: 25),
+
+          // SECURITY BADGE
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 7,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCEFFD),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.verified_user,
+                    size: 18,
+                    color: bankPrimary,
+                  ),
+                  SizedBox(width: 7),
+                  Text(
+                    'Secure and encrypted',
+                    style: TextStyle(
+                      color: bankPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          const Text(
+            'Receive Your Book Earnings Automatically',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: bankInk,
+              height: 1.2,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          const Text(
+            'Connect your bank account to seamlessly '
+                'withdraw royalties from your café book sales '
+                'and community contributions.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: bankMuted,
+              height: 1.6,
+            ),
+          ),
+
+          const SizedBox(height: 25),
+
+          // INSTANT WITHDRAWALS
+          _benefit(
+            Icons.payments_outlined,
+            'Instant Withdrawals',
+            'Transfer earnings to your bank account '
+                'after payout processing.',
+          ),
+
+          const SizedBox(height: 12),
+
+          // BANK-GRADE PROTECTION
+          _benefit(
+            Icons.security_outlined,
+            'Bank-Grade Protection',
+            'Bank information must be encrypted '
+                'and transmitted securely.',
+          ),
+
+          const SizedBox(height: 32),
+
+          // SETUP BANK ACCOUNT BUTTON
+          BankActionButton(
+            text: 'Setup Bank Account',
+            icon: Icons.chevron_right,
+            onPressed: _openBankDetails,
+          ),
+
+          const SizedBox(height: 13),
+
+          const Text(
+            'By continuing, you agree to our Financial Terms',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: bankMuted,
+              fontSize: 11,
+            ),
+          ),
+        ],
       ),
     );
   }

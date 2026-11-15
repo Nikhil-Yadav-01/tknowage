@@ -1,45 +1,71 @@
 ﻿import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
-import '../../../core/design/app_colors.dart';
-import '../../../core/design/app_radii.dart';
 import '../../../core/design/app_sizes.dart';
-import '../../../core/design/app_spacing.dart';
 import '../../../core/responsive/responsive.dart';
 
+/// Centralized T9A Adaptive Modal Shell.
+///
+/// Presents as a keyboard-avoiding bottom sheet on compact screens
+/// and an elevated centered dialog on tablet / desktop screens.
 class ModalShell extends StatelessWidget {
   final String title;
   final Widget child;
   final List<Widget>? actions;
+  final bool showCloseButton;
+  final VoidCallback? onClose;
+  final EdgeInsetsGeometry padding;
 
   const ModalShell({
     super.key,
     required this.title,
     required this.child,
     this.actions,
+    this.showCloseButton = true,
+    this.onClose,
+    this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 24),
   });
 
-  /// Shows adaptive modal as bottom sheet on compact screens and dialog on medium/large screens
+  /// Shows adaptive modal as bottom sheet on compact screens and dialog on medium/large screens.
   static Future<T?> show<T>({
     required BuildContext context,
     required String title,
     required Widget child,
     List<Widget>? actions,
+    bool showCloseButton = true,
   }) {
     if (Responsive.isCompact(context)) {
       return showModalBottomSheet<T>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => ModalShell(title: title, actions: actions, child: child),
+        builder: (sheetContext) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+          ),
+          child: ModalShell(
+            title: title,
+            actions: actions,
+            showCloseButton: showCloseButton,
+            child: child,
+          ),
+        ),
       );
     } else {
       return showDialog<T>(
         context: context,
         builder: (_) => Dialog(
-          shape: RoundedRectangleBorder(borderRadius: AppRadii.xLarge),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
           child: SizedBox(
             width: AppSizes.maxModalWidth,
-            child: ModalShell(title: title, actions: actions, child: child),
+            child: ModalShell(
+              title: title,
+              actions: actions,
+              showCloseButton: showCloseButton,
+              child: child,
+            ),
           ),
         ),
       );
@@ -48,56 +74,75 @@ class ModalShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final padding = AppPadding.screenHorizontalValue(context);
-
     return Container(
-      padding: EdgeInsets.fromLTRB(padding, 20, padding, padding),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.vertical(top: AppRadii.rad24),
+      padding: padding,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Drag handle for mobile bottom sheet
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.borderLight,
-                borderRadius: AppRadii.small,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Drag handle for bottom sheet
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
-          ),
-          AppGap.h16,
+            const SizedBox(height: 16),
 
-          // Title & Close Button Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(title, style: AppTypography.headlineSmall),
-              IconButton(
-                icon: const Icon(Icons.close, size: 20),
-                onPressed: () => Navigator.of(context).pop(),
+            // Title & optional close button
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTypography.headlineSmall.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkText,
+                    ),
+                  ),
+                ),
+                if (showCloseButton)
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 22),
+                    color: AppColors.bodyText,
+                    onPressed: () {
+                      if (onClose != null) {
+                        onClose!();
+                      } else {
+                        Navigator.of(context).maybePop();
+                      }
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Content
+            Flexible(
+              child: SingleChildScrollView(child: child),
+            ),
+
+            // Actions
+            if (actions != null) ...[
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: actions!,
               ),
             ],
-          ),
-          AppGap.h16,
-
-          // Content
-          Flexible(child: SingleChildScrollView(child: child)),
-
-          // Actions
-          if (actions != null) ...[
-            AppGap.h24,
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: actions!,
-            ),
           ],
-        ],
+        ),
       ),
     );
   }

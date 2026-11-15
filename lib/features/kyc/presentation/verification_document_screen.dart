@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import 'aadhaar_verification_screen.dart';
 import 'passport_verification_screen.dart';
 
@@ -15,7 +15,6 @@ class _VerificationDocumentScreenState
     extends State<VerificationDocumentScreen> {
   static const Color primary = Color(0xFF00658E);
   static const Color primaryLight = Color(0xFF35B6F6);
-  static const Color background = Color(0xFFF6FAFF);
   static const Color dark = Color(0xFF171C20);
   static const Color muted = Color(0xFF3E4850);
 
@@ -80,70 +79,37 @@ class _VerificationDocumentScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back, color: primary),
-        ),
-        title: const Text(
-          'T9A',
-          style: TextStyle(color: primary, fontSize: 24, fontWeight: FontWeight.w800),
-        ),
-        centerTitle: true,
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: Color(0xFFE4E9EE),
-              child: Icon(Icons.person_outline, color: primary),
-            ),
-          ),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+    return KycStepShell(
+      title: 'T9A',
+      maxWidth: 500,
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+      stepTitle: 'Choose Verification Document',
+      stepTitleAlign: TextAlign.left,
+      stepSubtitle:
+          'To secure your account and access premium T9A features, please provide a valid government-issued ID.',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final document in documents) ...[
+            _documentCard(document),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 12),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
-                'Choose Verification Document',
-                style: TextStyle(color: primary, fontSize: 27, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 9),
-              const Text(
-                'To secure your account and access premium T9A features, please provide a valid government-issued ID.',
-                style: TextStyle(color: muted, fontSize: 14, height: 1.55),
-              ),
-              const SizedBox(height: 26),
-              for (final document in documents) ...[
-                _documentCard(document),
-                const SizedBox(height: 12),
-              ],
-              const SizedBox(height: 12),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.lock_outline, color: muted, size: 15),
-                  SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Your documents are handled securely',
-                      style: TextStyle(color: muted, fontSize: 12),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
+              Icon(Icons.lock_outline, color: muted, size: 15),
+              SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'Your documents are handled securely',
+                  style: TextStyle(color: muted, fontSize: 12),
+                  textAlign: TextAlign.center,
+                ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -165,7 +131,11 @@ class _VerificationDocumentScreenState
               width: selected ? 1.5 : 1,
             ),
             boxShadow: const [
-              BoxShadow(color: Color(0x09000000), blurRadius: 12, offset: Offset(0, 3)),
+              BoxShadow(
+                color: Color(0x09000000),
+                blurRadius: 12,
+                offset: Offset(0, 3),
+              ),
             ],
           ),
           child: Row(
@@ -195,7 +165,11 @@ class _VerificationDocumentScreenState
                     const SizedBox(height: 4),
                     Text(
                       document.subtitle,
-                      style: const TextStyle(fontSize: 11, height: 1.4, color: muted),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        height: 1.4,
+                        color: muted,
+                      ),
                     ),
                   ],
                 ),

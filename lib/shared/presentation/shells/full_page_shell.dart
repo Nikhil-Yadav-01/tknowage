@@ -1,140 +1,242 @@
-﻿import 'package:flutter/material.dart';
-import '../../../core/constants/app_gradients.dart';
-import '../../../core/constants/app_typography.dart';
-import '../../../core/design/app_radii.dart';
-import '../../../core/design/app_sizes.dart';
-import '../../../core/design/app_spacing.dart';
-import '../../../core/responsive/responsive.dart';
+﻿import 'dart:ui';
 
+import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_typography.dart';
+import '../../../core/design/app_sizes.dart';
+
+/// Centralized T9A Subpage / Detail / Form Shell.
+///
+/// Provides a consistent frosted glass top bar, centered responsive maxWidth constraints,
+/// and an optional sticky frosted bottom action bar.
 class FullPageShell extends StatelessWidget {
-  final String title;
+  final String? title;
+  final Widget? titleWidget;
   final String? subtitle;
-  final Widget body;
-  final List<Widget>? actions;
   final Widget? leading;
-  final Widget? overlay;
   final bool showBackButton;
+  final VoidCallback? onBack;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? headerBottom;
+  final bool showHeader;
+
+  final Widget body;
   final bool hasOwnScroll;
-  final Gradient headerGradient;
+  final double maxWidth;
+  final EdgeInsetsGeometry padding;
+  final Color? backgroundColor;
+
+  final Widget? bottomActionBar;
+  final Widget? bottomNavigationBar;
+  final Widget? floatingActionButton;
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
+  final Widget? overlay;
+  final bool? resizeToAvoidBottomInset;
 
   const FullPageShell({
     super.key,
-    required this.title,
+    this.title,
+    this.titleWidget,
     this.subtitle,
-    required this.body,
-    this.actions,
     this.leading,
-    this.overlay,
     this.showBackButton = true,
+    this.onBack,
+    this.actions,
+    this.headerBottom,
+    this.showHeader = true,
+    required this.body,
     this.hasOwnScroll = false,
-    this.headerGradient = AppGradients.header,
+    this.maxWidth = 850,
+    this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 32),
+    this.backgroundColor,
+    this.bottomActionBar,
+    this.bottomNavigationBar,
+    this.floatingActionButton,
+    this.floatingActionButtonLocation,
+    this.overlay,
+    this.resizeToAvoidBottomInset,
   });
 
   @override
   Widget build(BuildContext context) {
-    final headerHeight = AppSizes.headerHeight(context);
-    final screenPadding = AppPadding.screenHorizontalValue(context);
-
-    final contentWidget = hasOwnScroll
-        ? body
-        : SingleChildScrollView(
-            padding: EdgeInsets.all(screenPadding),
-            child: body,
-          );
+    final effectiveBg = backgroundColor ?? AppColors.backgroundLight;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Stack(
-        children: [
-          // 1. Header Gradient Background Layer
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: headerHeight + 20,
-            child: Container(
-              decoration: BoxDecoration(gradient: headerGradient),
-            ),
-          ),
-
-          // 2. Main Content Body with Constrained Ultra-Wide Width
-          Column(
-            children: [
-              SizedBox(height: headerHeight),
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: AppRadii.rad24,
-                      topRight: AppRadii.rad24,
+      backgroundColor: effectiveBg,
+      resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxHeight < 70) {
+                  return const SizedBox.shrink();
+                }
+                return Column(
+                  children: [
+                    if (showHeader) _buildTopAppBar(context),
+                    Expanded(
+                      child: hasOwnScroll
+                          ? body
+                          : SingleChildScrollView(
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              padding: padding,
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: maxWidth),
+                                  child: body,
+                                ),
+                              ),
+                            ),
                     ),
-                  ),
-                  child: Responsive.constrainedContent(child: contentWidget),
-                ),
+                  ],
+                );
+              },
+            ),
+            ?overlay,
+          ],
+        ),
+      ),
+      bottomNavigationBar: bottomNavigationBar ?? _buildBottomActionBar(context),
+      floatingActionButton: floatingActionButton,
+      floatingActionButtonLocation: floatingActionButtonLocation,
+    );
+  }
+
+  Widget _buildTopAppBar(BuildContext context) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: 16,
+          sigmaY: 16,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.82),
+            border: const Border(
+              bottom: BorderSide(
+                color: Color(0x33BDC8D1),
+              ),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A000000),
+                blurRadius: 10,
+                offset: Offset(0, 3),
               ),
             ],
           ),
-
-          // 3. Header Top Content Bar
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
-            left: 0,
-            right: 0,
-            child: Responsive.constrainedContent(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: screenPadding),
-                child: Row(
-                  children: [
-                    _buildLeading(context),
-                    AppGap.w12,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            style: AppTypography.headlineMedium.copyWith(color: Colors.white),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (subtitle != null) ...[
-                            Text(
-                              subtitle!,
-                              style: AppTypography.bodySmall.copyWith(color: Colors.white70),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    ...?actions,
-                  ],
-                ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppBar(
+                toolbarHeight: AppSizes.appBarHeight,
+                backgroundColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                leading: leading ?? _buildLeading(context),
+                titleSpacing: showBackButton ? 0 : 20,
+                title: titleWidget ??
+                    (title != null
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                title!,
+                                style: AppTypography.screenTitle.copyWith(
+                                  color: AppColors.primary,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              if (subtitle != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  subtitle!,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.bodyText,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          )
+                        : null),
+                actions: actions != null
+                    ? [
+                        ...actions!,
+                        const SizedBox(width: 8),
+                      ]
+                    : null,
               ),
-            ),
+              ?headerBottom,
+            ],
           ),
-
-          // 4. Optional Top Overlay Layer
-          ?overlay,
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildLeading(BuildContext context) {
-    if (leading != null) return leading!;
     if (!showBackButton) return const SizedBox();
 
     return IconButton(
-      onPressed: () => Navigator.of(context).maybePop(),
-      icon: const Icon(Icons.arrow_back, color: Colors.white),
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.white24,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onPressed: () {
+        if (onBack != null) {
+          onBack!();
+        } else {
+          Navigator.of(context).maybePop();
+        }
+      },
+      icon: const Icon(
+        Icons.arrow_back_rounded,
+        color: AppColors.primary,
+      ),
+    );
+  }
+
+  Widget? _buildBottomActionBar(BuildContext context) {
+    if (bottomActionBar == null) return null;
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: 18,
+          sigmaY: 18,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.94),
+              border: const Border(
+                top: BorderSide(
+                  color: Color(0x33BDC8D1),
+                ),
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0D000000),
+                  blurRadius: 20,
+                  offset: Offset(0, -4),
+                ),
+              ],
+            ),
+            child: Center(
+              heightFactor: 1.0,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: bottomActionBar!,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

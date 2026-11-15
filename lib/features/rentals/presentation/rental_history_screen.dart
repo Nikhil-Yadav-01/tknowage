@@ -1,6 +1,7 @@
 ﻿
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'active_rental_details_screen.dart';
 
 
@@ -87,35 +88,25 @@ class _RentalHistoryScreenState extends State<RentalHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: background,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.menu, color: primary),
-          onPressed: () {},
-        ),
-        title: const Text(
-          'T9A',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: primary,
-          ),
-        ),
-        actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 20),
-            child: CircleAvatar(
-              radius: 20,
-              backgroundColor: Color(0xFFC7E7FF),
-              child: Icon(Icons.person, color: primary),
-            ),
-          ),
-        ],
+      title: 'T9A',
+      leading: IconButton(
+        icon: const Icon(Icons.menu, color: primary),
+        onPressed: () {},
       ),
+      actions: const [
+        Padding(
+          padding: EdgeInsets.only(right: 20),
+          child: CircleAvatar(
+            radius: 20,
+            backgroundColor: Color(0xFFC7E7FF),
+            child: Icon(Icons.person, color: primary),
+          ),
+        ),
+      ],
+      hasOwnScroll: true,
+      maxWidth: 850,
       body: Column(
         children: [
           Padding(

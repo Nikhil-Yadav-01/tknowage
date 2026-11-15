@@ -5,8 +5,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/design/app_gradients.dart';
 import '../../../core/design/app_durations.dart';
-import '../../../core/constants/app_assets.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
+import 'widgets/branding.dart';
+import 'widgets/floating_book.dart';
+import 'widgets/footer.dart';
+import 'widgets/loading_bar.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -113,17 +116,15 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AnimatedBuilder(
-        animation: _loadingController,
-        builder: (context, child) {
-          return Stack(
-            children: [
-              _buildAnimatedBackground(),
-              Container(color: Colors.black.withValues(alpha: 0.20)),
-              SafeArea(child: _buildSplashContent()),
-            ],
-          );
-        },
+      body: Stack(
+        children: [
+          AnimatedBuilder(
+            animation: _loadingController,
+            builder: (context, _) => _buildAnimatedBackground(),
+          ),
+          Container(color: Colors.black.withValues(alpha: 0.20)),
+          SafeArea(child: _buildSplashContent()),
+        ],
       ),
     );
   }
@@ -152,151 +153,18 @@ class _SplashScreenState extends State<SplashScreen>
     return Column(
       children: [
         const Spacer(),
-        _buildFloatingBook(),
+        FloatingBook(
+          fadeAnimation: _fadeController,
+          floatAnimation: _floatAnimation,
+        ),
         const SizedBox(height: 40),
-        _buildBranding(),
+        Branding(fadeAnimation: _fadeController),
         const Spacer(),
-        _buildLoadingBar(),
+        LoadingBar(loadingAnimation: _loadingController),
         const SizedBox(height: 35),
-        _buildFooter(),
+        Footer(fadeAnimation: _fadeController),
         const SizedBox(height: 60),
       ],
-    );
-  }
-
-  Widget _buildFloatingBook() {
-    return FadeTransition(
-      opacity: _fadeController,
-      child: AnimatedBuilder(
-        animation: _floatAnimation,
-        builder: (context, child) {
-          return Transform.translate(
-            offset: Offset(0, _floatAnimation.value),
-            child: child,
-          );
-        },
-        child: SizedBox(
-          height: 220,
-          width: 220,
-          child: Image.asset(
-            AppAssets.bookImage,
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) {
-              return const Icon(
-                Icons.auto_stories_rounded,
-                color: Colors.white,
-                size: 150,
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBranding() {
-    return FadeTransition(
-      opacity: _fadeController,
-      child: const Column(
-        children: [
-          Text(
-            'T9A',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 52,
-              fontWeight: FontWeight.bold,
-              letterSpacing: -1,
-            ),
-          ),
-          SizedBox(height: 10),
-          Text(
-            'TKNOWAGE',
-            style: TextStyle(
-              color: Colors.white70,
-              letterSpacing: 8,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLoadingBar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 90),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          const double indicatorWidth = 90;
-          final double travelDistance =
-              constraints.maxWidth + indicatorWidth;
-
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(50),
-            child: Container(
-              height: 3,
-              color: Colors.white24,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: (_loadingController.value * travelDistance) -
-                        indicatorWidth,
-                    child: Container(
-                      width: indicatorWidth,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF35B6F6),
-                        borderRadius: BorderRadius.circular(50),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildFooter() {
-    return FadeTransition(
-      opacity: _fadeController,
-      child: const Column(
-        children: [
-          Text(
-            'Your Reading Journey Starts Here',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-          SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Powered by ',
-                style: TextStyle(
-                  color: Colors.white54,
-                  fontSize: 13,
-                ),
-              ),
-              Text(
-                'TknowAge Ecosystem',
-                style: TextStyle(
-                  color: Color(0xFF35B6F6),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

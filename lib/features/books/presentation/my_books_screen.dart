@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/app_formatters.dart';
+import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../rentals/presentation/past_rental_details_screen.dart';
 
 import '../../returns/presentation/return_book_screen.dart';
@@ -192,146 +193,73 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return TabPageShell(
       backgroundColor: background,
-      floatingActionButton: _selectedTab == MyBooksTab.listed
-          ? FloatingActionButton.extended(
+      title: 'My Books',
+      leading: IconButton(
         onPressed: () {
-          _showMessage('List a Book clicked');
+          _showMessage('Menu clicked');
         },
-        backgroundColor: primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'List a Book',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      )
-          : null,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildTopBar(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  20,
-                  20,
-                  32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 1200,
-                    ),
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        _buildSummaryCard(),
-                        const SizedBox(height: 20),
-                        _buildTabs(),
-                        const SizedBox(height: 24),
-                        AnimatedSwitcher(
-                          duration:
-                          const Duration(milliseconds: 250),
-                          child: _buildSelectedContent(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        icon: const Icon(
+          Icons.menu_rounded,
+          color: primary,
         ),
       ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 14,
-          sigmaY: 14,
-        ),
-        child: Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-          ),
+      actions: [
+        Container(
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.78),
-            border: const Border(
-              bottom: BorderSide(
-                color: Color(0x33BDC8D1),
-              ),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: primaryContainer,
+              width: 2,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
           ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () {
-                  _showMessage('Menu clicked');
-                },
-                icon: const Icon(
-                  Icons.menu_rounded,
+          child: ClipOval(
+            child: Image.network(
+              'https://lh3.googleusercontent.com/aida-public/AB6AXuA78Px9Z0QQtuLm5P5sUy6cZ04guD3jiwubCS9IcC9t6oHHXiYRU9glBNbiziFrvgnG3ah45Q7R-VgHd0pgioztBbcsv6JUcuzSxCOq1q9kl4DqppTiuZeamX4n0hRexGvO8es1vUGps2dZ7hiQ-rpZscgInX4_70g9tvln6uLtEp02wAnQAhI1-wCnXOe-430Q63GM8OVmw1G-eHhYds97W7TylWXcFpTnenhdvJ2ch6_i__3dd2mTlg',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const Icon(
+                  Icons.person_rounded,
                   color: primary,
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Expanded(
-                child: Text(
-                  'My Books',
-                  style: TextStyle(
-                    color: primary,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: primaryContainer,
-                    width: 2,
-                  ),
-                ),
-                child: ClipOval(
-                  child: Image.network(
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuA78Px9Z0QQtuLm5P5sUy6cZ04guD3jiwubCS9IcC9t6oHHXiYRU9glBNbiziFrvgnG3ah45Q7R-VgHd0pgioztBbcsv6JUcuzSxCOq1q9kl4DqppTiuZeamX4n0hRexGvO8es1vUGps2dZ7hiQ-rpZscgInX4_70g9tvln6uLtEp02wAnQAhI1-wCnXOe-430Q63GM8OVmw1G-eHhYds97W7TylWXcFpTnenhdvJ2ch6_i__3dd2mTlg',
-                    fit: BoxFit.cover,
-                    errorBuilder: (
-                        context,
-                        error,
-                        stackTrace,
-                        ) {
-                      return const Icon(
-                        Icons.person_rounded,
-                        color: primary,
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
+      ],
+      floatingActionButton: _selectedTab == MyBooksTab.listed
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                _showMessage('List a Book clicked');
+              },
+              backgroundColor: primary,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text(
+                'List a Book',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            )
+          : null,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      maxWidth: 1200,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSummaryCard(),
+          const SizedBox(height: 20),
+          _buildTabs(),
+          const SizedBox(height: 24),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: _buildSelectedContent(),
+          ),
+        ],
       ),
     );
   }

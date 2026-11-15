@@ -38,7 +38,6 @@ class _ConfirmLocationScreenState
   String selectedAddress =
       '452 East 57th Street, Manhattan, NY';
 
-  final bool _sheetExpanded = true;
   bool _satelliteView = false;
 
   @override

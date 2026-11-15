@@ -1,7 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/presentation/shells/kyc_step_shell.dart';
 
 /// T9A Aadhaar verification UI.
 /// No UIDAI, OTP, or camera service is connected.
@@ -18,18 +18,17 @@ class _AadhaarVerificationScreenState
   static const primary = AppColors.primary;
   static const sky = AppColors.primaryLight;
   static const surface = AppColors.backgroundLight;
-  static const ink = AppColors.darkText;
   static const muted = AppColors.bodyText;
   static const border = AppColors.outlineVariant;
 
   final _aadhaar = TextEditingController();
   final _otp = List.generate(
     6,
-        (_) => TextEditingController(),
+    (_) => TextEditingController(),
   );
   final _focus = List.generate(
     6,
-        (_) => FocusNode(),
+    (_) => FocusNode(),
   );
 
   bool _otpVisible = false;
@@ -81,7 +80,7 @@ class _AadhaarVerificationScreenState
 
     _message(
       'Demo only: No OTP has been sent. '
-          'Connect an authorized KYC provider.',
+      'Connect an authorized KYC provider.',
     );
   }
 
@@ -115,7 +114,7 @@ class _AadhaarVerificationScreenState
 
     _message(
       'Demo complete. Identity is not verified. '
-          'Backend integration is required.',
+      'Backend integration is required.',
     );
   }
 
@@ -180,14 +179,14 @@ class _AadhaarVerificationScreenState
                 const SizedBox(height: 20),
                 const Text(
                   'Align the card within the frame '
-                      'and ensure there is no glare.',
+                  'and ensure there is no glare.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 10),
                 const Text(
                   'Camera preview is not connected '
-                      '(demo only).',
+                  '(demo only).',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white54,
@@ -239,343 +238,301 @@ class _AadhaarVerificationScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: surface,
-      appBar: AppBar(
-        backgroundColor: Colors.white.withAlpha(245),
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            color: primary,
-          ),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        title: const Text(
-          'T9A',
-          style: TextStyle(
-            color: primary,
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 20),
-            child: CircleAvatar(
-              backgroundColor: Color(0xFFE4E9EE),
-              child: Icon(
-                Icons.person_outline,
-                color: primary,
-              ),
+    return KycStepShell(
+      title: 'T9A',
+      maxWidth: 600,
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _progress(),
+          const SizedBox(height: 30),
+          const Text(
+            'Aadhaar Verification',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: primary,
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
             ),
           ),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              20,
-              28,
-              20,
-              36,
+          const SizedBox(height: 8),
+          const Text(
+            'Verify your identity using UIDAI secure gateway.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: muted,
+              fontSize: 14,
             ),
-            children: [
-              _progress(),
-              const SizedBox(height: 30),
-              const Text(
-                'Aadhaar Verification',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: primary,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Verify your identity using UIDAI secure gateway.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: muted,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 28),
+          ),
+          const SizedBox(height: 28),
 
-              // AADHAAR NUMBER CARD
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: cardDecoration,
-                child: Column(
+          // AADHAAR NUMBER CARD
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: cardDecoration,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Aadhaar Number',
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _aadhaar,
+                  keyboardType: TextInputType.number,
+                  obscureText: _obscure,
+                  obscuringCharacter: '•',
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(12),
+                  ],
+                  decoration: InputDecoration(
+                    hintText: 'Enter 12-digit Aadhaar number',
+                    prefixIcon: const Icon(
+                      Icons.fingerprint,
+                      color: primary,
+                    ),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _obscure = !_obscure;
+                        });
+                      },
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: surface,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Aadhaar Number',
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Icon(
+                      Icons.shield_outlined,
+                      size: 15,
+                      color: muted,
                     ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _aadhaar,
-                      keyboardType: TextInputType.number,
-                      obscureText: _obscure,
-                      obscuringCharacter: '•',
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(12),
-                      ],
-                      decoration: InputDecoration(
-                        hintText: 'Enter 12-digit Aadhaar number',
-                        prefixIcon: const Icon(
-                          Icons.fingerprint,
-                          color: primary,
-                        ),
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscure = !_obscure;
-                            });
-                          },
-                          icon: Icon(
-                            _obscure
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: surface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.shield_outlined,
-                          size: 15,
+                    SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Your identity data must be processed '
+                        'through an authorized secure '
+                        'verification service.',
+                        style: TextStyle(
                           color: muted,
+                          fontSize: 11,
+                          height: 1.4,
                         ),
-                        SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Your identity data must be processed '
-                                'through an authorized secure '
-                                'verification service.',
-                            style: TextStyle(
-                              color: muted,
-                              fontSize: 11,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _button(
-                      'Get OTP',
-                      Icons.send_outlined,
-                      _getOtp,
+                      ),
                     ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 18),
+                _button(
+                  'Get OTP',
+                  Icons.send_outlined,
+                  _getOtp,
+                ),
+              ],
+            ),
+          ),
 
-              // OTP SECTION
-              if (_otpVisible) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: cardDecoration,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          // OTP SECTION
+          if (_otpVisible) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: cardDecoration,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Enter 6-digit OTP',
-                              style: TextStyle(
-                                color: muted,
-                                fontWeight: FontWeight.w600,
+                      const Expanded(
+                        child: Text(
+                          'Enter 6-digit OTP',
+                          style: TextStyle(
+                            color: muted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _getOtp,
+                        child: const Text('Resend OTP'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: List.generate(
+                      6,
+                      (index) {
+                        return Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              right: index == 5 ? 0 : 6,
+                            ),
+                            child: TextField(
+                              controller: _otp[index],
+                              focusNode: _focus[index],
+                              textAlign: TextAlign.center,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(1),
+                              ],
+                              onChanged: (value) {
+                                if (value.isNotEmpty && index < 5) {
+                                  _focus[index + 1].requestFocus();
+                                }
+
+                                if (value.isEmpty && index > 0) {
+                                  _focus[index - 1].requestFocus();
+                                }
+                              },
+                              decoration: InputDecoration(
+                                counterText: '',
+                                filled: true,
+                                fillColor: surface,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
                               ),
                             ),
                           ),
-                          TextButton(
-                            onPressed: _getOtp,
-                            child: const Text('Resend OTP'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: List.generate(
-                          6,
-                              (index) {
-                            return Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.only(
-                                  right: index == 5 ? 0 : 6,
-                                ),
-                                child: TextField(
-                                  controller: _otp[index],
-                                  focusNode: _focus[index],
-                                  textAlign: TextAlign.center,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                    LengthLimitingTextInputFormatter(1),
-                                  ],
-                                  onChanged: (value) {
-                                    if (value.isNotEmpty &&
-                                        index < 5) {
-                                      _focus[index + 1].requestFocus();
-                                    }
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
-                                    if (value.isEmpty && index > 0) {
-                                      _focus[index - 1].requestFocus();
-                                    }
-                                  },
-                                  decoration: InputDecoration(
-                                    counterText: '',
-                                    filled: true,
-                                    fillColor: surface,
-                                    contentPadding:
-                                    const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius:
-                                      BorderRadius.circular(9),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+          const SizedBox(height: 26),
+
+          // CARD SCANNING
+          const Text(
+            'Physical Card Scan',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: primary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 410) {
+                return Column(
+                  children: [
+                    _scanTile('front', _frontCaptured),
+                    const SizedBox(height: 12),
+                    _scanTile('back', _backCaptured),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(
+                    child: _scanTile(
+                      'front',
+                      _frontCaptured,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _scanTile(
+                      'back',
+                      _backCaptured,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+
+          const SizedBox(height: 24),
+
+          // CONSENT
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F4F9),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: border.withAlpha(70),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Checkbox(
+                  value: _consent,
+                  activeColor: primary,
+                  onChanged: (value) {
+                    setState(() {
+                      _consent = value ?? false;
+                    });
+                  },
+                ),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 9),
+                    child: Text(
+                      'I hereby give my voluntary consent to '
+                      'T9A to fetch my identity details from '
+                      'UIDAI for the purpose of account '
+                      'verification as per the Aadhaar Act.',
+                      style: TextStyle(
+                        color: muted,
+                        height: 1.5,
+                        fontSize: 13,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
-
-              const SizedBox(height: 26),
-
-              // CARD SCANNING
-              const Text(
-                'Physical Card Scan',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: primary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth < 410) {
-                    return Column(
-                      children: [
-                        _scanTile('front', _frontCaptured),
-                        const SizedBox(height: 12),
-                        _scanTile('back', _backCaptured),
-                      ],
-                    );
-                  }
-
-                  return Row(
-                    children: [
-                      Expanded(
-                        child: _scanTile(
-                          'front',
-                          _frontCaptured,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _scanTile(
-                          'back',
-                          _backCaptured,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-
-              const SizedBox(height: 24),
-
-              // CONSENT
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0F4F9),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: border.withAlpha(70),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Checkbox(
-                      value: _consent,
-                      activeColor: primary,
-                      onChanged: (value) {
-                        setState(() {
-                          _consent = value ?? false;
-                        });
-                      },
-                    ),
-                    const Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(top: 9),
-                        child: Text(
-                          'I hereby give my voluntary consent to '
-                              'T9A to fetch my identity details from '
-                              'UIDAI for the purpose of account '
-                              'verification as per the Aadhaar Act.',
-                          style: TextStyle(
-                            color: muted,
-                            height: 1.5,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 18),
-              _button(
-                'Verify & Continue',
-                Icons.verified_user_outlined,
-                _verify,
-                color: const Color(0xFF006495),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Demo interface only — no Aadhaar '
-                    'information is sent or verified.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: muted,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+
+          const SizedBox(height: 18),
+          _button(
+            'Verify & Continue',
+            Icons.verified_user_outlined,
+            _verify,
+            color: const Color(0xFF006495),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Demo interface only — no Aadhaar '
+            'information is sent or verified.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              color: muted,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -599,16 +556,15 @@ class _AadhaarVerificationScreenState
   }
 
   Widget _step(
-      String number,
-      String caption,
-      bool active,
-      ) {
+    String number,
+    String caption,
+    bool active,
+  ) {
     return Column(
       children: [
         CircleAvatar(
           radius: 20,
-          backgroundColor:
-          active ? primary : const Color(0xFFDEE3E8),
+          backgroundColor: active ? primary : const Color(0xFFDEE3E8),
           child: Text(
             number,
             style: TextStyle(
@@ -623,8 +579,7 @@ class _AadhaarVerificationScreenState
           style: TextStyle(
             color: active ? primary : muted,
             fontSize: 12,
-            fontWeight:
-            active ? FontWeight.w700 : FontWeight.w400,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w400,
           ),
         ),
       ],
@@ -654,9 +609,7 @@ class _AadhaarVerificationScreenState
                   ? Icons.check_circle_outline
                   : Icons.photo_camera_outlined,
               size: 38,
-              color: captured
-                  ? primary
-                  : const Color(0xFF6E7881),
+              color: captured ? primary : const Color(0xFF6E7881),
             ),
             const SizedBox(height: 10),
             Text(
@@ -665,9 +618,7 @@ class _AadhaarVerificationScreenState
                   : 'Scan ${side == 'front' ? 'Front' : 'Back'} Side',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: captured
-                    ? primary
-                    : const Color(0xFF6E7881),
+                color: captured ? primary : const Color(0xFF6E7881),
               ),
             ),
             if (captured)
@@ -685,11 +636,11 @@ class _AadhaarVerificationScreenState
   }
 
   Widget _button(
-      String text,
-      IconData icon,
-      VoidCallback onPressed, {
-        Color color = primary,
-      }) {
+    String text,
+    IconData icon,
+    VoidCallback onPressed, {
+    Color color = primary,
+  }) {
     return SizedBox(
       width: double.infinity,
       height: 54,

@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/presentation/shells/tab_page_shell.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -422,135 +423,69 @@ class _WalletScreenState extends State<WalletScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return TabPageShell(
       backgroundColor: _background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildTopBar(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  24,
-                  20,
-                  32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 900,
-                    ),
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        _buildBalanceCard(),
-                        const SizedBox(height: 26),
-                        _buildQuickStats(),
-                        const SizedBox(height: 30),
-                        _buildTransactionHistory(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+      title: 'Wallet',
+      leading: IconButton(
+        onPressed: _handleBack,
+        icon: const Icon(
+          Icons.arrow_back_rounded,
+          color: _onSurfaceVariant,
         ),
       ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 14,
-          sigmaY: 14,
+      actions: [
+        IconButton(
+          onPressed: () {
+            _showMessage('Wallet help');
+          },
+          icon: const Icon(
+            Icons.help_outline_rounded,
+            color: _onSurfaceVariant,
+          ),
         ),
-        child: Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+        const SizedBox(width: 4),
+        Container(
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.78),
-            border: const Border(
-              bottom: BorderSide(
-                color: Color(0x33BDC8D1),
-              ),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: _primaryContainer,
+              width: 2,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
           ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: _handleBack,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: _onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Expanded(
-                child: Text(
-                  'Wallet',
-                  style: TextStyle(
-                    color: _onSurface,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
+          child: ClipOval(
+            child: Image.network(
+              'https://lh3.googleusercontent.com/aida-public/AB6AXuAlc5no8RCtBF8ZhBdUVvsPzYHsv99F9-ZnUE9dREsoW1mCyIwlVbYzEQ0QlxmQ_5jzsMrK9dCdQgFTrJeOChDKjXF6izLRfCoSzxBXbQFDoVwneqrhCtT1WRwQK3rc-sAAOU4yfJ5o1COvCZ0SPQpmREqJaH20DqB0nia4uSnmBKvflpU5scOOOVlMNvOyunGKmAeOwPNRG-H0iJ_tRiXYKFzf9hsM0cozJpKJumRqHbH4noeRZfNFUA',
+              fit: BoxFit.cover,
+              errorBuilder: (
+                context,
+                error,
+                stackTrace,
+              ) {
+                return const ColoredBox(
+                  color: _surfaceContainer,
+                  child: Icon(
+                    Icons.person_rounded,
+                    color: _primary,
                   ),
-                ),
-              ),
-              IconButton(
-                onPressed: () {
-                  _showMessage('Wallet help');
-                },
-                icon: const Icon(
-                  Icons.help_outline_rounded,
-                  color: _onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: _primaryContainer,
-                    width: 2,
-                  ),
-                ),
-                child: ClipOval(
-                  child: Image.network(
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuAlc5no8RCtBF8ZhBdUVvsPzYHsv99F9-ZnUE9dREsoW1mCyIwlVbYzEQ0QlxmQ_5jzsMrK9dCdQgFTrJeOChDKjXF6izLRfCoSzxBXbQFDoVwneqrhCtT1WRwQK3rc-sAAOU4yfJ5o1COvCZ0SPQpmREqJaH20DqB0nia4uSnmBKvflpU5scOOOVlMNvOyunGKmAeOwPNRG-H0iJ_tRiXYKFzf9hsM0cozJpKJumRqHbH4noeRZfNFUA',
-                    fit: BoxFit.cover,
-                    errorBuilder: (
-                        context,
-                        error,
-                        stackTrace,
-                        ) {
-                      return const ColoredBox(
-                        color: _surfaceContainer,
-                        child: Icon(
-                          Icons.person_rounded,
-                          color: _primary,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
+      ],
+      maxWidth: 900,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildBalanceCard(),
+          const SizedBox(height: 26),
+          _buildQuickStats(),
+          const SizedBox(height: 30),
+          _buildTransactionHistory(),
+        ],
       ),
     );
   }

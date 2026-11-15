@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'bank_setup_screen.dart';
 import 'payment_verification_screen.dart';
 
@@ -28,10 +29,12 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentVerificationScreen(bankName: 'Bank account', accountLast4: a.substring(a.length - 4), accountType: accountType, accountHolder: holder.text.trim(), ifsc: ifsc.text.toUpperCase().trim())));
   }
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => FullPageShell(
     backgroundColor: bankBg,
-    appBar: AppBar(backgroundColor: bankBg, foregroundColor: bankPrimary, title: const Text('T9A', style: TextStyle(fontWeight: FontWeight.bold))),
-    body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 600), child: Form(key: _form, child: ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 32), children: [
+    title: 'T9A',
+    maxWidth: 600,
+    padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+    body: Form(key: _form, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Bank Details', style: TextStyle(fontSize: 28, color: bankInk, fontWeight: FontWeight.bold)),
       const SizedBox(height: 4), const Text('Add your account for ₹ (INR) transactions and payouts.', style: TextStyle(color: bankMuted)), const SizedBox(height: 20),
       Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFFDDF1FF), border: Border.all(color: bankSky), borderRadius: BorderRadius.circular(12)), child: const Row(children: [Icon(Icons.verified_user, color: bankPrimary), SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Secure Verification', style: TextStyle(fontWeight: FontWeight.bold, color: bankPrimary)), SizedBox(height: 3), Text('Your banking information should be protected using encrypted transport and storage.', style: TextStyle(fontSize: 11, color: bankMuted))]))])),
@@ -53,7 +56,7 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
         const SizedBox(height: 20), BankActionButton(text: 'Verify Account', icon: Icons.verified_outlined, onPressed: _next),
       ])),
       const SizedBox(height: 20), const Center(child: Text('Having trouble adding your account?', style: TextStyle(color: bankMuted))),
-    ])))),
+    ])),
   );
 }
 class UpperCaseTextFormatter extends TextInputFormatter {

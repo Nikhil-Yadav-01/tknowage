@@ -1,127 +1,158 @@
-﻿import 'package:flutter/material.dart';
-import '../../../core/constants/app_gradients.dart';
-import '../../../core/constants/app_typography.dart';
-import '../../../core/design/app_radii.dart';
-import '../../../core/design/app_sizes.dart';
-import '../../../core/design/app_spacing.dart';
-import '../../../core/responsive/responsive.dart';
+﻿import 'dart:ui';
 
+import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_typography.dart';
+
+/// Centralized T9A Root Tab Screen Shell.
+///
+/// Designed for primary tabs hosted in the main navigation screen
+/// (Home, Explore, My Books, Wallet, Profile).
 class TabPageShell extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final Widget body;
+  final String? title;
+  final Widget? titleWidget;
+  final Widget? leading;
   final List<Widget>? actions;
-  final Widget? brandWidget;
+  final Widget? headerBottom;
+  final bool showHeader;
+  final double headerHeight;
+
+  final Widget body;
   final bool hasOwnScroll;
-  final Gradient headerGradient;
+  final double maxWidth;
+  final EdgeInsetsGeometry padding;
+  final Color? backgroundColor;
+
+  final Widget? floatingActionButton;
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
+  final RefreshCallback? onRefresh;
 
   const TabPageShell({
     super.key,
-    required this.title,
-    this.subtitle,
-    required this.body,
+    this.title,
+    this.titleWidget,
+    this.leading,
     this.actions,
-    this.brandWidget,
+    this.headerBottom,
+    this.showHeader = true,
+    this.headerHeight = 68.0,
+    required this.body,
     this.hasOwnScroll = false,
-    this.headerGradient = AppGradients.header,
+    this.maxWidth = 1200,
+    this.padding = const EdgeInsets.only(bottom: 32),
+    this.backgroundColor,
+    this.floatingActionButton,
+    this.floatingActionButtonLocation,
+    this.onRefresh,
   });
 
   @override
   Widget build(BuildContext context) {
-    final headerHeight = AppSizes.headerHeight(context);
-    final screenPadding = AppPadding.screenHorizontalValue(context);
+    final effectiveBg = backgroundColor ?? AppColors.backgroundLight;
 
-    final contentWidget = hasOwnScroll
+    Widget content = hasOwnScroll
         ? body
         : SingleChildScrollView(
-            padding: EdgeInsets.all(screenPadding),
-            child: body,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: padding,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: body,
+              ),
+            ),
           );
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Stack(
-        children: [
-          // 1. Header Gradient Background
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: headerHeight + 20,
-            child: Container(
-              decoration: BoxDecoration(gradient: headerGradient),
-            ),
-          ),
+    if (onRefresh != null) {
+      content = RefreshIndicator(
+        onRefresh: onRefresh!,
+        color: AppColors.primary,
+        child: content,
+      );
+    }
 
-          // 2. Main Tab Body Container with Constrained Ultra-Wide Width
-          Column(
-            children: [
-              SizedBox(height: headerHeight),
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: AppRadii.rad24,
-                      topRight: AppRadii.rad24,
-                    ),
-                  ),
-                  child: Responsive.constrainedContent(child: contentWidget),
-                ),
+    return Scaffold(
+      backgroundColor: effectiveBg,
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxHeight < 70) {
+              return const SizedBox.shrink();
+            }
+            return Column(
+              children: [
+                if (showHeader) _buildTopBar(context),
+                Expanded(child: content),
+              ],
+            );
+          },
+        ),
+      ),
+      floatingActionButton: floatingActionButton,
+      floatingActionButtonLocation: floatingActionButtonLocation,
+    );
+  }
+
+  Widget _buildTopBar(BuildContext context) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: 14,
+          sigmaY: 14,
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.80),
+            border: const Border(
+              bottom: BorderSide(
+                color: Color(0x2EBDC8D1),
+              ),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D000000),
+                blurRadius: 12,
+                offset: Offset(0, 3),
               ),
             ],
           ),
-
-          // 3. Tab Bar Top Header
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
-            left: 0,
-            right: 0,
-            child: Responsive.constrainedContent(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: screenPadding),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: headerHeight,
                 child: Row(
                   children: [
-                    brandWidget ??
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.white24,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(Icons.apps_rounded, color: Colors.white),
-                        ),
-                    AppGap.w12,
+                    if (leading != null) ...[
+                      leading!,
+                      const SizedBox(width: 8),
+                    ],
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            style: AppTypography.headlineMedium.copyWith(color: Colors.white),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (subtitle != null) ...[
-                            Text(
-                              subtitle!,
-                              style: AppTypography.bodySmall.copyWith(color: Colors.white70),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
+                      child: titleWidget ??
+                          (title != null
+                              ? Text(
+                                  title!,
+                                  style: AppTypography.screenTitle.copyWith(
+                                    fontSize: 23,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.4,
+                                    color: AppColors.primary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                )
+                              : const SizedBox()),
                     ),
                     ...?actions,
                   ],
                 ),
               ),
-            ),
+              ?headerBottom,
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

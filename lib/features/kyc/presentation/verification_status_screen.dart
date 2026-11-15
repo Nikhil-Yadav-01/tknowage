@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/presentation/shells/kyc_step_shell.dart';
 
 enum KycReviewStatus { underReview, verified, rejected }
 
@@ -27,10 +28,8 @@ class _VerificationStatusScreenState extends State<VerificationStatusScreen>
     with SingleTickerProviderStateMixin {
   static const primary = Color(0xFF00658E);
   static const blue = Color(0xFF35B6F6);
-  static const bg = Color(0xFFF6FAFF);
   static const ink = Color(0xFF171C20);
   static const muted = Color(0xFF3E4850);
-  static const outline = Color(0xFFBDC8D1);
   static const red = Color(0xFFBA1A1A);
   late final AnimationController _float;
 
@@ -121,8 +120,11 @@ class _VerificationStatusScreenState extends State<VerificationStatusScreen>
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFE0E8EB)),
                   boxShadow: const [
-                    BoxShadow(color: Color(0x19000000), blurRadius: 24,
-                        offset: Offset(0, 9)),
+                    BoxShadow(
+                      color: Color(0x19000000),
+                      blurRadius: 24,
+                      offset: Offset(0, 9),
+                    ),
                   ],
                 ),
                 child: Column(
@@ -130,11 +132,16 @@ class _VerificationStatusScreenState extends State<VerificationStatusScreen>
                   children: [
                     Row(children: [
                       Container(
-                        width: 35, height: 35,
-                        decoration: BoxDecoration(color: blue,
-                            borderRadius: BorderRadius.circular(10)),
-                        child: const Icon(Icons.description_outlined,
-                            color: Colors.white),
+                        width: 35,
+                        height: 35,
+                        decoration: BoxDecoration(
+                          color: blue,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.description_outlined,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       _line(88),
@@ -146,27 +153,32 @@ class _VerificationStatusScreenState extends State<VerificationStatusScreen>
                     const SizedBox(height: 12),
                     _line(75),
                     const Spacer(),
-                    const Icon(Icons.verified_user_outlined,
-                        color: blue, size: 29),
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      color: blue,
+                      size: 29,
+                    ),
                   ],
                 ),
               ),
             ),
-            Positioned(
+            const Positioned(
               bottom: 18,
               right: 5,
               child: CircleAvatar(
                 radius: 43,
-                backgroundColor: const Color(0xFFD8F0FF),
-                child: const Icon(Icons.search, color: primary, size: 44),
+                backgroundColor: Color(0xFFD8F0FF),
+                child: Icon(Icons.search, color: primary, size: 44),
               ),
             ),
             Positioned(
-              top: 23, right: 3,
+              top: 23,
+              right: 3,
               child: _bubble(Icons.check, blue),
             ),
             Positioned(
-              bottom: 26, left: 4,
+              bottom: 26,
+              left: 4,
               child: _bubble(Icons.schedule, primary),
             ),
           ],
@@ -174,7 +186,8 @@ class _VerificationStatusScreenState extends State<VerificationStatusScreen>
       );
 
   Widget _bubble(IconData icon, Color color) => Container(
-        width: 38, height: 38,
+        width: 38,
+        height: 38,
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(11),
@@ -182,29 +195,48 @@ class _VerificationStatusScreenState extends State<VerificationStatusScreen>
         child: Icon(icon, color: Colors.white),
       );
 
-  Widget _roadmapCard(String title, String description,
-      IconData icon, Color color) => Expanded(
+  Widget _roadmapCard(
+    String title,
+    String description,
+    IconData icon,
+    Color color,
+  ) =>
+      Expanded(
         child: Container(
           constraints: const BoxConstraints(minHeight: 135),
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(13),
-            border: Border(left: BorderSide(color: color, width: 4),
-                top: const BorderSide(color: Color(0xFFE0E8EB)),
-                right: const BorderSide(color: Color(0xFFE0E8EB)),
-                bottom: const BorderSide(color: Color(0xFFE0E8EB))),
+            border: Border(
+              left: BorderSide(color: color, width: 4),
+              top: const BorderSide(color: Color(0xFFE0E8EB)),
+              right: const BorderSide(color: Color(0xFFE0E8EB)),
+              bottom: const BorderSide(color: Color(0xFFE0E8EB)),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(icon, color: color, size: 22),
               const SizedBox(height: 7),
-              Text(title, style: TextStyle(color: color,
-                  fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(
+                title,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
               const SizedBox(height: 7),
-              Text(description, style: const TextStyle(color: muted,
-                  fontSize: 11, height: 1.4)),
+              Text(
+                description,
+                style: const TextStyle(
+                  color: muted,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
             ],
           ),
         ),
@@ -213,154 +245,205 @@ class _VerificationStatusScreenState extends State<VerificationStatusScreen>
   Widget _activity(String label, String value) => Padding(
         padding: const EdgeInsets.only(top: 14),
         child: Row(children: [
-          Expanded(child: Text(label,
-              style: const TextStyle(fontSize: 12, color: muted))),
-          Text(value, style: const TextStyle(fontSize: 12,
-              fontWeight: FontWeight.w600, color: primary)),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12, color: muted),
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: primary,
+            ),
+          ),
         ]),
       );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: bg,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: primary),
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          title: const Text('T9A', style: TextStyle(
-              color: primary, fontSize: 24, fontWeight: FontWeight.bold)),
-          actions: const [Padding(
-            padding: EdgeInsets.only(right: 18),
-            child: CircleAvatar(
-              backgroundColor: Color(0xFFE4E9EE),
-              child: Icon(Icons.person_outline, color: primary),
+  Widget build(BuildContext context) => KycStepShell(
+        title: 'T9A',
+        maxWidth: 480,
+        padding: const EdgeInsets.fromLTRB(20, 23, 20, 32),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: _illustration()),
+            const SizedBox(height: 14),
+            Text(
+              _title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 28,
+                color: ink,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          )],
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 23, 20, 32),
-                children: [
-                  Center(child: _illustration()),
-                  const SizedBox(height: 14),
-                  Text(_title, textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 28, color: ink,
-                          fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  Text(_description, textAlign: TextAlign.center,
-                      style: const TextStyle(color: muted,
-                          height: 1.6, fontSize: 15)),
-                  if (widget.capturedSelfiePath != null) ...[
-                    const SizedBox(height: 12),
-                    const Text('Selfie captured on device',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: primary, fontSize: 12,
-                            fontWeight: FontWeight.w600)),
-                  ],
-                  const SizedBox(height: 26),
-                  Container(
-                    height: 54,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [blue, primary]),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(13),
-                        onTap: widget.onExploreBooks ?? () =>
-                            _showMessage('Connect Explore Books navigation'),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text('Explore Books', style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold)),
-                            SizedBox(width: 10),
-                            Icon(Icons.arrow_forward, color: Colors.white),
-                          ],
+            const SizedBox(height: 12),
+            Text(
+              _description,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: muted,
+                height: 1.6,
+                fontSize: 15,
+              ),
+            ),
+            if (widget.capturedSelfiePath != null) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Selfie captured on device',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const SizedBox(height: 26),
+            Container(
+              height: 54,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [blue, primary]),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(13),
+                  onTap: widget.onExploreBooks ??
+                      () => _showMessage('Connect Explore Books navigation'),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Explore Books',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
+                      SizedBox(width: 10),
+                      Icon(Icons.arrow_forward, color: Colors.white),
+                    ],
                   ),
-                  const SizedBox(height: 33),
-                  const Text('STATUS ROADMAP', style: TextStyle(
-                      color: Color(0xFF6E7881), fontSize: 12,
-                      letterSpacing: 1.1, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 13),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    _roadmapCard('Verified',
-                        'Access to full marketplace features unlocked.',
-                        Icons.verified, primary),
-                    const SizedBox(width: 12),
-                    _roadmapCard('Rejected',
-                        'Information mismatch. Requires re-submission.',
-                        Icons.error_outline, red),
-                  ]),
-                  const SizedBox(height: 27),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFFE0E8EB)),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CircleAvatar(radius: 25,
-                          backgroundColor: Color(0xFFDFEFFC),
-                          child: Icon(Icons.security, color: primary)),
-                        SizedBox(width: 14),
-                        Expanded(child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Secure & Encrypted', style: TextStyle(
-                                color: ink, fontWeight: FontWeight.bold)),
-                            SizedBox(height: 5),
-                            Text('KYC data must be transmitted and stored '
-                                'securely by your backend.',
-                                style: TextStyle(color: muted, fontSize: 12,
-                                    height: 1.5)),
-                          ],
-                        )),
-                      ],
-                    ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 33),
+            const Text(
+              'STATUS ROADMAP',
+              style: TextStyle(
+                color: Color(0xFF6E7881),
+                fontSize: 12,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 13),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _roadmapCard(
+                  'Verified',
+                  'Access to full marketplace features unlocked.',
+                  Icons.verified,
+                  primary,
+                ),
+                const SizedBox(width: 12),
+                _roadmapCard(
+                  'Rejected',
+                  'Information mismatch. Requires re-submission.',
+                  Icons.error_outline,
+                  red,
+                ),
+              ],
+            ),
+            const SizedBox(height: 27),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFE0E8EB)),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 25,
+                    backgroundColor: Color(0xFFDFEFFC),
+                    child: Icon(Icons.security, color: primary),
                   ),
-                  const SizedBox(height: 17),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF0F4F9),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                  SizedBox(width: 14),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(children: [
-                          Expanded(child: Text('Current Activity',
-                              style: TextStyle(fontWeight: FontWeight.bold,
-                                  color: ink))),
-                          CircleAvatar(radius: 5, backgroundColor: blue),
-                        ]),
-                        _activity('ID Document',
-                            widget.submissionConfirmed ? 'Processing' : 'Not submitted'),
-                        _activity('Selfie Match',
-                            widget.submissionConfirmed ? 'Pending' : 'Not verified'),
+                        Text(
+                          'Secure & Encrypted',
+                          style: TextStyle(
+                            color: ink,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: 5),
+                        Text(
+                          'KYC data must be transmitted and stored '
+                          'securely by your backend.',
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12,
+                            height: 1.5,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-          ),
+            const SizedBox(height: 17),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F4F9),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(children: [
+                    Expanded(
+                      child: Text(
+                        'Current Activity',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                    CircleAvatar(radius: 5, backgroundColor: blue),
+                  ]),
+                  _activity(
+                    'ID Document',
+                    widget.submissionConfirmed
+                        ? 'Processing'
+                        : 'Not submitted',
+                  ),
+                  _activity(
+                    'Selfie Match',
+                    widget.submissionConfirmed
+                        ? 'Pending'
+                        : 'Not verified',
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
 }

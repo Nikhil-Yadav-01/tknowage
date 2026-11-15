@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/app_formatters.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../books/presentation/book_details_screen.dart';
 
 class SearchBookItem {
@@ -114,7 +115,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   static const Color _outlineVariant = AppColors.outlineVariant;
   static const Color _onSurface = AppColors.onSurface;
   static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;
-  static const Color _error = AppColors.error;
 
   late final TextEditingController _searchController;
   late List<SearchBookItem> _books;
@@ -212,19 +212,20 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
+      showHeader: false,
+      hasOwnScroll: true,
       backgroundColor: _background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            Expanded(
-              child: _books.isEmpty
-                  ? _buildEmptyState()
-                  : _buildBookList(),
-            ),
-          ],
-        ),
+      maxWidth: 1200,
+      body: Column(
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: _books.isEmpty
+                ? _buildEmptyState()
+                : _buildBookList(),
+          ),
+        ],
       ),
     );
   }

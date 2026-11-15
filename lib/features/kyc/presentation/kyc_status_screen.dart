@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import 'verification_document_screen.dart';
+
 class KycStatusScreen extends StatelessWidget {
   const KycStatusScreen({super.key});
 
@@ -13,7 +14,6 @@ class KycStatusScreen extends StatelessWidget {
   static const Color secondaryText = AppColors.bodyText;
   static const Color outline = AppColors.outlineVariant;
 
-
   void _startVerification(BuildContext context) {
     Navigator.push(
       context,
@@ -22,7 +22,6 @@ class KycStatusScreen extends StatelessWidget {
       ),
     );
   }
-
 
   void _showPrivacyPolicy(BuildContext context) {
     showModalBottomSheet<void>(
@@ -49,8 +48,8 @@ class KycStatusScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 const Text(
                   'The official privacy policy and identity '
-                      'processing terms will be available here '
-                      'after integration.',
+                  'processing terms will be available here '
+                  'after integration.',
                   style: TextStyle(
                     color: secondaryText,
                     fontSize: 14,
@@ -75,78 +74,56 @@ class KycStatusScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        toolbarHeight: 64,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: 'Close',
-          icon: const Icon(
-            Icons.close_rounded,
-            color: primary,
-          ),
-          onPressed: () => Navigator.maybePop(context),
+    return KycStepShell(
+      title: 'T9A',
+      maxWidth: 560,
+      padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+      leading: IconButton(
+        tooltip: 'Close',
+        icon: const Icon(
+          Icons.close_rounded,
+          color: primary,
         ),
-        title: const Text(
-          'T9A',
-          style: TextStyle(
-            fontSize: 24,
-            color: primary,
-            fontWeight: FontWeight.w800,
+        onPressed: () => Navigator.maybePop(context),
+      ),
+      actions: [
+        Container(
+          width: 36,
+          height: 36,
+          margin: const EdgeInsets.only(right: 20),
+          decoration: const BoxDecoration(
+            color: primaryLight,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.shield_rounded,
+            color: Color(0xFF004462),
+            size: 21,
           ),
         ),
-        actions: [
-          Container(
-            width: 36,
-            height: 36,
-            margin: const EdgeInsets.only(right: 20),
-            decoration: const BoxDecoration(
-              color: primaryLight,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.shield_rounded,
-              color: Color(0xFF004462),
-              size: 21,
-            ),
-          ),
-        ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            color: Color(0xFFE4E9EE),
-          ),
+      ],
+      bottom: const PreferredSize(
+        preferredSize: Size.fromHeight(1),
+        child: Divider(
+          height: 1,
+          color: Color(0xFFE4E9EE),
         ),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              20, 32, 20, 32,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _heroSection(),
-                const SizedBox(height: 32),
-                _requirementsCard(),
-                const SizedBox(height: 16),
-                _benefitsCard(),
-                const SizedBox(height: 28),
-                _securityInformation(),
-                const SizedBox(height: 30),
-                _verificationButton(context),
-                const SizedBox(height: 16),
-                _privacyInformation(context),
-              ],
-            ),
-          ),
-        ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _heroSection(),
+          const SizedBox(height: 32),
+          _requirementsCard(),
+          const SizedBox(height: 16),
+          _benefitsCard(),
+          const SizedBox(height: 28),
+          _securityInformation(),
+          const SizedBox(height: 30),
+          _verificationButton(context),
+          const SizedBox(height: 16),
+          _privacyInformation(context),
+        ],
       ),
     );
   }
@@ -205,7 +182,7 @@ class KycStatusScreen extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             'Help us keep the T9A community safe '
-                'and secure for everyone.',
+            'and secure for everyone.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: secondaryText,
@@ -262,10 +239,10 @@ class KycStatusScreen extends StatelessWidget {
   }
 
   Widget _informationRow(
-      IconData icon,
-      String title,
-      String description,
-      ) {
+    IconData icon,
+    String title,
+    String description,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

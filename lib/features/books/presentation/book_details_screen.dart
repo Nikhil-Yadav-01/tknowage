@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_network_images.dart';
 import '../../../core/utils/app_formatters.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'book_cart_screen.dart';
 
 class BookDetailsScreen extends StatefulWidget {
@@ -25,7 +26,6 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
   static const Color _primaryContainer = AppColors.primaryLight;
   static const Color _secondaryContainer = AppColors.secondaryContainer;
   static const Color _background = AppColors.backgroundLight;
-  static const Color _surfaceContainerLow = AppColors.surfaceContainerLow;
   static const Color _surfaceContainerHigh = AppColors.surfaceContainerHigh;
   static const Color _outline = AppColors.outline;
   static const Color _outlineVariant = AppColors.outlineVariant;
@@ -95,17 +95,6 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
       }
     });
 
-    final String message;
-
-    switch (action) {
-      case _BookAction.cart:
-        message = 'Book added to cart';
-      case _BookAction.buy:
-        message = 'Book selected for purchase';
-      case _BookAction.rent:
-        message = 'Book selected for rent';
-    }
-
     if (!mounted) return;
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BookCartScreen(bookTitle: widget.bookTitle, price: action == _BookAction.rent ? widget.rentPrice : widget.buyPrice, isRental: action == _BookAction.rent)));
   }
@@ -132,108 +121,29 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: _background,
-
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildTopAppBar(),
-
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  16,
-                  20,
-                  32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 1200,
-                    ),
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        _buildHeroSection(),
-                        const SizedBox(height: 24),
-                        _buildDetailsLayout(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-
-      bottomNavigationBar: _buildBottomActionBar(),
-    );
-  }
-
-  Widget _buildTopAppBar() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 16,
-          sigmaY: 16,
-        ),
-        child: Container(
-          height: 64,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.82),
-            border: const Border(
-              bottom: BorderSide(
-                color: Color(0x33BDC8D1),
-              ),
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: _handleBack,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: _primary,
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Expanded(
-                child: Text(
-                  'Book Details',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _primary,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: _handleShare,
-                icon: const Icon(
-                  Icons.share_outlined,
-                  color: _primary,
-                ),
-              ),
-            ],
+      title: 'Book Details',
+      onBack: _handleBack,
+      actions: [
+        IconButton(
+          onPressed: _handleShare,
+          icon: const Icon(
+            Icons.share_outlined,
+            color: _primary,
           ),
         ),
+      ],
+      maxWidth: 1200,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      bottomActionBar: _buildBottomActionBar(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeroSection(),
+          const SizedBox(height: 24),
+          _buildDetailsLayout(),
+        ],
       ),
     );
   }
@@ -584,256 +494,212 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
   }
 
   Widget _buildBottomActionBar() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 18,
-          sigmaY: 18,
-        ),
-        child: SafeArea(
-          top: false,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(
-              20,
-              12,
-              20,
-              12,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.94),
-              border: Border(
-                top: BorderSide(
-                  color: _outlineVariant.withValues(alpha: 0.35),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isDesktop =
+            MediaQuery.sizeOf(context).width >= 760;
+
+        return Row(
+          mainAxisSize: MainAxisSize.max,
+          children: [
+            if (isDesktop) ...[
+              const Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SELECTED EDITION',
+                      style: TextStyle(
+                        color: _onSurfaceVariant,
+                        fontSize: 10,
+                        letterSpacing: 1.3,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Hardcover Collector\'s Ed.',
+                      style: TextStyle(
+                        color: _onSurface,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 28,
-                  offset: Offset(0, -10),
+              const SizedBox(width: 18),
+            ],
+
+            SizedBox(
+              width: 58,
+              height: 52,
+              child: OutlinedButton(
+                onPressed: _isAddingToCart
+                    ? null
+                    : () {
+                  _handleAction(
+                    action: _BookAction.cart,
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  side: BorderSide(
+                    color: _outlineVariant.withValues(alpha: 0.55),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-              ],
+                child: _isAddingToCart
+                    ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: _primary,
+                  ),
+                )
+                    : const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment:
+                  MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.shopping_cart_outlined,
+                      size: 20,
+                      color: _onSurfaceVariant,
+                    ),
+                    SizedBox(height: 1),
+                    Text(
+                      'ADD',
+                      style: TextStyle(
+                        color: _onSurfaceVariant,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            child: Align(
-              alignment: Alignment.center,
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 1200,
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final bool isDesktop =
-                        MediaQuery.sizeOf(context).width >= 760;
 
-                    return Row(
-                      mainAxisSize: MainAxisSize.max,
-                      children: [
-                        if (isDesktop) ...[
-                          const Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'SELECTED EDITION',
-                                  style: TextStyle(
-                                    color: _onSurfaceVariant,
-                                    fontSize: 10,
-                                    letterSpacing: 1.3,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                SizedBox(height: 3),
-                                Text(
-                                  'Hardcover Collector\'s Ed.',
-                                  style: TextStyle(
-                                    color: _onSurface,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 18),
-                        ],
+            const SizedBox(width: 10),
 
-                        SizedBox(
-                          width: 58,
-                          height: 52,
-                          child: OutlinedButton(
-                            onPressed: _isAddingToCart
-                                ? null
-                                : () {
-                              _handleAction(
-                                action: _BookAction.cart,
-                              );
-                            },
-                            style: OutlinedButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              side: BorderSide(
-                                color: _outlineVariant.withValues(alpha: 0.55),
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: _isAddingToCart
-                                ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: _primary,
-                              ),
-                            )
-                                : const Column(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment:
-                              MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.shopping_cart_outlined,
-                                  size: 20,
-                                  color: _onSurfaceVariant,
-                                ),
-                                SizedBox(height: 1),
-                                Text(
-                                  'ADD',
-                                  style: TextStyle(
-                                    color: _onSurfaceVariant,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(width: 10),
-
-                        Expanded(
-                          child: SizedBox(
-                            height: 52,
-                            child: OutlinedButton(
-                              onPressed: _isBuying
-                                  ? null
-                                  : () {
-                                _handleAction(
-                                  action: _BookAction.buy,
-                                );
-                              },
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _primary,
-                                side: const BorderSide(
-                                  color: _primary,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: _isBuying
-                                  ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: _primary,
-                                ),
-                              )
-                                  : FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  'Buy @ ${AppFormatters.rupee(widget.buyPrice)}',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(width: 10),
-
-                        Expanded(
-                          flex: 2,
-                          child: SizedBox(
-                            height: 52,
-                            child: ElevatedButton(
-                              onPressed: _isRenting
-                                  ? null
-                                  : () {
-                                _handleAction(
-                                  action: _BookAction.rent,
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _primaryContainer,
-                                foregroundColor: Colors.white,
-                                disabledBackgroundColor:
-                                _primaryContainer.withValues(alpha: 0.6),
-                                elevation: 6,
-                                shadowColor: _primary.withValues(alpha: 0.3),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: _isRenting
-                                  ? const SizedBox(
-                                width: 19,
-                                height: 19,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                                  : Row(
-                                mainAxisAlignment:
-                                MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.auto_stories_rounded,
-                                    size: 20,
-                                  ),
-                                  SizedBox(width: 7),
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        'Rent @ ${AppFormatters.rupee(widget.rentPrice)}/day',
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+            Expanded(
+              child: SizedBox(
+                height: 52,
+                child: OutlinedButton(
+                  onPressed: _isBuying
+                      ? null
+                      : () {
+                    _handleAction(
+                      action: _BookAction.buy,
                     );
                   },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _primary,
+                    side: const BorderSide(
+                      color: _primary,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: _isBuying
+                      ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: _primary,
+                    ),
+                  )
+                      : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Buy @ ${AppFormatters.rupee(widget.buyPrice)}',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ),
+
+            const SizedBox(width: 10),
+
+            Expanded(
+              flex: 2,
+              child: SizedBox(
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _isRenting
+                      ? null
+                      : () {
+                    _handleAction(
+                      action: _BookAction.rent,
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryContainer,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor:
+                    _primaryContainer.withValues(alpha: 0.6),
+                    elevation: 6,
+                    shadowColor: _primary.withValues(alpha: 0.3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: _isRenting
+                      ? const SizedBox(
+                    width: 19,
+                    height: 19,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                      : Row(
+                    mainAxisAlignment:
+                    MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.auto_stories_rounded,
+                        size: 20,
+                      ),
+                      SizedBox(width: 7),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Rent @ ${AppFormatters.rupee(widget.rentPrice)}/day',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

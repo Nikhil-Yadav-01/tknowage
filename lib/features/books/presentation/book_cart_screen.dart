@@ -3,7 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../shared/presentation/components/custom_button.dart';
-import '../../../shared/presentation/components/screen_app_bar.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'book_checkout_screen.dart';
 
 class BookCartScreen extends StatefulWidget {
@@ -19,10 +19,11 @@ class BookCartScreen extends StatefulWidget {
 class _BookCartScreenState extends State<BookCartScreen> {
   int quantity = 1;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundLight,
-    appBar: const ScreenAppBar(title: 'My Cart'),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
+  Widget build(BuildContext context) => FullPageShell(
+    title: 'My Cart',
+    padding: const EdgeInsets.all(20),
+    maxWidth: 700,
+    body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Review Your Books', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 26, color: AppColors.darkText)),
       const SizedBox(height: 20),
       Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
@@ -44,9 +45,9 @@ class _BookCartScreenState extends State<BookCartScreen> {
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total', style: TextStyle(fontWeight: FontWeight.bold)), Text(AppFormatters.rupee(widget.price * quantity), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary))]),
       ]))),
     ]),
-    bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: CustomButton(
+    bottomActionBar: CustomButton(
       text: AppStrings.proceedToCheckout,
       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookCheckoutScreen(bookTitle: widget.bookTitle, total: widget.price * quantity, isRental: widget.isRental))),
-    ))),
+    ),
   );
 }

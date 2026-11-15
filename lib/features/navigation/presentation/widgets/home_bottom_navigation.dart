@@ -30,7 +30,6 @@ class HomeBottomNavigation extends StatelessWidget {
   static const Color _primaryContainer = AppColors.primaryLight;
   static const Color _selectedText = AppColors.secondaryDark;
   static const Color _unselectedText = AppColors.bodyText;
-  static const Color _outlineVariant = AppColors.outlineVariant;
 
   @override
   Widget build(BuildContext context) {

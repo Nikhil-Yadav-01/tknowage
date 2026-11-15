@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../shared/presentation/components/ambient_glow.dart';
+import '../../../shared/presentation/shells/auth_shell.dart';
 import '../../../shared/presentation/components/custom_button.dart';
 import '../../../shared/presentation/components/custom_text_field.dart';
 import '../../../shared/presentation/components/social_auth_button.dart';
@@ -25,7 +25,6 @@ class _LoginScreenState extends State<LoginScreen> {
   static const Color _primary = AppColors.primary;
   static const Color _primaryLight = AppColors.primaryLight;
   static const Color _background = AppColors.backgroundLight;
-  static const Color _darkText = AppColors.darkText;
   static const Color _bodyText = AppColors.bodyText;
 
   final TextEditingController _usernameController =
@@ -218,59 +217,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AuthShell(
       backgroundColor: _background,
-      body: Stack(
-        children: [
-          const Positioned(
-            top: -180,
-            left: -180,
-            child: AmbientGlow(size: 600),
-          ),
-          const Positioned(
-            right: -180,
-            bottom: -180,
-            child: AmbientGlow(size: 600),
-          ),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 32,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - 64,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: 440,
-                        ),
-                        child: Column(
-                          mainAxisAlignment:
-                          MainAxisAlignment.center,
-                          children: [
-                            _buildBrandSection(),
-                            const SizedBox(height: 32),
-                            _buildLoginCard(),
-                            const SizedBox(height: 28),
-                            _buildFooter(),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+      brandWidget: _buildBrandSection(),
+      footer: _buildFooter(),
+      child: _buildLoginCard(),
     );
   }
 

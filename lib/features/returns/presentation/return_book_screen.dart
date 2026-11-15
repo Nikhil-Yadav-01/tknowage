@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_network_images.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 
 enum ReturnMethod {
   cafeDrop,
@@ -88,113 +89,40 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildTopBar(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  24,
-                  20,
-                  32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 700,
-                    ),
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        _buildBookSummary(),
-                        const SizedBox(height: 30),
-                        _buildReturnMethods(),
-                        const SizedBox(height: 28),
-                        _buildCommunityCard(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+      title: 'Return Book',
+      leading: TextButton.icon(
+        onPressed: _handleBack,
+        icon: const Icon(
+          Icons.arrow_back_rounded,
+          size: 21,
+        ),
+        label: const Text(
+          'Back',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        style: TextButton.styleFrom(
+          foregroundColor: primary,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 8,
+          ),
         ),
       ),
-      bottomNavigationBar: _buildBottomActionBar(),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 14,
-          sigmaY: 14,
-        ),
-        child: Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.82),
-            border: const Border(
-              bottom: BorderSide(
-                color: Color(0x33BDC8D1),
-              ),
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _handleBack,
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    size: 21,
-                  ),
-                  label: const Text(
-                    'Back',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: primary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                    ),
-                  ),
-                ),
-              ),
-              const Text(
-                'Return Book',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: primary,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
+      maxWidth: 700,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      bottomActionBar: _buildBottomActionBar(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildBookSummary(),
+          const SizedBox(height: 30),
+          _buildReturnMethods(),
+          const SizedBox(height: 28),
+          _buildCommunityCard(),
+        ],
       ),
     );
   }

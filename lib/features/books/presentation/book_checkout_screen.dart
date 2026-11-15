@@ -3,7 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../shared/presentation/components/custom_button.dart';
-import '../../../shared/presentation/components/screen_app_bar.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 
 class BookCheckoutScreen extends StatefulWidget {
   const BookCheckoutScreen({super.key, required this.bookTitle, required this.total, this.isRental = false});
@@ -22,10 +22,11 @@ class _BookCheckoutScreenState extends State<BookCheckoutScreen> {
   @override
   void dispose() { name.dispose(); mobile.dispose(); address.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundLight,
-    appBar: const ScreenAppBar(title: 'Checkout'),
-    body: Form(key: formKey, child: ListView(padding: const EdgeInsets.all(20), children: [
+  Widget build(BuildContext context) => FullPageShell(
+    title: 'Checkout',
+    padding: const EdgeInsets.all(20),
+    maxWidth: 700,
+    body: Form(key: formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Delivery Details', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.darkText)),
       const SizedBox(height: 16),
       TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Full Name', border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? 'Enter your name' : null),
@@ -38,9 +39,9 @@ class _BookCheckoutScreenState extends State<BookCheckoutScreen> {
       const SizedBox(height: 14),
       const Text('Demo checkout only. No payment or order is submitted.', style: TextStyle(color: AppColors.bodyText)),
     ])),
-    bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: CustomButton(
+    bottomActionBar: CustomButton(
       text: AppStrings.continueAction,
       onPressed: () { if (!formKey.currentState!.validate()) return; showDialog<void>(context: context, builder: (ctx) => AlertDialog(title: const Text('Checkout Details Ready'), content: const Text('The checkout form is valid. A real order needs payment and backend API integration.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))])); },
-    ))),
+    ),
   );
 }

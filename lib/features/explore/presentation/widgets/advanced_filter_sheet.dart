@@ -124,7 +124,6 @@ class _AdvancedFilterSheetState
   static const Color _primaryContainer = AppColors.primaryLight;
   static const Color _background = AppColors.backgroundLight;
   static const Color _surfaceContainerLow = AppColors.surfaceContainerLow;
-  static const Color _surfaceContainer = AppColors.surfaceContainer;
   static const Color _outlineVariant = AppColors.outlineVariant;
   static const Color _onSurface = AppColors.onSurface;
   static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;

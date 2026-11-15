@@ -1,11 +1,11 @@
-﻿// lib/ProfileScreen/screens/profile_screen.dart
-
-import 'dart:ui';
+﻿import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:tknowage/features/profile/presentation/widgets/setting_switch_tile.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_network_images.dart';
 import '../../../core/utils/app_formatters.dart';
+import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../wallet/presentation/wallet_payouts_screen.dart';
 import '../../rentals/presentation/rental_history_screen.dart';
 import '../../address/presentation/saved_addresses_screen.dart';
@@ -226,138 +226,72 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return TabPageShell(
       backgroundColor: _background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildTopBar(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  24,
-                  20,
-                  32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 700,
-                    ),
-                    child: Column(
-                      children: [
-                        _buildProfileHeader(),
-                        const SizedBox(height: 28),
-                        _buildStatistics(),
-                        const SizedBox(height: 24),
-                        _buildAccountSettings(),
-                        const SizedBox(height: 20),
-                        _buildPreferences(),
-                        const SizedBox(height: 24),
-                        const Text(
-                          'T9A Book Rentals \u2022 Version 1.0.2',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: _outline,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+      title: 'T9A',
+      leading: IconButton(
+        onPressed: () {
+          _showMessage('Menu clicked');
+        },
+        icon: const Icon(
+          Icons.menu_rounded,
+          color: _onSurfaceVariant,
         ),
       ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 14,
-          sigmaY: 14,
-        ),
-        child: Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+      actions: [
+        Container(
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.78),
-            border: const Border(
-              bottom: BorderSide(
-                color: Color(0x33BDC8D1),
-              ),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: _primaryContainer,
+              width: 2,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
           ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () {
-                  _showMessage('Menu clicked');
-                },
-                icon: const Icon(
-                  Icons.menu_rounded,
-                  color: _onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Expanded(
-                child: Text(
-                  'T9A',
-                  style: TextStyle(
+          child: ClipOval(
+            child: Image.network(
+              _profileImage,
+              fit: BoxFit.cover,
+              errorBuilder: (
+                context,
+                error,
+                stackTrace,
+              ) {
+                return const ColoredBox(
+                  color: _surfaceContainer,
+                  child: Icon(
+                    Icons.person_rounded,
                     color: _primary,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
                   ),
-                ),
-              ),
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: _primaryContainer,
-                    width: 2,
-                  ),
-                ),
-                child: ClipOval(
-                  child: Image.network(
-                    _profileImage,
-                    fit: BoxFit.cover,
-                    errorBuilder: (
-                        context,
-                        error,
-                        stackTrace,
-                        ) {
-                      return const ColoredBox(
-                        color: _surfaceContainer,
-                        child: Icon(
-                          Icons.person_rounded,
-                          color: _primary,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
+      ],
+      maxWidth: 700,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      body: Column(
+        children: [
+          _buildProfileHeader(),
+          const SizedBox(height: 28),
+          _buildStatistics(),
+          const SizedBox(height: 24),
+          _buildAccountSettings(),
+          const SizedBox(height: 20),
+          _buildPreferences(),
+          const SizedBox(height: 24),
+          const Text(
+            'T9A Book Rentals \u2022 Version 1.0.2',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: _outline,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -592,7 +526,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return _SettingsSection(
       title: 'Preferences',
       children: [
-        _SettingsSwitchTile(
+        SettingsSwitchTile(
           icon: Icons.notifications_outlined,
           title: 'Notifications',
           value: _notificationsEnabled,
@@ -602,7 +536,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             });
           },
         ),
-        _SettingsSwitchTile(
+        SettingsSwitchTile(
           icon: Icons.dark_mode_outlined,
           title: 'Dark Mode',
           value: _darkModeEnabled,
@@ -906,61 +840,3 @@ class _SettingsTile extends StatelessWidget {
   }
 }
 
-class _SettingsSwitchTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _SettingsSwitchTile({
-    required this.icon,
-    required this.title,
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: _ProfileScreenState._surfaceContainer,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              icon,
-              color: _ProfileScreenState._onSurfaceVariant,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: _ProfileScreenState._onSurface,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: Colors.white,
-            activeTrackColor:
-            _ProfileScreenState._primaryContainer,
-            inactiveThumbColor: Colors.white,
-            inactiveTrackColor:
-            _ProfileScreenState._surfaceContainerHigh,
-          ),
-        ],
-      ),
-    );
-  }
-}

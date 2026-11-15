@@ -1,5 +1,5 @@
 ﻿import 'package:flutter/material.dart';
-import '../../../core/design/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/design/app_sizes.dart';
 import '../../../core/responsive/app_breakpoints.dart';
 import '../../../core/responsive/responsive.dart';
@@ -16,11 +16,16 @@ class NavDestinationItem {
   });
 }
 
+/// Centralized T9A Root Navigation Shell.
+///
+/// Adapts between bottom navigation bar on compact screens,
+/// navigation rail on tablets, and fixed left sidebar on desktop.
 class AdaptiveNavigationShell extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onDestinationSelected;
   final List<NavDestinationItem> destinations;
   final Widget body;
+  final Widget? mobileBottomNavigation;
   final Widget? drawerHeader;
 
   const AdaptiveNavigationShell({
@@ -29,6 +34,7 @@ class AdaptiveNavigationShell extends StatelessWidget {
     required this.onDestinationSelected,
     required this.destinations,
     required this.body,
+    this.mobileBottomNavigation,
     this.drawerHeader,
   });
 
@@ -49,30 +55,37 @@ class AdaptiveNavigationShell extends StatelessWidget {
     );
   }
 
-  // Mobile / Compact: Bottom Navigation Bar
+  // Mobile / Compact: Uses provided custom bottom navigation bar
   Widget _buildMobileLayout(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.backgroundLight,
       body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: onDestinationSelected,
-        indicatorColor: AppColors.primaryContainer,
-        destinations: destinations
-            .map(
-              (item) => NavigationDestination(
-                icon: Icon(item.icon),
-                selectedIcon: Icon(item.selectedIcon ?? item.icon, color: AppColors.primary),
-                label: item.label,
-              ),
-            )
-            .toList(),
-      ),
+      bottomNavigationBar: mobileBottomNavigation ??
+          NavigationBar(
+            selectedIndex: currentIndex,
+            onDestinationSelected: onDestinationSelected,
+            backgroundColor: Colors.white,
+            indicatorColor: AppColors.primaryLight,
+            destinations: destinations
+                .map(
+                  (item) => NavigationDestination(
+                    icon: Icon(item.icon),
+                    selectedIcon: Icon(
+                      item.selectedIcon ?? item.icon,
+                      color: AppColors.primary,
+                    ),
+                    label: item.label,
+                  ),
+                )
+                .toList(),
+          ),
     );
   }
 
-  // Tablet / Medium: Left Navigation Rail
+  // Tablet / Medium: Left Navigation Rail with T9A styling
   Widget _buildTabletLayout(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.backgroundLight,
       body: Row(
         children: [
           NavigationRail(
@@ -80,8 +93,13 @@ class AdaptiveNavigationShell extends StatelessWidget {
             onDestinationSelected: onDestinationSelected,
             labelType: NavigationRailLabelType.all,
             leading: drawerHeader,
-            indicatorColor: AppColors.primaryContainer,
+            backgroundColor: Colors.white,
+            indicatorColor: AppColors.primaryLight,
             selectedIconTheme: const IconThemeData(color: AppColors.primary),
+            selectedLabelTextStyle: const TextStyle(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w600,
+            ),
             destinations: destinations
                 .map(
                   (item) => NavigationRailDestination(
@@ -92,51 +110,70 @@ class AdaptiveNavigationShell extends StatelessWidget {
                 )
                 .toList(),
           ),
-          const VerticalDivider(thickness: 1, width: 1, color: AppColors.borderLight),
+          const VerticalDivider(
+            thickness: 1,
+            width: 1,
+            color: Color(0x33BDC8D1),
+          ),
           Expanded(child: body),
         ],
       ),
     );
   }
 
-  // Desktop / Expanded & Ultra-Wide TV: Fixed Left Sidebar + Constrained Content Alignment
+  // Desktop / Expanded: Left Sidebar with T9A styling
   Widget _buildDesktopLayout(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.backgroundLight,
       body: Row(
         children: [
           SizedBox(
             width: AppSizes.sidebarWidth,
             child: Material(
-              color: AppColors.surfaceLight,
+              color: Colors.white,
               child: Column(
                 children: [
                   ?drawerHeader,
                   Expanded(
                     child: ListView.builder(
                       itemCount: destinations.length,
-                      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 10,
+                      ),
                       itemBuilder: (context, index) {
                         final item = destinations[index];
                         final isSelected = index == currentIndex;
-                        return Container(
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primaryContainer : Colors.transparent,
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Material(
+                            color: isSelected
+                                ? AppColors.primaryLight
+                                : Colors.transparent,
                             borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: ListTile(
-                            leading: Icon(
-                              isSelected ? (item.selectedIcon ?? item.icon) : item.icon,
-                              color: isSelected ? AppColors.primary : AppColors.textSecondaryLight,
-                            ),
-                            title: Text(
-                              item.label,
-                              style: TextStyle(
-                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                color: isSelected ? AppColors.primary : AppColors.textPrimaryLight,
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: Icon(
+                                isSelected
+                                    ? (item.selectedIcon ?? item.icon)
+                                    : item.icon,
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : AppColors.bodyText,
                               ),
+                              title: Text(
+                                item.label,
+                                style: TextStyle(
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : AppColors.darkText,
+                                ),
+                              ),
+                              onTap: () => onDestinationSelected(index),
                             ),
-                            onTap: () => onDestinationSelected(index),
                           ),
                         );
                       },
@@ -146,9 +183,13 @@ class AdaptiveNavigationShell extends StatelessWidget {
               ),
             ),
           ),
-          const VerticalDivider(thickness: 1, width: 1, color: AppColors.borderLight),
+          const VerticalDivider(
+            thickness: 1,
+            width: 1,
+            color: Color(0x33BDC8D1),
+          ),
           Expanded(
-            child: Responsive.constrainedContent(child: body),
+            child: body,
           ),
         ],
       ),

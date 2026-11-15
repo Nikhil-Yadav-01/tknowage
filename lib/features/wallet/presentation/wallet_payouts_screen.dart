@@ -1,7 +1,6 @@
-﻿import 'bank_setup_screen.dart';
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 
 class WalletPayoutsScreen extends StatefulWidget {
   const WalletPayoutsScreen({super.key});
@@ -215,59 +214,36 @@ class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 1,
-        shadowColor: Colors.black12,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            color: primary,
-          ),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        title: const Text(
-          'Wallet & Payouts',
-          style: TextStyle(
-            color: primary,
-            fontSize: 21,
-            fontWeight: FontWeight.bold,
+      title: 'Wallet & Payouts',
+      actions: const [
+        Padding(
+          padding: EdgeInsets.only(right: 16),
+          child: CircleAvatar(
+            radius: 19,
+            backgroundColor: Color(0xFFC7E7FF),
+            child: Icon(Icons.person, color: primary),
           ),
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 19,
-              backgroundColor: Color(0xFFC7E7FF),
-              child: Icon(Icons.person, color: primary),
-            ),
-          ),
+      ],
+      maxWidth: 850,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
+      bottomNavigationBar: _bottomNavigation(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _balanceCard(),
+          const SizedBox(height: 20),
+          _statisticsSection(),
+          const SizedBox(height: 20),
+          _earningsChart(),
+          const SizedBox(height: 26),
+          _recentActivity(),
+          const SizedBox(height: 26),
+          _securityCard(),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 850),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
-            children: [
-              _balanceCard(),
-              const SizedBox(height: 20),
-              _statisticsSection(),
-              const SizedBox(height: 20),
-              _earningsChart(),
-              const SizedBox(height: 26),
-              _recentActivity(),
-              const SizedBox(height: 26),
-              _securityCard(),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: _bottomNavigation(),
     );
   }
 
@@ -336,7 +312,7 @@ class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
             width: double.infinity,
             height: 46,
             child: ElevatedButton.icon(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BankSetupScreen())),
+              onPressed: _openWithdrawSheet,
               icon: const Icon(
                 Icons.account_balance_wallet_outlined,
                 size: 19,
@@ -613,7 +589,7 @@ class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
       child: const Row(
         children: [
           CircleAvatar(
-            backgroundColor: Colors.white,
+    
             radius: 24,
             child: Icon(
               Icons.verified_user,

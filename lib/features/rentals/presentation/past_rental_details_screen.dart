@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
 
 class PastRentalDetailsScreen extends StatefulWidget {
   final String bookTitle;
@@ -220,102 +221,23 @@ class _RentalDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullPageShell(
       backgroundColor: _background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildTopBar(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  16,
-                  20,
-                  32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 700,
-                    ),
-                    child: Column(
-                      children: [
-                        _buildBookHero(),
-                        const SizedBox(height: 16),
-                        _buildTimelineCard(),
-                        const SizedBox(height: 16),
-                        _buildPaymentSummary(),
-                        const SizedBox(height: 16),
-                        _buildCafeDetails(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: _buildBottomActions(),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 14,
-          sigmaY: 14,
-        ),
-        child: Container(
-          height: 64,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: _background.withValues(alpha: 0.82),
-            border: const Border(
-              bottom: BorderSide(
-                color: Color(0x33BDC8D1),
-              ),
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  onPressed: _handleBack,
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: _primary,
-                  ),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 52),
-                child: Text(
-                  'Rental Details',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _primary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      title: 'Rental Details',
+      onBack: _handleBack,
+      maxWidth: 700,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      bottomActionBar: _buildBottomActions(),
+      body: Column(
+        children: [
+          _buildBookHero(),
+          const SizedBox(height: 16),
+          _buildTimelineCard(),
+          const SizedBox(height: 16),
+          _buildPaymentSummary(),
+          const SizedBox(height: 16),
+          _buildCafeDetails(),
+        ],
       ),
     );
   }

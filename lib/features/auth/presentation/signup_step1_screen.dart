@@ -31,7 +31,6 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
   static const Color outline = AppColors.outlineVariant;
   static const Color darkText = AppColors.darkText;
   static const Color bodyText = AppColors.bodyText;
-  static const Color error = AppColors.error;
 
   static const int totalSteps = 5;
 

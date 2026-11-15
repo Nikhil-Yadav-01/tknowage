@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_network_images.dart';
 import '../../../core/utils/app_formatters.dart';
+import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../books/presentation/book_details_screen.dart';
 
@@ -23,7 +24,6 @@ class _HomeScreenState extends State<HomeScreen> {
   static const Color _tertiary = AppColors.tertiary;
   static const Color _background = AppColors.backgroundLight;
   static const Color _surfaceContainer = AppColors.surfaceContainer;
-  static const Color _surfaceContainerLow = AppColors.surfaceContainerLow;
   static const Color _outlineVariant = AppColors.outlineVariant;
   static const Color _onSurface = AppColors.onSurface;
   static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;
@@ -161,199 +161,152 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return TabPageShell(
       backgroundColor: _background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildHeader(),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.only(bottom: 32),
-                child: Column(
-                  children: [
-                    _buildSearchSection(),
-                    _buildDashboardSection(),
-                    _buildHeroBanner(),
-                    _buildContinueReadingSection(),
-                    _buildTrendingSection(),
-                    _buildCafeSection(),
-                    _buildAffordableSection(),
-                    _buildCommunitySection(),
-                  ],
+      headerHeight: 72,
+      leading: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _primaryContainer,
+                width: 2,
+              ),
+            ),
+            child: ClipOval(
+              child: Image.network(
+                AppNetworkImages.avatarHeader,
+                fit: BoxFit.cover,
+                errorBuilder: (
+                  context,
+                  error,
+                  stackTrace,
+                ) {
+                  return const ColoredBox(
+                    color: _surfaceContainer,
+                    child: Icon(
+                      Icons.person_rounded,
+                      color: _primary,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          Positioned(
+            right: -6,
+            bottom: -5,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: _primary,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                'PRO',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w800,
                 ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      titleWidget: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Namaste, Alex',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: _onSurface,
+              fontSize: 21,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(height: 5),
+          Row(
+            children: [
+              Icon(
+                Icons.location_on_outlined,
+                color: _onSurfaceVariant,
+                size: 15,
+              ),
+              SizedBox(width: 3),
+              Expanded(
+                child: Text(
+                  'Koramangala, Bangalore',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _onSurfaceVariant,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            IconButton(
+              onPressed: () {
+                _showMessage('No new notifications.');
+              },
+              icon: const Icon(
+                Icons.notifications_outlined,
+                color: _onSurfaceVariant,
+              ),
+            ),
+            const Positioned(
+              top: 9,
+              right: 10,
+              child: CircleAvatar(
+                radius: 4,
+                backgroundColor: _error,
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 14,
-          sigmaY: 14,
-        ),
-        child: Container(
-          height: 72,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            color: _background.withValues(alpha: 0.82),
-            border: const Border(
-              bottom: BorderSide(
-                color: Color(0x1ABDC8D1),
-              ),
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _primaryContainer,
-                        width: 2,
-                      ),
-                    ),
-                    child: ClipOval(
-                      child: Image.network(
-                        AppNetworkImages.avatarHeader,
-                        fit: BoxFit.cover,
-                        errorBuilder: (
-                            context,
-                            error,
-                            stackTrace,
-                            ) {
-                          return const ColoredBox(
-                            color: _surfaceContainer,
-                            child: Icon(
-                              Icons.person_rounded,
-                              color: _primary,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: -6,
-                    bottom: -5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _primary,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'PRO',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 14),
-              const Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Namaste, Alex',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _onSurface,
-                        fontSize: 21,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          color: _onSurfaceVariant,
-                          size: 15,
-                        ),
-                        SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            'Koramangala, Bangalore',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: _onSurfaceVariant,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      _showMessage('No new notifications.');
-                    },
-                    icon: const Icon(
-                      Icons.notifications_outlined,
-                      color: _onSurfaceVariant,
-                    ),
-                  ),
-                  const Positioned(
-                    top: 9,
-                    right: 10,
-                    child: CircleAvatar(
-                      radius: 4,
-                      backgroundColor: _error,
-                    ),
-                  ),
-                ],
-              ),
-              IconButton(
-                onPressed: () {
-                  _showMessage('Menu clicked.');
-                },
-                icon: const Icon(
-                  Icons.menu_rounded,
-                  color: _onSurfaceVariant,
-                ),
-              ),
-            ],
+        IconButton(
+          onPressed: () {
+            _showMessage('Menu clicked.');
+          },
+          icon: const Icon(
+            Icons.menu_rounded,
+            color: _onSurfaceVariant,
           ),
         ),
+      ],
+      maxWidth: 1200,
+      padding: const EdgeInsets.only(bottom: 32),
+      body: Column(
+        children: [
+          _buildSearchSection(),
+          _buildDashboardSection(),
+          _buildHeroBanner(),
+          _buildContinueReadingSection(),
+          _buildTrendingSection(),
+          _buildCafeSection(),
+          _buildAffordableSection(),
+          _buildCommunitySection(),
+        ],
       ),
     );
   }
