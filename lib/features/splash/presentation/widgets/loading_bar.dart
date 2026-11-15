@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 class LoadingBar extends StatelessWidget {
   final Animation<double> loadingAnimation;
 
-  const LoadingBar({
-    super.key,
-    required this.loadingAnimation,
-  });
+  const LoadingBar({super.key, required this.loadingAnimation});
 
   @override
   Widget build(BuildContext context) {
@@ -15,8 +12,7 @@ class LoadingBar extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           const double indicatorWidth = 90;
-          final double travelDistance =
-              constraints.maxWidth + indicatorWidth;
+          final double travelDistance = constraints.maxWidth + indicatorWidth;
 
           return ClipRRect(
             borderRadius: BorderRadius.circular(50),
@@ -29,7 +25,8 @@ class LoadingBar extends StatelessWidget {
                     animation: loadingAnimation,
                     builder: (context, child) {
                       return Positioned(
-                        left: (loadingAnimation.value * travelDistance) -
+                        left:
+                            (loadingAnimation.value * travelDistance) -
                             indicatorWidth,
                         child: child!,
                       );

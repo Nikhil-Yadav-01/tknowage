@@ -3,20 +3,11 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/context_extensions.dart';
 
-enum FilterServiceType {
-  rent,
-  buy,
-  both,
-}
+enum FilterServiceType { rent, buy, both }
 
-enum FilterBookCondition {
-  newBook,
-  likeNew,
-  good,
-  used,
-}
+enum FilterBookCondition { newBook, likeNew, good, used }
 
 class AdvancedFilterResult {
   final FilterServiceType serviceType;
@@ -86,8 +77,7 @@ Future<AdvancedFilterResult?> showAdvancedFilterSheet({
     barrierColor: const Color(0x55171C20),
     builder: (context) {
       return AdvancedFilterSheet(
-        initialValue:
-        initialValue ?? AdvancedFilterResult.initial(),
+        initialValue: initialValue ?? AdvancedFilterResult.initial(),
         resultCount: resultCount,
         minPrice: minPrice,
         maxPrice: maxPrice,
@@ -114,20 +104,18 @@ class AdvancedFilterSheet extends StatefulWidget {
   });
 
   @override
-  State<AdvancedFilterSheet> createState() =>
-      _AdvancedFilterSheetState();
+  State<AdvancedFilterSheet> createState() => _AdvancedFilterSheetState();
 }
 
-class _AdvancedFilterSheetState
-    extends State<AdvancedFilterSheet> {
-  static const Color _primary = AppColors.primary;
-  static const Color _primaryContainer = AppColors.primaryLight;
-  static const Color _background = AppColors.backgroundLight;
-  static const Color _surfaceContainerLow = AppColors.surfaceContainerLow;
-  static const Color _outlineVariant = AppColors.outlineVariant;
-  static const Color _onSurface = AppColors.onSurface;
-  static const Color _onSurfaceVariant = AppColors.onSurfaceVariant;
-  static const Color _outline = AppColors.outline;
+class _AdvancedFilterSheetState extends State<AdvancedFilterSheet> {
+  Color get _primary => context.colors.primary;
+  Color get _primaryContainer => context.colors.primaryContainer;
+  Color get _background => context.theme.scaffoldBackgroundColor;
+  Color get _surfaceContainerLow => context.colors.surfaceContainerLow;
+  Color get _outlineVariant => context.colors.outlineVariant;
+  Color get _onSurface => context.colors.onSurface;
+  Color get _onSurfaceVariant => context.colors.onSurfaceVariant;
+  Color get _outline => context.colors.outline;
 
   late AdvancedFilterResult _filter;
 
@@ -146,10 +134,7 @@ class _AdvancedFilterSheetState
           widget.maxPrice,
         ),
       ),
-      distance: widget.initialValue.distance.clamp(
-        0,
-        widget.maxDistance,
-      ),
+      distance: widget.initialValue.distance.clamp(0, widget.maxDistance),
     );
   }
 
@@ -157,10 +142,7 @@ class _AdvancedFilterSheetState
     setState(() {
       _filter = AdvancedFilterResult(
         serviceType: FilterServiceType.rent,
-        priceRange: RangeValues(
-          widget.minPrice,
-          widget.maxPrice,
-        ),
+        priceRange: RangeValues(widget.minPrice, widget.maxPrice),
         distance: widget.maxDistance,
         condition: FilterBookCondition.newBook,
         availableNow: false,
@@ -176,43 +158,26 @@ class _AdvancedFilterSheetState
 
   @override
   Widget build(BuildContext context) {
-    final double screenHeight =
-        MediaQuery.sizeOf(context).height;
+    final double screenHeight = MediaQuery.sizeOf(context).height;
 
     return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: screenHeight * 0.92,
-      ),
+      constraints: BoxConstraints(maxHeight: screenHeight * 0.92),
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(32),
-        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: 14,
-            sigmaY: 14,
-          ),
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
           child: Material(
             color: _background,
             child: Column(
               children: [
                 _buildHandle(),
                 _buildHeader(),
-                const Divider(
-                  height: 1,
-                  color: Color(0x33BDC8D1),
-                ),
+                const Divider(height: 1, color: Color(0x33BDC8D1)),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      20,
-                      20,
-                      20,
-                      120,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
                     child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildServiceType(),
                         const SizedBox(height: 30),
@@ -240,10 +205,7 @@ class _AdvancedFilterSheetState
 
   Widget _buildHandle() {
     return Padding(
-      padding: const EdgeInsets.only(
-        top: 12,
-        bottom: 10,
-      ),
+      padding: const EdgeInsets.only(top: 12, bottom: 10),
       child: Container(
         width: 42,
         height: 5,
@@ -257,15 +219,10 @@ class _AdvancedFilterSheetState
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        20,
-        4,
-        12,
-        14,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 4, 12, 14),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
               'Filters',
               style: TextStyle(
@@ -279,10 +236,7 @@ class _AdvancedFilterSheetState
             onPressed: () {
               Navigator.of(context).pop();
             },
-            icon: const Icon(
-              Icons.close_rounded,
-              color: _onSurfaceVariant,
-            ),
+            icon: Icon(Icons.close_rounded, color: _onSurfaceVariant),
           ),
         ],
       ),
@@ -300,40 +254,29 @@ class _AdvancedFilterSheetState
         ),
         child: Row(
           children: FilterServiceType.values.map((type) {
-            final bool selected =
-                _filter.serviceType == type;
+            final bool selected = _filter.serviceType == type;
 
             return Expanded(
               child: Padding(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Material(
-                  color: selected
-                      ? Colors.white
-                      : Colors.transparent,
+                  color: selected ? context.colors.surface : Colors.transparent,
                   borderRadius: BorderRadius.circular(11),
                   elevation: selected ? 1 : 0,
                   child: InkWell(
                     onTap: () {
                       setState(() {
-                        _filter = _filter.copyWith(
-                          serviceType: type,
-                        );
+                        _filter = _filter.copyWith(serviceType: type);
                       });
                     },
-                    borderRadius:
-                    BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(11),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(
                         _serviceTypeLabel(type),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: selected
-                              ? _primary
-                              : _onSurfaceVariant,
+                          color: selected ? _primary : _onSurfaceVariant,
                           fontSize: 14,
                           fontWeight: selected
                               ? FontWeight.w700
@@ -355,7 +298,7 @@ class _AdvancedFilterSheetState
     return _FilterSection(
       titleWidget: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
               'Price Range',
               style: TextStyle(
@@ -367,9 +310,9 @@ class _AdvancedFilterSheetState
           ),
           Text(
             '₹${_filter.priceRange.start.round()}'
-                ' - '
-                '₹${_filter.priceRange.end.round()}',
-            style: const TextStyle(
+            ' - '
+            '₹${_filter.priceRange.end.round()}',
+            style: TextStyle(
               color: _primary,
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -382,12 +325,10 @@ class _AdvancedFilterSheetState
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: _primary,
-              inactiveTrackColor:
-              _outlineVariant.withValues(alpha: 0.35),
+              inactiveTrackColor: _outlineVariant.withValues(alpha: 0.35),
               thumbColor: Colors.white,
               overlayColor: _primary.withValues(alpha: 0.12),
-              rangeThumbShape:
-              const RoundRangeSliderThumbShape(
+              rangeThumbShape: const RoundRangeSliderThumbShape(
                 enabledThumbRadius: 12,
                 elevation: 4,
               ),
@@ -397,17 +338,14 @@ class _AdvancedFilterSheetState
               values: _filter.priceRange,
               min: widget.minPrice,
               max: widget.maxPrice,
-              divisions:
-              (widget.maxPrice - widget.minPrice) ~/ 50,
+              divisions: (widget.maxPrice - widget.minPrice) ~/ 50,
               labels: RangeLabels(
                 '₹${_filter.priceRange.start.round()}',
                 '₹${_filter.priceRange.end.round()}',
               ),
               onChanged: (value) {
                 setState(() {
-                  _filter = _filter.copyWith(
-                    priceRange: value,
-                  );
+                  _filter = _filter.copyWith(priceRange: value);
                 });
               },
             ),
@@ -416,7 +354,7 @@ class _AdvancedFilterSheetState
             children: [
               Text(
                 'Min ₹${widget.minPrice.round()}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _outline,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
@@ -425,7 +363,7 @@ class _AdvancedFilterSheetState
               const Spacer(),
               Text(
                 'Max ₹${widget.maxPrice.round()}+',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _outline,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
@@ -442,7 +380,7 @@ class _AdvancedFilterSheetState
     return _FilterSection(
       titleWidget: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
               'Distance',
               style: TextStyle(
@@ -454,7 +392,7 @@ class _AdvancedFilterSheetState
           ),
           Text(
             '${_filter.distance.round()} km',
-            style: const TextStyle(
+            style: TextStyle(
               color: _primary,
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -467,8 +405,7 @@ class _AdvancedFilterSheetState
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: _primary,
-              inactiveTrackColor:
-              _outlineVariant.withValues(alpha: 0.35),
+              inactiveTrackColor: _outlineVariant.withValues(alpha: 0.35),
               thumbColor: Colors.white,
               overlayColor: _primary.withValues(alpha: 0.12),
               thumbShape: const RoundSliderThumbShape(
@@ -485,16 +422,14 @@ class _AdvancedFilterSheetState
               label: '${_filter.distance.round()} km',
               onChanged: (value) {
                 setState(() {
-                  _filter = _filter.copyWith(
-                    distance: value,
-                  );
+                  _filter = _filter.copyWith(distance: value);
                 });
               },
             ),
           ),
           Row(
             children: [
-              const Text(
+              Text(
                 '0 km',
                 style: TextStyle(
                   color: _outline,
@@ -505,7 +440,7 @@ class _AdvancedFilterSheetState
               const Spacer(),
               Text(
                 '${widget.maxDistance.round()} km',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _outline,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
@@ -525,8 +460,7 @@ class _AdvancedFilterSheetState
         spacing: 9,
         runSpacing: 9,
         children: FilterBookCondition.values.map((condition) {
-          final bool selected =
-              _filter.condition == condition;
+          final bool selected = _filter.condition == condition;
 
           return ChoiceChip(
             label: Text(_conditionLabel(condition)),
@@ -534,31 +468,19 @@ class _AdvancedFilterSheetState
             showCheckmark: false,
             selectedColor: _primary.withValues(alpha: 0.1),
             backgroundColor: Colors.transparent,
-            side: BorderSide(
-              color: selected
-                  ? _primary
-                  : _outlineVariant,
-            ),
+            side: BorderSide(color: selected ? _primary : _outlineVariant),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(30),
             ),
             labelStyle: TextStyle(
-              color:
-              selected ? _primary : _onSurfaceVariant,
+              color: selected ? _primary : _onSurfaceVariant,
               fontSize: 14,
-              fontWeight: selected
-                  ? FontWeight.w700
-                  : FontWeight.w500,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 9,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             onSelected: (_) {
               setState(() {
-                _filter = _filter.copyWith(
-                  condition: condition,
-                );
+                _filter = _filter.copyWith(condition: condition);
               });
             },
           );
@@ -570,7 +492,7 @@ class _AdvancedFilterSheetState
   Widget _buildAvailability() {
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -582,13 +504,10 @@ class _AdvancedFilterSheetState
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              SizedBox(height: 3),
+              const SizedBox(height: 3),
               Text(
                 'Show only books ready for pickup',
-                style: TextStyle(
-                  color: _onSurfaceVariant,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: _onSurfaceVariant, fontSize: 12),
               ),
             ],
           ),
@@ -598,9 +517,7 @@ class _AdvancedFilterSheetState
           activeTrackColor: _primary,
           onChanged: (value) {
             setState(() {
-              _filter = _filter.copyWith(
-                availableNow: value,
-              );
+              _filter = _filter.copyWith(availableNow: value);
             });
           },
         ),
@@ -619,9 +536,7 @@ class _AdvancedFilterSheetState
             icon: Icons.local_cafe_outlined,
             onChanged: (value) {
               setState(() {
-                _filter = _filter.copyWith(
-                  cafePickup: value,
-                );
+                _filter = _filter.copyWith(cafePickup: value);
               });
             },
           ),
@@ -632,9 +547,7 @@ class _AdvancedFilterSheetState
             icon: Icons.local_shipping_outlined,
             onChanged: (value) {
               setState(() {
-                _filter = _filter.copyWith(
-                  homeDelivery: value,
-                );
+                _filter = _filter.copyWith(homeDelivery: value);
               });
             },
           ),
@@ -646,24 +559,16 @@ class _AdvancedFilterSheetState
   Widget _buildFooter() {
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 16,
-          sigmaY: 16,
-        ),
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: SafeArea(
           top: false,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(
-              20,
-              14,
-              20,
-              14,
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.86),
-              border: const Border(
+              color: context.appThemeColors.glassSurface,
+              border: Border(
                 top: BorderSide(
-                  color: Color(0x4DBDC8D1),
+                  color: context.colors.outlineVariant.withValues(alpha: 0.3),
                 ),
               ),
             ),
@@ -677,15 +582,12 @@ class _AdvancedFilterSheetState
                       style: TextButton.styleFrom(
                         foregroundColor: _onSurfaceVariant,
                         shape: RoundedRectangleBorder(
-                          borderRadius:
-                          BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                       child: const Text(
                         'Clear All',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -697,16 +599,12 @@ class _AdvancedFilterSheetState
                     height: 54,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [
-                            _primaryContainer,
-                            _primary,
-                          ],
+                          colors: [_primaryContainer, _primary],
                         ),
-                        borderRadius:
-                        BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(14),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x3335B6F6),
@@ -717,12 +615,10 @@ class _AdvancedFilterSheetState
                       ),
                       child: Material(
                         color: Colors.transparent,
-                        borderRadius:
-                        BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           onTap: _applyFilters,
-                          borderRadius:
-                          BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(14),
                           child: Center(
                             child: Text(
                               'Show ${widget.resultCount} Results',
@@ -776,11 +672,7 @@ class _FilterSection extends StatelessWidget {
   final Widget? titleWidget;
   final Widget child;
 
-  const _FilterSection({
-    required this.child,
-    this.title,
-    this.titleWidget,
-  });
+  const _FilterSection({required this.child, this.title, this.titleWidget});
 
   @override
   Widget build(BuildContext context) {
@@ -794,8 +686,8 @@ class _FilterSection extends StatelessWidget {
         else
           Text(
             title!,
-            style: const TextStyle(
-              color: Color(0xFF3E4850),
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
@@ -822,21 +714,20 @@ class _DeliveryOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return InkWell(
       onTap: () {
         onChanged(!value);
       },
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 2,
-          vertical: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
         child: Row(
           children: [
             Checkbox(
               value: value,
-              activeColor: const Color(0xFF00658E),
+              activeColor: colors.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(6),
               ),
@@ -848,17 +739,14 @@ class _DeliveryOptionTile extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
-                  color: Color(0xFF171C20),
+                style: TextStyle(
+                  color: colors.onSurface,
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-            Icon(
-              icon,
-              color: const Color(0x663E4850),
-            ),
+            Icon(icon, color: colors.onSurfaceVariant.withValues(alpha: 0.4)),
           ],
         ),
       ),

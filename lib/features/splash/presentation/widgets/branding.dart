@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 class Branding extends StatelessWidget {
   final Animation<double> fadeAnimation;
 
-  const Branding({
-    super.key,
-    required this.fadeAnimation,
-  });
+  const Branding({super.key, required this.fadeAnimation});
 
   @override
   Widget build(BuildContext context) {

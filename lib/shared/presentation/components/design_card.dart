@@ -1,7 +1,7 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_shadows.dart';
+import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A Card supporting solid white surfaces and translucent glass styles.
 class DesignCard extends StatelessWidget {
@@ -32,13 +32,17 @@ class DesignCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final themeColors = context.appThemeColors;
     final effectiveRadius = borderRadius ?? BorderRadius.circular(20);
-    final effectiveBorder = border ??
+    final effectiveBorder =
+        border ??
         Border.all(
-          color: isGlass ? AppColors.borderSoft : AppColors.borderLight,
+          color: isGlass ? themeColors.softBorder : colors.outlineVariant,
         );
-    final effectiveBg = backgroundColor ??
-        (isGlass ? Colors.white.withValues(alpha: 0.72) : Colors.white);
+    final effectiveBg =
+        backgroundColor ??
+        (isGlass ? themeColors.glassSurface : colors.surface);
     final effectiveShadow = boxShadow ?? AppShadows.card;
 
     Widget content = Container(

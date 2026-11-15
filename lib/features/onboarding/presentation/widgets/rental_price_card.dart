@@ -1,54 +1,59 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/context_extensions.dart';
 
 class RentalPriceCard extends StatelessWidget {
-  const RentalPriceCard();
+  const RentalPriceCard({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final themeColors = context.appThemeColors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.84),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white),
-        boxShadow: const [
+        border: Border.all(color: themeColors.softBorder),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1A00658E),
+            color: isDark ? Colors.black26 : const Color(0x1A00658E),
             blurRadius: 16,
-            offset: Offset(0, 7),
+            offset: const Offset(0, 7),
           ),
         ],
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: Color(0xFF5ABCFF),
+            backgroundColor: colors.primary,
             child: Icon(
               Icons.event_outlined,
-              color: Colors.white,
+              color: colors.onPrimary,
               size: 19,
             ),
           ),
-          SizedBox(width: 9),
+          const SizedBox(width: 9),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'STANDARD RENTAL',
                 style: TextStyle(
-                  color: Color(0xFF3E4850),
+                  color: colors.onSurfaceVariant,
                   fontSize: 8,
                   letterSpacing: 0.7,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
                 '\$0.50 / day',
                 style: TextStyle(
-                  color: Color(0xFF00658E),
+                  color: colors.primary,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),

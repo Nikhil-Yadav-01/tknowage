@@ -22,14 +22,14 @@ const List<OnboardingModel> onboardingPages = <OnboardingModel>[
   OnboardingModel(
     title: 'Thousands of Books,\nOne App',
     subtitle:
-    'Explore a vast library across fiction, technology, business, and competitive exams.',
+        'Explore a vast library across fiction, technology, business, and competitive exams.',
     image: 'assets/images/onboarding1.png',
     buttonText: 'Next',
   ),
   OnboardingModel(
     title: 'Rent or Buy Your\nFavourite Books',
     subtitle:
-    'Flexible day-wise rental periods that fit your reading pace and budget.',
+        'Flexible day-wise rental periods that fit your reading pace and budget.',
     image: 'assets/images/onboarding2.png',
     buttonText: 'Next',
     showRentalCards: true,
@@ -37,14 +37,14 @@ const List<OnboardingModel> onboardingPages = <OnboardingModel>[
   OnboardingModel(
     title: 'Earn From Books\nYou Already Own',
     subtitle:
-    'List your books for rent or sale and drop them off at the nearest T9A partner café.',
+        'List your books for rent or sale and drop them off at the nearest T9A partner café.',
     image: 'assets/images/onboarding3.png',
     buttonText: 'Next',
   ),
   OnboardingModel(
     title: 'Visit Nearby\nBook Cafés',
     subtitle:
-    'A network of cozy cafés for seamless pickups, returns, and deep reading sessions.',
+        'A network of cozy cafés for seamless pickups, returns, and deep reading sessions.',
     image: 'assets/images/onboarding4.png',
     buttonText: 'Get Started',
     showSecondaryButton: true,

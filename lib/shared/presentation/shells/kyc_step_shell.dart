@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/design/app_sizes.dart';
+import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A KYC Verification Flow Shell.
 ///
@@ -49,23 +49,23 @@ class KycStepShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBg = backgroundColor ?? AppColors.backgroundLight;
+    final colors = context.colors;
+    final effectiveBg =
+        backgroundColor ?? context.theme.scaffoldBackgroundColor;
 
     return Scaffold(
       backgroundColor: effectiveBg,
       appBar: AppBar(
         toolbarHeight: AppSizes.appBarHeight,
-        backgroundColor: Colors.white.withAlpha(240),
+        backgroundColor: colors.surface.withAlpha(240),
         surfaceTintColor: Colors.transparent,
         elevation: 1,
-        shadowColor: Colors.black12,
-        leading: leading ??
+        shadowColor: colors.shadow.withAlpha(30),
+        leading:
+            leading ??
             (showBackButton
                 ? IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: AppColors.primary,
-                    ),
+                    icon: Icon(Icons.arrow_back_rounded, color: colors.primary),
                     onPressed: () {
                       if (onBack != null) {
                         onBack!();
@@ -78,22 +78,23 @@ class KycStepShell extends StatelessWidget {
         title: Text(
           title,
           style: AppTypography.screenTitle.copyWith(
-            color: AppColors.primary,
+            color: colors.primary,
             fontSize: 23,
             fontWeight: FontWeight.w800,
           ),
         ),
         centerTitle: centerTitle,
-        actions: actions ??
-            const [
+        actions:
+            actions ??
+            [
               Padding(
-                padding: EdgeInsets.only(right: 18),
+                padding: const EdgeInsets.only(right: 18),
                 child: CircleAvatar(
                   radius: 18,
-                  backgroundColor: Color(0xFFE4E9EE),
+                  backgroundColor: colors.surfaceContainerHighest,
                   child: Icon(
                     Icons.person_outline,
-                    color: AppColors.primary,
+                    color: colors.primary,
                     size: 20,
                   ),
                 ),
@@ -110,7 +111,7 @@ class KycStepShell extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (currentStep != null) ...[
-                  _buildStepIndicator(),
+                  _buildStepIndicator(context),
                   const SizedBox(height: 24),
                 ],
                 if (stepTitle != null) ...[
@@ -118,7 +119,7 @@ class KycStepShell extends StatelessWidget {
                     stepTitle!,
                     textAlign: stepTitleAlign,
                     style: AppTypography.headlineMedium.copyWith(
-                      color: AppColors.primary,
+                      color: colors.primary,
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
                     ),
@@ -130,7 +131,7 @@ class KycStepShell extends StatelessWidget {
                     stepSubtitle!,
                     textAlign: stepTitleAlign,
                     style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.bodyText,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -159,7 +160,8 @@ class KycStepShell extends StatelessWidget {
     );
   }
 
-  Widget _buildStepIndicator() {
+  Widget _buildStepIndicator(BuildContext context) {
+    final colors = context.colors;
     return Row(
       children: List.generate(totalSteps, (index) {
         final stepNum = index + 1;
@@ -172,8 +174,8 @@ class KycStepShell extends StatelessWidget {
             height: 4,
             decoration: BoxDecoration(
               color: isCompleted || isCurrent
-                  ? AppColors.primary
-                  : const Color(0xFFD4E1E8),
+                  ? colors.primary
+                  : colors.outlineVariant.withAlpha(128),
               borderRadius: BorderRadius.circular(2),
             ),
           ),

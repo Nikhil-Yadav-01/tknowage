@@ -45,10 +45,7 @@ class _SplashScreenState extends State<SplashScreen>
       duration: AppDurations.splashFloating,
     )..repeat(reverse: true);
 
-    _floatAnimation = Tween<double>(
-      begin: -10,
-      end: 10,
-    ).animate(
+    _floatAnimation = Tween<double>(begin: -10, end: 10).animate(
       CurvedAnimation(
         parent: _floatController,
         curve: AppDurations.defaultCurve,
@@ -62,10 +59,7 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _startNavigationTimer() {
-    _navigationTimer = Timer(
-      AppDurations.splashTimer,
-      _openOnboardingScreen,
-    );
+    _navigationTimer = Timer(AppDurations.splashTimer, _openOnboardingScreen);
   }
 
   void _openOnboardingScreen() {
@@ -78,12 +72,7 @@ class _SplashScreenState extends State<SplashScreen>
         pageBuilder: (context, animation, secondaryAnimation) {
           return const OnboardingScreen();
         },
-        transitionsBuilder: (
-            context,
-            animation,
-            secondaryAnimation,
-            child,
-            ) {
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final curvedAnimation = CurvedAnimation(
             parent: animation,
             curve: Curves.easeInOut,
@@ -135,14 +124,8 @@ class _SplashScreenState extends State<SplashScreen>
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment(
-            sin(animationValue) * 0.5,
-            -1,
-          ),
-          end: Alignment(
-            1,
-            cos(animationValue),
-          ),
+          begin: Alignment(sin(animationValue) * 0.5, -1),
+          end: Alignment(1, cos(animationValue)),
           colors: AppGradients.splashColors,
         ),
       ),

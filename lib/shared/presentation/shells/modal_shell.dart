@@ -1,8 +1,8 @@
-﻿import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+import 'package:flutter/material.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/design/app_sizes.dart';
 import '../../../core/responsive/responsive.dart';
+import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A Adaptive Modal Shell.
 ///
@@ -74,11 +74,12 @@ class ModalShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: padding,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SafeArea(
         top: false,
@@ -92,7 +93,7 @@ class ModalShell extends StatelessWidget {
                 width: 44,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: colors.outlineVariant,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -108,14 +109,14 @@ class ModalShell extends StatelessWidget {
                     title,
                     style: AppTypography.headlineSmall.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.darkText,
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
                 if (showCloseButton)
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 22),
-                    color: AppColors.bodyText,
+                    color: colors.onSurfaceVariant,
                     onPressed: () {
                       if (onClose != null) {
                         onClose!();
@@ -129,17 +130,12 @@ class ModalShell extends StatelessWidget {
             const SizedBox(height: 16),
 
             // Content
-            Flexible(
-              child: SingleChildScrollView(child: child),
-            ),
+            Flexible(child: SingleChildScrollView(child: child)),
 
             // Actions
             if (actions != null) ...[
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: actions!,
-              ),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: actions!),
             ],
           ],
         ),

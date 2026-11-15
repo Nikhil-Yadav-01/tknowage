@@ -1,9 +1,9 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/design/app_sizes.dart';
+import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A Subpage / Detail / Form Shell.
 ///
@@ -59,7 +59,8 @@ class FullPageShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBg = backgroundColor ?? AppColors.backgroundLight;
+    final effectiveBg =
+        backgroundColor ?? context.theme.scaffoldBackgroundColor;
 
     return Scaffold(
       backgroundColor: effectiveBg,
@@ -86,7 +87,9 @@ class FullPageShell extends StatelessWidget {
                               padding: padding,
                               child: Center(
                                 child: ConstrainedBox(
-                                  constraints: BoxConstraints(maxWidth: maxWidth),
+                                  constraints: BoxConstraints(
+                                    maxWidth: maxWidth,
+                                  ),
                                   child: body,
                                 ),
                               ),
@@ -100,7 +103,8 @@ class FullPageShell extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: bottomNavigationBar ?? _buildBottomActionBar(context),
+      bottomNavigationBar:
+          bottomNavigationBar ?? _buildBottomActionBar(context),
       floatingActionButton: floatingActionButton,
       floatingActionButtonLocation: floatingActionButtonLocation,
     );
@@ -109,23 +113,22 @@ class FullPageShell extends StatelessWidget {
   Widget _buildTopAppBar(BuildContext context) {
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 16,
-          sigmaY: 16,
-        ),
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.82),
-            border: const Border(
+            color: context.colors.surface.withValues(alpha: 0.82),
+            border: Border(
               bottom: BorderSide(
-                color: Color(0x33BDC8D1),
+                color: context.colors.outlineVariant.withAlpha(60),
               ),
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x0A000000),
+                color: context.theme.brightness == Brightness.dark
+                    ? Colors.black26
+                    : const Color(0x0A000000),
                 blurRadius: 10,
-                offset: Offset(0, 3),
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -139,7 +142,8 @@ class FullPageShell extends StatelessWidget {
                 elevation: 0,
                 leading: leading ?? _buildLeading(context),
                 titleSpacing: showBackButton ? 0 : 20,
-                title: titleWidget ??
+                title:
+                    titleWidget ??
                     (title != null
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,7 +152,7 @@ class FullPageShell extends StatelessWidget {
                               Text(
                                 title!,
                                 style: AppTypography.screenTitle.copyWith(
-                                  color: AppColors.primary,
+                                  color: context.colors.primary,
                                   fontSize: 22,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -158,7 +162,7 @@ class FullPageShell extends StatelessWidget {
                                 Text(
                                   subtitle!,
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.bodyText,
+                                    color: context.colors.onSurfaceVariant,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -167,10 +171,7 @@ class FullPageShell extends StatelessWidget {
                           )
                         : null),
                 actions: actions != null
-                    ? [
-                        ...actions!,
-                        const SizedBox(width: 8),
-                      ]
+                    ? [...actions!, const SizedBox(width: 8)]
                     : null,
               ),
               ?headerBottom,
@@ -192,10 +193,7 @@ class FullPageShell extends StatelessWidget {
           Navigator.of(context).maybePop();
         }
       },
-      icon: const Icon(
-        Icons.arrow_back_rounded,
-        color: AppColors.primary,
-      ),
+      icon: Icon(Icons.arrow_back_rounded, color: context.colors.primary),
     );
   }
 
@@ -204,27 +202,26 @@ class FullPageShell extends StatelessWidget {
 
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 18,
-          sigmaY: 18,
-        ),
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: SafeArea(
           top: false,
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.94),
-              border: const Border(
+              color: context.colors.surface.withValues(alpha: 0.94),
+              border: Border(
                 top: BorderSide(
-                  color: Color(0x33BDC8D1),
+                  color: context.colors.outlineVariant.withAlpha(60),
                 ),
               ),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x0D000000),
+                  color: context.theme.brightness == Brightness.dark
+                      ? Colors.black26
+                      : const Color(0x0D000000),
                   blurRadius: 20,
-                  offset: Offset(0, -4),
+                  offset: const Offset(0, -4),
                 ),
               ],
             ),

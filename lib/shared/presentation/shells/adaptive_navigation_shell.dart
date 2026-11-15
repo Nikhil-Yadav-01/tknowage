@@ -1,8 +1,8 @@
-﻿import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+import 'package:flutter/material.dart';
 import '../../../core/design/app_sizes.dart';
 import '../../../core/responsive/app_breakpoints.dart';
 import '../../../core/responsive/responsive.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class NavDestinationItem {
   final IconData icon;
@@ -57,22 +57,24 @@ class AdaptiveNavigationShell extends StatelessWidget {
 
   // Mobile / Compact: Uses provided custom bottom navigation bar
   Widget _buildMobileLayout(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: context.theme.scaffoldBackgroundColor,
       body: body,
-      bottomNavigationBar: mobileBottomNavigation ??
+      bottomNavigationBar:
+          mobileBottomNavigation ??
           NavigationBar(
             selectedIndex: currentIndex,
             onDestinationSelected: onDestinationSelected,
-            backgroundColor: Colors.white,
-            indicatorColor: AppColors.primaryLight,
+            backgroundColor: colors.surface,
+            indicatorColor: colors.primaryContainer,
             destinations: destinations
                 .map(
                   (item) => NavigationDestination(
                     icon: Icon(item.icon),
                     selectedIcon: Icon(
                       item.selectedIcon ?? item.icon,
-                      color: AppColors.primary,
+                      color: colors.primary,
                     ),
                     label: item.label,
                   ),
@@ -84,8 +86,9 @@ class AdaptiveNavigationShell extends StatelessWidget {
 
   // Tablet / Medium: Left Navigation Rail with T9A styling
   Widget _buildTabletLayout(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: context.theme.scaffoldBackgroundColor,
       body: Row(
         children: [
           NavigationRail(
@@ -93,11 +96,11 @@ class AdaptiveNavigationShell extends StatelessWidget {
             onDestinationSelected: onDestinationSelected,
             labelType: NavigationRailLabelType.all,
             leading: drawerHeader,
-            backgroundColor: Colors.white,
-            indicatorColor: AppColors.primaryLight,
-            selectedIconTheme: const IconThemeData(color: AppColors.primary),
-            selectedLabelTextStyle: const TextStyle(
-              color: AppColors.primary,
+            backgroundColor: colors.surface,
+            indicatorColor: colors.primaryContainer,
+            selectedIconTheme: IconThemeData(color: colors.primary),
+            selectedLabelTextStyle: TextStyle(
+              color: colors.primary,
               fontWeight: FontWeight.w600,
             ),
             destinations: destinations
@@ -110,10 +113,10 @@ class AdaptiveNavigationShell extends StatelessWidget {
                 )
                 .toList(),
           ),
-          const VerticalDivider(
+          VerticalDivider(
             thickness: 1,
             width: 1,
-            color: Color(0x33BDC8D1),
+            color: colors.outlineVariant.withAlpha(51),
           ),
           Expanded(child: body),
         ],
@@ -123,14 +126,15 @@ class AdaptiveNavigationShell extends StatelessWidget {
 
   // Desktop / Expanded: Left Sidebar with T9A styling
   Widget _buildDesktopLayout(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: context.theme.scaffoldBackgroundColor,
       body: Row(
         children: [
           SizedBox(
             width: AppSizes.sidebarWidth,
             child: Material(
-              color: Colors.white,
+              color: colors.surface,
               child: Column(
                 children: [
                   ?drawerHeader,
@@ -148,7 +152,7 @@ class AdaptiveNavigationShell extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Material(
                             color: isSelected
-                                ? AppColors.primaryLight
+                                ? colors.primaryContainer
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(12),
                             clipBehavior: Clip.antiAlias,
@@ -158,8 +162,8 @@ class AdaptiveNavigationShell extends StatelessWidget {
                                     ? (item.selectedIcon ?? item.icon)
                                     : item.icon,
                                 color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.bodyText,
+                                    ? colors.primary
+                                    : colors.onSurfaceVariant,
                               ),
                               title: Text(
                                 item.label,
@@ -168,8 +172,8 @@ class AdaptiveNavigationShell extends StatelessWidget {
                                       ? FontWeight.w700
                                       : FontWeight.w500,
                                   color: isSelected
-                                      ? AppColors.primary
-                                      : AppColors.darkText,
+                                      ? colors.primary
+                                      : colors.onSurface,
                                 ),
                               ),
                               onTap: () => onDestinationSelected(index),
@@ -183,14 +187,12 @@ class AdaptiveNavigationShell extends StatelessWidget {
               ),
             ),
           ),
-          const VerticalDivider(
+          VerticalDivider(
             thickness: 1,
             width: 1,
-            color: Color(0x33BDC8D1),
+            color: colors.outlineVariant.withAlpha(51),
           ),
-          Expanded(
-            child: body,
-          ),
+          Expanded(child: body),
         ],
       ),
     );

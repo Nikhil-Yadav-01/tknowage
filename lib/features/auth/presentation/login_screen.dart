@@ -1,18 +1,15 @@
-﻿// lib/AuthScreen/screens/login_screen.dart
-
-import 'dart:ui';
+// lib/AuthScreen/screens/login_screen.dart
 
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../shared/presentation/shells/auth_shell.dart';
-import '../../../shared/presentation/components/custom_button.dart';
-import '../../../shared/presentation/components/custom_text_field.dart';
-import '../../../shared/presentation/components/social_auth_button.dart';
 import '../../navigation/presentation/navigation_screen.dart';
-import 'signup_step1_screen.dart';
 import 'otp_verification_screen.dart';
+import 'signup_step1_screen.dart';
+import 'widgets/auth_branding.dart';
+import 'widgets/auth_footer.dart';
+import 'widgets/login_form_card.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -22,16 +19,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const Color _primary = AppColors.primary;
-  static const Color _primaryLight = AppColors.primaryLight;
-  static const Color _background = AppColors.backgroundLight;
-  static const Color _bodyText = AppColors.bodyText;
-
-  final TextEditingController _usernameController =
-  TextEditingController();
-
-  final TextEditingController _passwordController =
-  TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
   final FocusNode _usernameFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
@@ -48,14 +37,12 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-
     _usernameController.addListener(_refreshState);
     _passwordController.addListener(_refreshState);
   }
 
   void _refreshState() {
     if (!mounted) return;
-
     setState(() {});
   }
 
@@ -68,9 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
     });
 
-    await Future<void>.delayed(
-      const Duration(milliseconds: 900),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 900));
 
     if (!mounted) return;
 
@@ -105,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
           return const NavigationScreen();
         },
       ),
-          (route) => false,
+      (route) => false,
     );
   }
 
@@ -114,17 +99,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
     Navigator.of(context).push(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(
-          milliseconds: 450,
-        ),
-        reverseTransitionDuration: const Duration(
-          milliseconds: 350,
-        ),
-        pageBuilder: (
-            signupContext,
-            animation,
-            secondaryAnimation,
-            ) {
+        transitionDuration: const Duration(milliseconds: 450),
+        reverseTransitionDuration: const Duration(milliseconds: 350),
+        pageBuilder: (signupContext, animation, secondaryAnimation) {
           return SignupStep1Screen(
             onLogin: () {
               Navigator.of(signupContext).pop();
@@ -134,9 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
                   const SnackBar(
-                    content: Text(
-                      'KYC screen integration pending',
-                    ),
+                    content: Text(AppStrings.kycIntegrationPending),
                   ),
                 );
             },
@@ -145,30 +120,20 @@ class _LoginScreenState extends State<LoginScreen> {
             },
           );
         },
-        transitionsBuilder: (
-            context,
-            animation,
-            secondaryAnimation,
-            child,
-            ) {
-          final Animation<double> fadeAnimation =
-          CurvedAnimation(
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final Animation<double> fadeAnimation = CurvedAnimation(
             parent: animation,
             curve: Curves.easeInOut,
           );
 
-          final Animation<Offset> slideAnimation =
-          Tween<Offset>(
+          final Animation<Offset> slideAnimation = Tween<Offset>(
             begin: const Offset(1, 0),
             end: Offset.zero,
           ).animate(fadeAnimation);
 
           return FadeTransition(
             opacity: fadeAnimation,
-            child: SlideTransition(
-              position: slideAnimation,
-              child: child,
-            ),
+            child: SlideTransition(position: slideAnimation, child: child),
           );
         },
       ),
@@ -179,11 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Google login integration pending',
-          ),
-        ),
+        const SnackBar(content: Text(AppStrings.googleLoginPending)),
       );
   }
 
@@ -191,11 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Apple login integration pending',
-          ),
-        ),
+        const SnackBar(content: Text(AppStrings.appleLoginPending)),
       );
   }
 
@@ -218,275 +175,29 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
-      backgroundColor: _background,
-      brandWidget: _buildBrandSection(),
-      footer: _buildFooter(),
-      child: _buildLoginCard(),
-    );
-  }
-
-  Widget _buildBrandSection() {
-    return Column(
-      children: [
-        Transform.rotate(
-          angle: 0.05,
-          child: Container(
-            width: 80,
-            height: 80,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  _primaryLight,
-                  _primary,
-                ],
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x4000658E),
-                  blurRadius: 22,
-                  offset: Offset(0, 10),
-                ),
-              ],
-            ),
-            child: const Text(
-              'T9A',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          AppStrings.welcomeBack,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: _primary,
-            fontSize: 28,
-            height: 1.2,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 10),
-        const SizedBox(
-          width: 290,
-          child: Text(
-            AppStrings.authSubtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: _bodyText,
-              fontSize: 16,
-              height: 1.5,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLoginCard() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 12,
-          sigmaY: 12,
-        ),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(
-              color: const Color(0x80E0E8ED),
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 20,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              _buildUsernameField(),
-              const SizedBox(height: 24),
-              _buildPasswordField(),
-              const SizedBox(height: 24),
-              _buildLoginButton(),
-              const SizedBox(height: 22),
-              const _OrDivider(),
-              const SizedBox(height: 22),
-              SocialAuthButton.google(
-                onPressed: _handleGoogleLogin,
-              ),
-              const SizedBox(height: 14),
-              SocialAuthButton.apple(
-                onPressed: _handleAppleLogin,
-              ),
-            ],
-          ),
-        ),
+      brandWidget: const AuthBranding(
+        title: AppStrings.welcomeBack,
+        subtitle: AppStrings.authSubtitle,
       ),
-    );
-  }
-
-  Widget _buildUsernameField() {
-    return CustomTextField(
-      label: AppStrings.usernameOrEmail,
-      controller: _usernameController,
-      focusNode: _usernameFocusNode,
-      prefixIconData: Icons.person_outline_rounded,
-      hintText: AppStrings.hintEnterUsername,
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.next,
-      onSubmitted: (_) {
-        _passwordFocusNode.requestFocus();
-      },
-    );
-  }
-
-  Widget _buildPasswordField() {
-    return CustomTextField(
-      label: AppStrings.password,
-      controller: _passwordController,
-      focusNode: _passwordFocusNode,
-      prefixIconData: Icons.lock_outline_rounded,
-      hintText: AppStrings.hintPassword,
-      obscureText: _obscurePassword,
-      textInputAction: TextInputAction.done,
-      onSubmitted: (_) {
-        _handleLogin();
-      },
-      suffixIcon: IconButton(
-        onPressed: () {
+      footer: AuthFooter(
+        promptText: AppStrings.newToApp,
+        actionText: AppStrings.signUp,
+        onActionTap: _handleSignUp,
+      ),
+      child: LoginFormCard(
+        usernameController: _usernameController,
+        passwordController: _passwordController,
+        obscurePassword: _obscurePassword,
+        onToggleObscurePassword: () {
           setState(() {
             _obscurePassword = !_obscurePassword;
           });
         },
-        icon: Icon(
-          _obscurePassword
-              ? Icons.visibility_outlined
-              : Icons.visibility_off_outlined,
-          color: _bodyText,
-        ),
+        isLoading: _isLoading,
+        onLogin: _handleLogin,
+        onGoogleLogin: _handleGoogleLogin,
+        onAppleLogin: _handleAppleLogin,
       ),
-    );
-  }
-
-  Widget _buildLoginButton() {
-    return CustomButton(
-      text: AppStrings.login,
-      isLoading: _isLoading,
-      isEnabled: _canLogin,
-      onPressed: _handleLogin,
-    );
-  }
-
-  Widget _buildFooter() {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              AppStrings.newToApp,
-              style: TextStyle(
-                color: _bodyText,
-                fontSize: 16,
-              ),
-            ),
-            GestureDetector(
-              onTap: _handleSignUp,
-              child: const Text(
-                AppStrings.signUp,
-                style: TextStyle(
-                  color: _primary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text.rich(
-            TextSpan(
-              style: TextStyle(
-                color: Color(0xFF8B969E),
-                fontSize: 12,
-                height: 1.5,
-              ),
-              children: [
-                TextSpan(
-                  text: 'By continuing, you agree to our ',
-                ),
-                TextSpan(
-                  text: 'Terms of Service',
-                  style: TextStyle(
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-                TextSpan(text: ' and '),
-                TextSpan(
-                  text: 'Privacy Policy',
-                  style: TextStyle(
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-                TextSpan(text: '.'),
-              ],
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        Expanded(
-          child: Divider(
-            color: Color(0x4DBDC8D1),
-            thickness: 1,
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            'OR',
-            style: TextStyle(
-              color: Color(0xFF6E7881),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Divider(
-            color: Color(0x4DBDC8D1),
-            thickness: 1,
-          ),
-        ),
-      ],
     );
   }
 }

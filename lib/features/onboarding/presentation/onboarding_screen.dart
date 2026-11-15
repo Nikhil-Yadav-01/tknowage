@@ -1,13 +1,15 @@
-﻿import 'package:flutter/material.dart';
-import 'package:tknowage/features/onboarding/presentation/widgets/onboarding_page_content.dart';
-import 'package:tknowage/features/onboarding/presentation/widgets/rental_price_card.dart';
+import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/design/app_durations.dart';
+import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/primary_button.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../domain/models/onboarding_model.dart';
+import 'widgets/onboarding_bottom_caption.dart';
+import 'widgets/onboarding_header.dart';
+import 'widgets/onboarding_page_content.dart';
+import 'widgets/onboarding_secondary_button.dart';
 import 'widgets/page_indicator.dart';
-import '../../../shared/presentation/components/primary_button.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -17,10 +19,6 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const Color _backgroundColor = AppColors.backgroundAlt;
-  static const Color _secondaryColor = AppColors.primary;
-  static const Color _bodyTextColor = AppColors.bodyText;
-
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
@@ -60,9 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _openLoginScreen() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (context) => const LoginScreen(),
-      ),
+      MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
     );
   }
 
@@ -71,7 +67,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final OnboardingModel currentPage = onboardingPages[_currentPage];
 
     return Scaffold(
-      backgroundColor: _backgroundColor,
+      backgroundColor: context.theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -83,12 +79,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 width: maxWidth,
                 height: constraints.maxHeight,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isTablet ? 32 : 20,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: isTablet ? 32 : 20),
                   child: Column(
                     children: [
-                      _buildHeader(),
+                      OnboardingHeader(
+                        isLastPage: _isLastPage,
+                        onSkip: _handleSkip,
+                      ),
                       Expanded(
                         child: PageView.builder(
                           controller: _pageController,
@@ -115,13 +112,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                       if (currentPage.showSecondaryButton) ...[
                         const SizedBox(height: 12),
-                        _buildSecondaryButton(
-                          currentPage.secondaryButtonText,
+                        OnboardingSecondaryButton(
+                          text: currentPage.secondaryButtonText,
+                          onPressed: _openLoginScreen,
                         ),
                       ],
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 300),
-                        child: _buildBottomCaption(),
+                        child: OnboardingBottomCaption(
+                          currentPage: _currentPage,
+                        ),
                       ),
                       const SizedBox(height: 20),
                     ],
@@ -131,118 +131,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             );
           },
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return SizedBox(
-      height: 64,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text(
-            'T9A',
-            style: TextStyle(
-              color: _secondaryColor,
-              fontSize: 23,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-            ),
-          ),
-          AnimatedOpacity(
-            opacity: _isLastPage ? 0 : 1,
-            duration: const Duration(milliseconds: 300),
-            child: IgnorePointer(
-              ignoring: _isLastPage,
-              child: TextButton(
-                onPressed: _handleSkip,
-                child: const Text(
-                  'Skip',
-                  style: TextStyle(
-                    color: _bodyTextColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSecondaryButton(String text) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: OutlinedButton(
-        onPressed: _openLoginScreen,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: _secondaryColor,
-          backgroundColor: Colors.white.withValues(alpha: 0.18),
-          side: const BorderSide(
-            color: Color(0x6635B6F6),
-            width: 1.2,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottomCaption() {
-    String? text;
-    IconData? icon;
-
-    if (_currentPage == 2) {
-      text = '42 caf\u00E9s near you in London';
-      icon = Icons.location_on_outlined;
-    }
-
-    if (_currentPage == 3) {
-      text = 'Available in 12 cities across the UK';
-      icon = Icons.info_outline_rounded;
-    }
-
-    if (text == null || icon == null) {
-      return const SizedBox(
-        key: ValueKey<String>('empty-caption'),
-        height: 52,
-      );
-    }
-
-    return SizedBox(
-      key: ValueKey<int>(_currentPage),
-      height: 52,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: 14,
-            color: const Color(0xFF6E7881),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            text,
-            style: const TextStyle(
-              color: Color(0xFF6E7881),
-              fontSize: 10,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }

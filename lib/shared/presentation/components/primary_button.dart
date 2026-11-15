@@ -1,8 +1,8 @@
 // lib/OnbordingScreen/widgets/primary_button.dart
 
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/design/app_gradients.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class PrimaryButton extends StatefulWidget {
   final String text;
@@ -44,6 +44,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final double scale = _isPressed ? 0.97 : 1;
     final double elevationOffset = _isHovered ? 12 : 8;
 
@@ -69,14 +70,14 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                 : AppGradients.disabled,
             boxShadow: widget.isEnabled
                 ? [
-              BoxShadow(
-                color: AppColors.primary.withValues(
-                  alpha: _isHovered ? 0.32 : 0.22,
-                ),
-                blurRadius: _isHovered ? 24 : 18,
-                offset: Offset(0, elevationOffset),
-              ),
-            ]
+                    BoxShadow(
+                      color: colors.primary.withValues(
+                        alpha: _isHovered ? 0.32 : 0.22,
+                      ),
+                      blurRadius: _isHovered ? 24 : 18,
+                      offset: Offset(0, elevationOffset),
+                    ),
+                  ]
                 : null,
           ),
           child: Material(
@@ -88,8 +89,8 @@ class _PrimaryButtonState extends State<PrimaryButton> {
               onTapUp: (_) => _updatePressedState(false),
               onTapCancel: () => _updatePressedState(false),
               borderRadius: BorderRadius.circular(30),
-              splashColor: Colors.white.withValues(alpha: 0.18),
-              highlightColor: Colors.white.withValues(alpha: 0.08),
+              splashColor: colors.onPrimary.withValues(alpha: 0.18),
+              highlightColor: colors.onPrimary.withValues(alpha: 0.08),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Row(
@@ -97,8 +98,8 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                   children: [
                     Text(
                       widget.text,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: colors.onPrimary,
                         fontSize: 16,
                         height: 1.2,
                         fontWeight: FontWeight.w600,
@@ -106,14 +107,12 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                     ),
                     const SizedBox(width: 10),
                     AnimatedSlide(
-                      offset: _isHovered
-                          ? const Offset(0.15, 0)
-                          : Offset.zero,
+                      offset: _isHovered ? const Offset(0.15, 0) : Offset.zero,
                       duration: const Duration(milliseconds: 250),
                       curve: Curves.easeInOut,
                       child: Icon(
                         widget.icon,
-                        color: Colors.white,
+                        color: colors.onPrimary,
                         size: 22,
                       ),
                     ),

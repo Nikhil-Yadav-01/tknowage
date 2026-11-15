@@ -22,7 +22,12 @@ class AppLogger {
     }
   }
 
-  static void error(String message, {Object? error, StackTrace? stackTrace, String tag = 'ERROR'}) {
+  static void error(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+    String tag = 'ERROR',
+  }) {
     if (kDebugMode) {
       debugPrint('❌ [$tag] $message');
       if (error != null) debugPrint('   Error: $error');

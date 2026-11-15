@@ -2,14 +2,20 @@
 class AppValidators {
   AppValidators._();
 
-  static String? required(String? value, [String message = 'This field is required']) {
+  static String? required(
+    String? value, [
+    String message = 'This field is required',
+  ]) {
     if (value == null || value.trim().isEmpty) {
       return message;
     }
     return null;
   }
 
-  static String? email(String? value, [String message = 'Enter a valid email address']) {
+  static String? email(
+    String? value, [
+    String message = 'Enter a valid email address',
+  ]) {
     if (value == null || value.trim().isEmpty) {
       return 'Email is required';
     }
@@ -20,7 +26,10 @@ class AppValidators {
     return null;
   }
 
-  static String? phone(String? value, [String message = 'Enter a valid phone number']) {
+  static String? phone(
+    String? value, [
+    String message = 'Enter a valid phone number',
+  ]) {
     if (value == null || value.trim().isEmpty) {
       return 'Phone number is required';
     }

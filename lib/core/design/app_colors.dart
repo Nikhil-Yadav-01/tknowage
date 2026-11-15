@@ -53,9 +53,14 @@ class AppColors {
   // Neutral / Background Colors (Dark Mode)
   static const Color backgroundDark = Color(0xFF0F172A);
   static const Color surfaceDark = Color(0xFF1E293B);
+  static const Color surfaceContainerLowDark = Color(0xFF1E293B);
+  static const Color surfaceContainerDark = Color(0xFF243242);
+  static const Color surfaceContainerHighDark = Color(0xFF2C3C4F);
+  static const Color surfaceContainerHighestDark = Color(0xFF36475D);
   static const Color surfaceVariantDark = Color(0xFF334155);
   static const Color textPrimaryDark = Color(0xFFF8FAFC);
   static const Color textSecondaryDark = Color(0xFF94A3B8);
+  static const Color outlineDark = Color(0xFF94A3B8);
   static const Color borderDark = Color(0xFF334155);
 
   // System & Feedback Colors
@@ -65,4 +70,21 @@ class AppColors {
   static const Color error = Color(0xFFBA1A1A);
   static const Color errorContainer = Color(0xFFFFDAD6);
   static const Color info = Color(0xFF35B6F6);
+
+  // Dynamic Theme Gradients
+  static LinearGradient primaryGradient([BuildContext? context]) {
+    if (context != null) {
+      final scheme = Theme.of(context).colorScheme;
+      return LinearGradient(
+        colors: [scheme.primaryContainer, scheme.primary],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+    }
+    return const LinearGradient(
+      colors: [primaryLight, primary],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+  }
 }

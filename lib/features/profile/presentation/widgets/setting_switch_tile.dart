@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design/app_colors.dart';
+import '../../../../core/utils/context_extensions.dart';
 
 class SettingsSwitchTile extends StatelessWidget {
   final IconData icon;
@@ -8,7 +8,8 @@ class SettingsSwitchTile extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  const SettingsSwitchTile({super.key,
+  const SettingsSwitchTile({
+    super.key,
     required this.icon,
     required this.title,
     required this.value,
@@ -17,6 +18,8 @@ class SettingsSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -25,21 +28,17 @@ class SettingsSwitchTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainer,
+              color: colors.surfaceContainer,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              icon,
-              color: AppColors.onSurfaceVariant,
-              size: 22,
-            ),
+            child: Icon(icon, color: colors.onSurfaceVariant, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
-                color: AppColors.onSurface,
+              style: TextStyle(
+                color: colors.onSurface,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -48,12 +47,10 @@ class SettingsSwitchTile extends StatelessWidget {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: Colors.white,
-            activeTrackColor:
-            AppColors.primaryLight,
-            inactiveThumbColor: Colors.white,
-            inactiveTrackColor:
-            AppColors.surfaceContainerHigh,
+            activeThumbColor: colors.onPrimary,
+            activeTrackColor: colors.primary,
+            inactiveThumbColor: colors.outline,
+            inactiveTrackColor: colors.surfaceContainerHighest,
           ),
         ],
       ),

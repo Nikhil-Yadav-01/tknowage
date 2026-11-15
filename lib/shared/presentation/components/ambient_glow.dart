@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/context_extensions.dart';
 
 /// Centralized ambient gradient orb for auth and modal backgrounds.
 class AmbientGlow extends StatelessWidget {
   final double size;
-  final Color glowColor;
+  final Color? glowColor;
 
-  const AmbientGlow({
-    super.key,
-    this.size = 360,
-    this.glowColor = AppColors.primaryLight,
-  });
+  const AmbientGlow({super.key, this.size = 360, this.glowColor});
 
   @override
   Widget build(BuildContext context) {
+    final effectiveGlowColor = glowColor ?? context.colors.primaryContainer;
     return Container(
       width: size,
       height: size,
@@ -21,8 +18,8 @@ class AmbientGlow extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            glowColor.withValues(alpha: 0.20),
-            glowColor.withValues(alpha: 0.0),
+            effectiveGlowColor.withValues(alpha: 0.20),
+            effectiveGlowColor.withValues(alpha: 0.0),
           ],
         ),
       ),

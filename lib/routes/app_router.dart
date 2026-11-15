@@ -1,15 +1,4 @@
 import 'package:flutter/material.dart';
-// import 'package:go_router/go_router.dart';
-// import '../features/auth/presentation/auth_provider.dart';
-// import '../features/auth/presentation/login_page.dart';
-// import '../features/dashboard/presentation/dashboard_page.dart';
-// import '../features/dashboard/presentation/detail_page.dart';
-// import '../features/dashboard/presentation/home_tab.dart';
-// import '../features/dashboard/presentation/profile_tab.dart';
-// import '../features/dashboard/presentation/settings_tab.dart';
-import '../shared/presentation/components/error_view.dart';
-import 'app_routes.dart';
-import 'route_guards.dart';
 
 class AppRouter {
   AppRouter._();

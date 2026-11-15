@@ -1,6 +1,6 @@
-﻿import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+import 'package:flutter/material.dart';
 import '../../../core/design/app_radii.dart';
+import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A Form Input Field matching the true design across Auth,
 /// Profile, Checkout, and KYC screens.
@@ -46,17 +46,15 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveFillColor = fillColor ?? Colors.white;
+    final colors = context.colors;
+    final effectiveFillColor = fillColor ?? colors.surface;
     final radius = BorderRadius.circular(borderRadius);
 
     Widget? effectivePrefix;
     if (prefixIcon != null) {
       effectivePrefix = prefixIcon;
     } else if (prefixIconData != null) {
-      effectivePrefix = Icon(
-        prefixIconData,
-        color: AppColors.bodyText,
-      );
+      effectivePrefix = Icon(prefixIconData, color: colors.onSurfaceVariant);
     }
 
     return Column(
@@ -68,8 +66,8 @@ class CustomTextField extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
               label!,
-              style: const TextStyle(
-                color: AppColors.bodyText,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -87,15 +85,10 @@ class CustomTextField extends StatelessWidget {
           onFieldSubmitted: onSubmitted,
           maxLines: maxLines,
           readOnly: readOnly,
-          style: const TextStyle(
-            color: AppColors.darkText,
-            fontSize: 16,
-          ),
+          style: TextStyle(color: colors.onSurface, fontSize: 16),
           decoration: InputDecoration(
             hintText: hintText,
-            hintStyle: const TextStyle(
-              color: AppColors.textHint,
-            ),
+            hintStyle: TextStyle(color: colors.outline),
             prefixIcon: effectivePrefix,
             suffixIcon: suffixIcon,
             filled: true,
@@ -106,30 +99,19 @@ class CustomTextField extends StatelessWidget {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: const BorderSide(
-                color: AppColors.outlineVariant,
-              ),
+              borderSide: BorderSide(color: colors.outlineVariant),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: const BorderSide(
-                color: AppColors.primaryLight,
-                width: 2,
-              ),
+              borderSide: BorderSide(color: colors.primary, width: 2),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: const BorderSide(
-                color: AppColors.error,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: colors.error, width: 1.5),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: const BorderSide(
-                color: AppColors.error,
-                width: 2,
-              ),
+              borderSide: BorderSide(color: colors.error, width: 2),
             ),
           ),
         ),

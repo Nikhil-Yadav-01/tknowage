@@ -1,7 +1,7 @@
-﻿import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+import 'package:flutter/material.dart';
 import '../../../core/design/app_gradients.dart';
 import '../../../core/design/app_shadows.dart';
+import '../../../core/utils/context_extensions.dart';
 
 enum ButtonVariant { gradient, solid, secondary, outline, text }
 
@@ -39,6 +39,7 @@ class CustomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final bool active = isEnabled && !isLoading && onPressed != null;
     final effectiveRadius = borderRadius ?? BorderRadius.circular(14);
 
@@ -61,9 +62,7 @@ class CustomButton extends StatelessWidget {
               child: InkWell(
                 onTap: active ? onPressed : null,
                 borderRadius: effectiveRadius,
-                child: Center(
-                  child: _buildButtonContent(Colors.white),
-                ),
+                child: Center(child: _buildButtonContent(colors.onPrimary)),
               ),
             ),
           ),
@@ -78,12 +77,12 @@ class CustomButton extends StatelessWidget {
         child: ElevatedButton(
           onPressed: active ? onPressed : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: backgroundColor ?? AppColors.primary,
-            foregroundColor: Colors.white,
+            backgroundColor: backgroundColor ?? colors.primary,
+            foregroundColor: colors.onPrimary,
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: effectiveRadius),
           ),
-          child: _buildButtonContent(Colors.white),
+          child: _buildButtonContent(colors.onPrimary),
         ),
       );
     }
@@ -95,12 +94,12 @@ class CustomButton extends StatelessWidget {
         child: ElevatedButton(
           onPressed: active ? onPressed : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: backgroundColor ?? AppColors.surfaceContainerLow,
-            foregroundColor: AppColors.primary,
+            backgroundColor: backgroundColor ?? colors.surfaceContainerLow,
+            foregroundColor: colors.primary,
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: effectiveRadius),
           ),
-          child: _buildButtonContent(AppColors.primary),
+          child: _buildButtonContent(colors.primary),
         ),
       );
     }
@@ -113,19 +112,19 @@ class CustomButton extends StatelessWidget {
           onPressed: active ? onPressed : null,
           style: OutlinedButton.styleFrom(
             backgroundColor: Colors.transparent,
-            foregroundColor: AppColors.primary,
+            foregroundColor: colors.primary,
             elevation: 0,
-            side: const BorderSide(color: AppColors.primary, width: 1.5),
+            side: BorderSide(color: colors.primary, width: 1.5),
             shape: RoundedRectangleBorder(borderRadius: effectiveRadius),
           ),
-          child: _buildButtonContent(AppColors.primary),
+          child: _buildButtonContent(colors.primary),
         ),
       );
     }
 
     return TextButton(
       onPressed: active ? onPressed : null,
-      child: _buildButtonContent(AppColors.primary),
+      child: _buildButtonContent(colors.primary),
     );
   }
 
@@ -141,7 +140,8 @@ class CustomButton extends StatelessWidget {
       );
     }
 
-    final style = textStyle ??
+    final style =
+        textStyle ??
         TextStyle(
           color: defaultTextColor,
           fontSize: 16,

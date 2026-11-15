@@ -1,9 +1,9 @@
 /// Screen Window Size Categories based on Material 3 Adaptive Layout guidelines
 enum ScreenWindowSize {
-  compact,   // Mobile / Watch (< 600dp)
-  medium,    // Tablet / Foldable (600dp - 1023dp)
-  expanded,  // Laptop / Desktop (1024dp - 1439dp)
-  large,     // Ultra-Wide Monitor / 4K Smart TV (>= 1440dp)
+  compact, // Mobile / Watch (< 600dp)
+  medium, // Tablet / Foldable (600dp - 1023dp)
+  expanded, // Laptop / Desktop (1024dp - 1439dp)
+  large, // Ultra-Wide Monitor / 4K Smart TV (>= 1440dp)
 }
 
 /// Centralized Breakpoint Thresholds

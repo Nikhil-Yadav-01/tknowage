@@ -1,0 +1,1888 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/context_extensions.dart';
+import 'auth_glass_card.dart';
+import 'auth_text_field.dart';
+import 'auth_gradient_button.dart';
+
+class SignupStep1 extends StatelessWidget {
+  final GlobalKey<FormState> formKey;
+  final TextEditingController fullNameController;
+  final TextEditingController mobileController;
+  final TextEditingController emailController;
+  final TextEditingController dobController;
+  final String? Function(String?) validateFullName;
+  final String? Function(String?) validateMobile;
+  final String? Function(String?) validateEmail;
+  final VoidCallback onSelectDate;
+  final VoidCallback onContinue;
+  final VoidCallback onLogin;
+  final bool isSubmitting;
+
+  const SignupStep1({
+    required this.formKey,
+    required this.fullNameController,
+    required this.mobileController,
+    required this.emailController,
+    required this.dobController,
+    required this.validateFullName,
+    required this.validateMobile,
+    required this.validateEmail,
+    required this.onSelectDate,
+    required this.onContinue,
+    required this.onLogin,
+    this.isSubmitting = false,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return _StepScrollView(
+      maxWidth: 480,
+      child: Column(
+        children: [
+          Text(
+            AppStrings.signupTitleStep1,
+            textAlign: TextAlign.center,
+            style: _headingStyle(context),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            AppStrings.signupSubtitleStep1,
+            textAlign: TextAlign.center,
+            style: _descriptionStyle(context),
+          ),
+          const SizedBox(height: 24),
+          _ProfilePicture(onTap: () {}),
+          const SizedBox(height: 24),
+          AuthGlassCard(
+            child: Form(
+              key: formKey,
+              child: Column(
+                children: [
+                  AuthTextField(
+                    label: AppStrings.fullName,
+                    hintText: AppStrings.hintFullName,
+                    controller: fullNameController,
+                    validator: validateFullName,
+                    textCapitalization: TextCapitalization.words,
+                    suffixIcon: Icon(
+                      Icons.check_circle_rounded,
+                      color: colors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _MobileField(
+                    controller: mobileController,
+                    validator: validateMobile,
+                  ),
+                  const SizedBox(height: 16),
+                  AuthTextField(
+                    label: AppStrings.emailAddress,
+                    hintText: AppStrings.hintEmail,
+                    controller: emailController,
+                    validator: validateEmail,
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 16),
+                  AuthTextField(
+                    label: AppStrings.dob,
+                    hintText: AppStrings.hintDob,
+                    controller: dobController,
+                    validator: (v) =>
+                        v!.isEmpty ? AppStrings.selectDobError : null,
+                    readOnly: true,
+                    onTap: onSelectDate,
+                    suffixIcon: Icon(
+                      Icons.calendar_month_outlined,
+                      color: colors.outline,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          AuthGradientButton(
+            text: AppStrings.continueAction,
+            icon: Icons.arrow_forward_rounded,
+            loading: isSubmitting,
+            borderRadius: 30,
+            onPressed: onContinue,
+          ),
+          const SizedBox(height: 18),
+          _LoginAction(onLogin: onLogin),
+        ],
+      ),
+    );
+  }
+}
+
+class SignupStep2 extends StatelessWidget {
+  final GlobalKey<FormState> formKey;
+  final TextEditingController passwordController;
+  final TextEditingController confirmPasswordController;
+  final TextEditingController userTypeController;
+  final TextEditingController cityController;
+  final TextEditingController stateController;
+  final TextEditingController pincodeController;
+  final bool obscurePassword;
+  final bool obscureConfirmPassword;
+  final VoidCallback onTogglePassword;
+  final VoidCallback onToggleConfirmPassword;
+  final double? latitude;
+  final double? longitude;
+  final VoidCallback onUseCurrentLocation;
+  final VoidCallback onContinue;
+  final VoidCallback onBack;
+  final bool isSubmitting;
+  final String? Function(String?) validatePassword;
+  final String? Function(String?) validateConfirmPassword;
+  final String? Function(String?) validatePincode;
+  final String? Function(String?) requiredValidator;
+
+  const SignupStep2({
+    required this.formKey,
+    required this.passwordController,
+    required this.confirmPasswordController,
+    required this.userTypeController,
+    required this.cityController,
+    required this.stateController,
+    required this.pincodeController,
+    required this.obscurePassword,
+    required this.obscureConfirmPassword,
+    required this.onTogglePassword,
+    required this.onToggleConfirmPassword,
+    required this.latitude,
+    required this.longitude,
+    required this.onUseCurrentLocation,
+    required this.onContinue,
+    required this.onBack,
+    required this.validatePassword,
+    required this.validateConfirmPassword,
+    required this.validatePincode,
+    required this.requiredValidator,
+    this.isSubmitting = false,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _StepScrollView(
+      maxWidth: 560,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(AppStrings.signupTitleStep2, style: _headingStyle(context)),
+          const SizedBox(height: 8),
+          Text(
+            AppStrings.signupSubtitleStep2,
+            style: _descriptionStyle(context),
+          ),
+          const SizedBox(height: 24),
+          _CurrentLocationButton(onPressed: onUseCurrentLocation),
+          const SizedBox(height: 24),
+          AuthGlassCard(
+            child: Form(
+              key: formKey,
+              child: Column(
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool twoColumns = constraints.maxWidth >= 480;
+                      if (!twoColumns) {
+                        return Column(
+                          children: [
+                            _buildPasswordField(),
+                            const SizedBox(height: 16),
+                            _buildConfirmPasswordField(),
+                          ],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: _buildPasswordField()),
+                          const SizedBox(width: 16),
+                          Expanded(child: _buildConfirmPasswordField()),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  AuthTextField(
+                    label: AppStrings.selectUserType,
+                    hintText: AppStrings.hintUserType,
+                    controller: userTypeController,
+                    validator: requiredValidator,
+                  ),
+                  const SizedBox(height: 16),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool twoColumns = constraints.maxWidth >= 480;
+                      if (!twoColumns) {
+                        return Column(
+                          children: [
+                            AuthTextField(
+                              label: AppStrings.city,
+                              hintText: AppStrings.hintCity,
+                              controller: cityController,
+                              validator: requiredValidator,
+                            ),
+                            const SizedBox(height: 16),
+                            AuthTextField(
+                              label: AppStrings.state,
+                              hintText: AppStrings.hintState,
+                              controller: stateController,
+                              validator: requiredValidator,
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: AuthTextField(
+                              label: AppStrings.city,
+                              hintText: AppStrings.hintCity,
+                              controller: cityController,
+                              validator: requiredValidator,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: AuthTextField(
+                              label: AppStrings.state,
+                              hintText: AppStrings.hintState,
+                              controller: stateController,
+                              validator: requiredValidator,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  AuthTextField(
+                    label: AppStrings.pincode,
+                    hintText: AppStrings.hintPincode,
+                    controller: pincodeController,
+                    validator: validatePincode,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildCoordinates(),
+                  const SizedBox(height: 24),
+                  AuthGradientButton(
+                    text: AppStrings.continueAction,
+                    loading: isSubmitting,
+                    onPressed: onContinue,
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: onBack,
+                    child: Text(
+                      AppStrings.goBack,
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPasswordField() {
+    return AuthTextField(
+      label: AppStrings.password,
+      hintText: AppStrings.hintPassword,
+      controller: passwordController,
+      validator: validatePassword,
+      obscureText: obscurePassword,
+      suffixIcon: IconButton(
+        onPressed: onTogglePassword,
+        icon: Icon(
+          obscurePassword
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConfirmPasswordField() {
+    return AuthTextField(
+      label: AppStrings.confirmPassword,
+      hintText: AppStrings.hintPassword,
+      controller: confirmPasswordController,
+      validator: validateConfirmPassword,
+      obscureText: obscureConfirmPassword,
+      suffixIcon: IconButton(
+        onPressed: onToggleConfirmPassword,
+        icon: Icon(
+          obscureConfirmPassword
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCoordinates() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _FieldLabel(text: AppStrings.locationCoordinates),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _CoordinateBox(
+                label: latitude == null
+                    ? 'Lat: --'
+                    : 'Lat: ${latitude!.toStringAsFixed(4)}',
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _CoordinateBox(
+                label: longitude == null
+                    ? 'Long: --'
+                    : 'Long: ${longitude!.toStringAsFixed(4)}',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class SignupStep3 extends StatelessWidget {
+  final Set<String> selectedCategories;
+  final Set<String> selectedLanguages;
+  final String readingHabit;
+  final bool pushNotifications;
+  final bool emailNewsletters;
+  final bool whatsAppUpdates;
+  final Function(String) onCategoryToggle;
+  final Function(String) onLanguageToggle;
+  final Function(String) onHabitChanged;
+  final Function(bool) onPushChanged;
+  final Function(bool) onEmailChanged;
+  final Function(bool) onWhatsAppChanged;
+  final VoidCallback onContinue;
+  final VoidCallback onBack;
+
+  const SignupStep3({
+    required this.selectedCategories,
+    required this.selectedLanguages,
+    required this.readingHabit,
+    required this.pushNotifications,
+    required this.emailNewsletters,
+    required this.whatsAppUpdates,
+    required this.onCategoryToggle,
+    required this.onLanguageToggle,
+    required this.onHabitChanged,
+    required this.onPushChanged,
+    required this.onEmailChanged,
+    required this.onWhatsAppChanged,
+    required this.onContinue,
+    required this.onBack,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const List<String> categories = [
+      'Fiction',
+      'Technology',
+      'Business',
+      'Biography',
+      'History',
+      'Science',
+      'Psychology',
+      'Philosophy',
+    ];
+
+    const List<String> languages = ['English', 'Hindi', 'Spanish', 'French'];
+
+    return _StepScrollView(
+      maxWidth: 640,
+      child: Column(
+        children: [
+          Text(
+            AppStrings.signupTitleStep3,
+            textAlign: TextAlign.center,
+            style: _headingStyle(context),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: 390,
+            child: Text(
+              AppStrings.signupSubtitleStep3,
+              textAlign: TextAlign.center,
+              style: _descriptionStyle(context),
+            ),
+          ),
+          const SizedBox(height: 28),
+          _PreferenceCard(
+            icon: Icons.auto_awesome_rounded,
+            title: AppStrings.favoriteCategories,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: categories.map((category) {
+                final bool selected = selectedCategories.contains(category);
+                return FilterChip(
+                  label: Text(category),
+                  selected: selected,
+                  onSelected: (_) => onCategoryToggle(category),
+                  selectedColor: context.colors.primary,
+                  backgroundColor: context.colors.surfaceContainerLow,
+                  checkmarkColor: context.colors.onPrimary,
+                  labelStyle: TextStyle(
+                    color: selected
+                        ? context.colors.onPrimary
+                        : context.colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  side: BorderSide(
+                    color: context.colors.outlineVariant.withAlpha(80),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 20),
+          _PreferenceCard(
+            icon: Icons.translate_rounded,
+            title: AppStrings.preferredLanguages,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: languages.map((language) {
+                    return SizedBox(
+                      width: (constraints.maxWidth - 8) / 2,
+                      child: _LanguageTile(
+                        language: language,
+                        selected: selectedLanguages.contains(language),
+                        onChanged: () => onLanguageToggle(language),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+          _PreferenceCard(
+            icon: Icons.shopping_bag_outlined,
+            title: AppStrings.readingHabitLabel,
+            child: _HabitSelector(
+              selectedHabit: readingHabit,
+              onChanged: onHabitChanged,
+            ),
+          ),
+          const SizedBox(height: 20),
+          _PreferenceCard(
+            icon: Icons.notifications_active_outlined,
+            title: AppStrings.stayUpdated,
+            child: Column(
+              children: [
+                _NotificationTile(
+                  icon: Icons.send_to_mobile_outlined,
+                  title: AppStrings.pushNotifications,
+                  value: pushNotifications,
+                  onChanged: onPushChanged,
+                ),
+                const Divider(),
+                _NotificationTile(
+                  icon: Icons.mail_outline_rounded,
+                  title: AppStrings.emailNewsletters,
+                  value: emailNewsletters,
+                  onChanged: onEmailChanged,
+                ),
+                const Divider(),
+                _NotificationTile(
+                  icon: Icons.forum_outlined,
+                  title: AppStrings.whatsAppUpdates,
+                  value: whatsAppUpdates,
+                  onChanged: onWhatsAppChanged,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                flex: 1,
+                child: AuthOutlineButton(
+                  text: AppStrings.back,
+                  onPressed: onBack,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 2,
+                child: AuthGradientButton(
+                  text: AppStrings.continueAction,
+                  onPressed: onContinue,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 40),
+          const _BookDecoration(),
+        ],
+      ),
+    );
+  }
+}
+
+class SignupStep4 extends StatelessWidget {
+  final TextEditingController locationSearchController;
+  final VoidCallback onUseCurrentLocation;
+  final VoidCallback onConfirmLocation;
+  final double? latitude;
+  final double? longitude;
+  final String city;
+  final String state;
+
+  const SignupStep4({
+    required this.locationSearchController,
+    required this.onUseCurrentLocation,
+    required this.onConfirmLocation,
+    required this.latitude,
+    required this.longitude,
+    required this.city,
+    required this.state,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: Stack(
+            children: [
+              const Positioned.fill(child: _FakeMap()),
+              Positioned(
+                top: 20,
+                left: 20,
+                right: 20,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.signupTitleStep4,
+                          style: TextStyle(
+                            color: context.colors.onSurface,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        _MapSearchBar(
+                          controller: locationSearchController,
+                          onCurrentLocation: onUseCurrentLocation,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const Center(child: _MapPin()),
+              const Positioned(right: 16, bottom: 250, child: _MapControls()),
+            ],
+          ),
+        ),
+        _LocationBottomCard(
+          latitude: latitude,
+          longitude: longitude,
+          city: city,
+          state: state,
+          onConfirm: onConfirmLocation,
+        ),
+      ],
+    );
+  }
+}
+
+class SignupStep5 extends StatelessWidget {
+  final Animation<double> successFloatAnimation;
+  final VoidCallback onCompleteKyc;
+  final VoidCallback onExploreBooks;
+
+  const SignupStep5({
+    required this.successFloatAnimation,
+    required this.onCompleteKyc,
+    required this.onExploreBooks,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Positioned.fill(child: _ConfettiBackground()),
+        _StepScrollView(
+          maxWidth: 520,
+          child: Column(
+            children: [
+              const _FinalProgressIndicator(),
+              const SizedBox(height: 28),
+              AuthGlassCard(
+                borderRadius: 40,
+                child: Column(
+                  children: [
+                    AnimatedBuilder(
+                      animation: successFloatAnimation,
+                      builder: (context, child) {
+                        return Transform.translate(
+                          offset: Offset(0, successFloatAnimation.value),
+                          child: child,
+                        );
+                      },
+                      child: const _SuccessIllustration(),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      AppStrings.welcomeToApp,
+                      textAlign: TextAlign.center,
+                      style: _headingStyle(context),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: 360,
+                      child: Text(
+                        AppStrings.signupSuccessMessage,
+                        textAlign: TextAlign.center,
+                        style: _descriptionStyle(context),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    AuthGradientButton(
+                      text: AppStrings.completeKyc,
+                      leadingIcon: Icons.verified_rounded,
+                      icon: Icons.arrow_forward_rounded,
+                      onPressed: onCompleteKyc,
+                    ),
+                    const SizedBox(height: 16),
+                    AuthOutlineButton(
+                      text: AppStrings.exploreBooks,
+                      icon: Icons.explore_outlined,
+                      onPressed: onExploreBooks,
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      AppStrings.kycLaterNotice,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: context.colors.outline,
+                        fontSize: 12,
+                        height: 1.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              const _CommunityDivider(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// Internal Widgets
+
+class _StepScrollView extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+  const _StepScrollView({required this.child, required this.maxWidth});
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfilePicture extends StatelessWidget {
+  final VoidCallback onTap;
+  const _ProfilePicture({required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return SizedBox(
+      width: 104,
+      height: 104,
+      child: Stack(
+        children: [
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.surface, width: 2),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark ? Colors.black26 : const Color(0x0F00658E),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Icon(Icons.person_rounded, color: colors.outline, size: 54),
+          ),
+          Positioned(
+            right: 2,
+            bottom: 4,
+            child: GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.primary.withAlpha(60),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.photo_camera_rounded,
+                  color: colors.onPrimary,
+                  size: 18,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileField extends StatelessWidget {
+  final TextEditingController controller;
+  final String? Function(String?)? validator;
+  const _MobileField({required this.controller, this.validator});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            AppStrings.mobileNumber,
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 80,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Text(
+                '+91',
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextFormField(
+                controller: controller,
+                keyboardType: TextInputType.phone,
+                style: TextStyle(color: colors.onSurface),
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10),
+                ],
+                validator: validator,
+                decoration: _inputDecoration(
+                  context: context,
+                  hintText: AppStrings.hintMobile,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required BuildContext context,
+    required String hintText,
+  }) {
+    final colors = context.colors;
+
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: TextStyle(color: colors.outline, fontSize: 16),
+      filled: true,
+      fillColor: colors.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: colors.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: colors.primary, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: colors.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: colors.error, width: 2),
+      ),
+    );
+  }
+}
+
+class _CurrentLocationButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _CurrentLocationButton({required this.onPressed});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.my_location_rounded),
+        label: const Text(
+          AppStrings.useCurrentLocation,
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.primary,
+          backgroundColor: colors.primary.withAlpha(25),
+          side: BorderSide(color: colors.primary.withAlpha(80)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CoordinateBox extends StatelessWidget {
+  final String label;
+  const _CoordinateBox({required this.label});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.outlineVariant.withAlpha(128)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.explore_outlined, color: colors.outline, size: 18),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreferenceCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Widget child;
+  const _PreferenceCard({
+    required this.icon,
+    required this.title,
+    required this.child,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AuthGlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: colors.primary, size: 21),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(
+                  color: colors.primary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _LanguageTile extends StatelessWidget {
+  final String language;
+  final bool selected;
+  final VoidCallback onChanged;
+  const _LanguageTile({
+    required this.language,
+    required this.selected,
+    required this.onChanged,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return InkWell(
+      onTap: onChanged,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: selected ? colors.primary.withAlpha(25) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected
+                ? colors.primary
+                : colors.outlineVariant.withAlpha(100),
+          ),
+        ),
+        child: Row(
+          children: [
+            Checkbox(
+              value: selected,
+              onChanged: (_) => onChanged(),
+              activeColor: colors.primary,
+            ),
+            Flexible(
+              child: Text(
+                language,
+                style: TextStyle(color: colors.onSurface, fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HabitSelector extends StatelessWidget {
+  final String selectedHabit;
+  final ValueChanged<String> onChanged;
+  const _HabitSelector({required this.selectedHabit, required this.onChanged});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    const List<String> habits = ['Rent', 'Buy', 'Both'];
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        children: habits.map((habit) {
+          final bool selected = selectedHabit == habit;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(habit),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? colors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: colors.primary.withAlpha(50),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  habit,
+                  style: TextStyle(
+                    color: selected
+                        ? colors.onPrimary
+                        : colors.onSurfaceVariant,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  const _NotificationTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return SwitchListTile.adaptive(
+      contentPadding: EdgeInsets.zero,
+      secondary: Icon(icon, color: colors.onSurfaceVariant),
+      title: Text(
+        title,
+        style: TextStyle(color: colors.onSurface, fontSize: 15),
+      ),
+      value: value,
+      activeTrackColor: colors.primary,
+      onChanged: onChanged,
+    );
+  }
+}
+
+class _BookDecoration extends StatelessWidget {
+  const _BookDecoration();
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 128,
+      height: 128,
+      decoration: BoxDecoration(
+        color: context.colors.primary.withAlpha(30),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        Icons.auto_stories_rounded,
+        color: context.colors.primary.withAlpha(100),
+        size: 64,
+      ),
+    );
+  }
+}
+
+class _FakeMap extends StatelessWidget {
+  const _FakeMap();
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _MapPainter(),
+      child: Container(color: const Color(0xFFE5E3DF)),
+    );
+  }
+}
+
+class _MapPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint roadPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.85)
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round;
+    final Paint secondaryRoadPaint = Paint()
+      ..color = const Color(0xFFC7CDD1)
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    for (int i = 0; i < 8; i++) {
+      final double y = size.height * (0.12 + i * 0.12);
+      canvas.drawLine(
+        Offset(-40, y),
+        Offset(size.width + 40, y - 80),
+        roadPaint,
+      );
+    }
+    for (int i = 0; i < 6; i++) {
+      final double x = size.width * (0.08 + i * 0.18);
+      canvas.drawLine(
+        Offset(x, -40),
+        Offset(x + 100, size.height + 40),
+        secondaryRoadPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _MapSearchBar extends StatelessWidget {
+  final TextEditingController controller;
+  final VoidCallback onCurrentLocation;
+  const _MapSearchBar({
+    required this.controller,
+    required this.onCurrentLocation,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: colors.surface.withValues(alpha: 0.82),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colors.outlineVariant.withAlpha(128)),
+            boxShadow: [
+              BoxShadow(
+                color: isDark ? Colors.black26 : const Color(0x0F00658E),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.search_rounded, color: colors.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  style: TextStyle(color: colors.onSurface),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    hintText: AppStrings.hintSetLocation,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: onCurrentLocation,
+                icon: Icon(
+                  Icons.my_location_rounded,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapPin extends StatelessWidget {
+  const _MapPin();
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            color: colors.primary,
+            shape: BoxShape.circle,
+            border: Border.fromBorderSide(
+              BorderSide(color: colors.surface, width: 4),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: isDark ? Colors.black26 : const Color(0x0F00658E),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Icon(Icons.location_on_rounded, color: colors.onPrimary),
+        ),
+        Transform.translate(
+          offset: const Offset(0, -9),
+          child: Transform.rotate(
+            angle: 0.785398,
+            child: Container(width: 16, height: 16, color: colors.primary),
+          ),
+        ),
+        Transform.translate(
+          offset: const Offset(0, -4),
+          child: Container(
+            width: 40,
+            height: 8,
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(50),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MapControls extends StatelessWidget {
+  const _MapControls();
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return Column(
+      children: [
+        const _MapControlButton(icon: Icons.my_location_rounded),
+        const SizedBox(height: 8),
+        const _MapControlButton(icon: Icons.streetview_rounded),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: isDark ? Colors.black26 : const Color(0x0F00658E),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              const _MapControlButton(
+                icon: Icons.add_rounded,
+                showShadow: false,
+              ),
+              SizedBox(
+                width: 42,
+                child: Divider(
+                  height: 1,
+                  color: colors.outlineVariant.withAlpha(80),
+                ),
+              ),
+              const _MapControlButton(
+                icon: Icons.remove_rounded,
+                showShadow: false,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MapControlButton extends StatelessWidget {
+  final IconData icon;
+  final bool showShadow;
+  const _MapControlButton({required this.icon, this.showShadow = true});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: showShadow
+            ? [
+                BoxShadow(
+                  color: isDark ? Colors.black26 : const Color(0x0F00658E),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : null,
+      ),
+      child: Icon(icon, color: colors.onSurface),
+    );
+  }
+}
+
+class _LocationBottomCard extends StatelessWidget {
+  final double? latitude;
+  final double? longitude;
+  final String city;
+  final String state;
+  final VoidCallback onConfirm;
+
+  const _LocationBottomCard({
+    required this.latitude,
+    required this.longitude,
+    required this.city,
+    required this.state,
+    required this.onConfirm,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+    final String latStr = (latitude ?? 48.8566).toStringAsFixed(4);
+    final String longStr = (longitude ?? 2.3522).toStringAsFixed(4);
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            boxShadow: [
+              BoxShadow(
+                color: isDark ? Colors.black26 : const Color(0x0F00658E),
+                blurRadius: 28,
+                offset: const Offset(0, -8),
+              ),
+            ],
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 48,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colors.outlineVariant.withAlpha(128),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const _ServiceBadge(),
+                  const SizedBox(height: 20),
+                  Text(
+                    city.isEmpty ? '48 Rue de Rivoli' : city,
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    state.isEmpty ? '75004 Paris, France' : '$state, India',
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _CoordinateDetailBox(
+                          title: 'Latitude',
+                          value: '$latStr°',
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _CoordinateDetailBox(
+                          title: 'Longitude',
+                          value: '$longStr°',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  AuthGradientButton(
+                    text: AppStrings.confirmLocation,
+                    icon: Icons.chevron_right_rounded,
+                    onPressed: onConfirm,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ServiceBadge extends StatelessWidget {
+  const _ServiceBadge();
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: isDark ? colors.surfaceContainer : const Color(0xFFD9F5E3),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.check_circle_rounded,
+            color: Color(0xFF1B8755),
+            size: 18,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              AppStrings.nearbyServiceAvailable,
+              style: TextStyle(
+                color: isDark ? colors.onSurface : const Color(0xFF1B8755),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CoordinateDetailBox extends StatelessWidget {
+  final String title;
+  final String value;
+  const _CoordinateDetailBox({required this.title, required this.value});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant.withAlpha(80)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title.toUpperCase(),
+            style: TextStyle(
+              color: colors.primary,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              color: colors.onSurface,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FinalProgressIndicator extends StatelessWidget {
+  const _FinalProgressIndicator();
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              AppStrings.stepCounter
+                  .replaceFirst('{current}', '5')
+                  .replaceFirst('{total}', '5'),
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              AppStrings.percentComplete.replaceFirst('{percent}', '100'),
+              style: TextStyle(
+                color: colors.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+          child: SizedBox(
+            height: 8,
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [colors.primaryContainer, colors.primary],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SuccessIllustration extends StatelessWidget {
+  const _SuccessIllustration();
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return SizedBox(
+      width: 240,
+      height: 220,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 220,
+            height: 220,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  colors.primary.withAlpha(35),
+                  colors.primary.withAlpha(0),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: 128,
+            height: 128,
+            decoration: BoxDecoration(
+              color: colors.primary,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: colors.primary.withAlpha(70),
+                  blurRadius: 28,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Icon(
+              Icons.verified_rounded,
+              color: colors.onPrimary,
+              size: 72,
+            ),
+          ),
+          Positioned(
+            right: 28,
+            top: 32,
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: colors.primary,
+              size: 34,
+            ),
+          ),
+          Positioned(
+            left: 30,
+            bottom: 35,
+            child: Icon(
+              Icons.sentiment_very_satisfied_rounded,
+              color: colors.primary,
+              size: 44,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CommunityDivider extends StatelessWidget {
+  const _CommunityDivider();
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Row(
+      children: [
+        Expanded(child: Divider(color: colors.outlineVariant.withAlpha(80))),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            AppStrings.communityDivider,
+            style: TextStyle(
+              color: colors.outline,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Expanded(child: Divider(color: colors.outlineVariant.withAlpha(80))),
+      ],
+    );
+  }
+}
+
+class _ConfettiBackground extends StatelessWidget {
+  const _ConfettiBackground();
+  @override
+  Widget build(BuildContext context) {
+    return const Stack(
+      children: [
+        _ConfettiDot(left: 30, top: 60, size: 8),
+        _ConfettiDot(right: 35, top: 120, size: 10),
+        _ConfettiDot(left: 70, bottom: 140, size: 6),
+        _ConfettiDot(right: 80, bottom: 80, size: 9),
+        _ConfettiDot(left: 180, top: 30, size: 7),
+        _ConfettiDot(right: 170, bottom: 180, size: 8),
+      ],
+    );
+  }
+}
+
+class _ConfettiDot extends StatelessWidget {
+  final double? left, right, top, bottom;
+  final double size;
+  const _ConfettiDot({
+    this.left,
+    this.right,
+    this.top,
+    this.bottom,
+    required this.size,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Positioned(
+      left: left,
+      right: right,
+      top: top,
+      bottom: bottom,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: colors.primary.withAlpha(128),
+          shape: BoxShape.circle,
+        ),
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String text;
+  const _FieldLabel({required this.text});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: colors.onSurfaceVariant,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginAction extends StatelessWidget {
+  final VoidCallback onLogin;
+  const _LoginAction({required this.onLogin});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      children: [
+        Text(
+          AppStrings.alreadyHaveAccount,
+          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14),
+        ),
+        GestureDetector(
+          onTap: onLogin,
+          child: Text(
+            AppStrings.loginAction,
+            style: TextStyle(
+              color: colors.primary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class AuthOutlineButton extends StatelessWidget {
+  final String text;
+  final IconData? icon;
+  final VoidCallback onPressed;
+
+  const AuthOutlineButton({
+    required this.text,
+    required this.onPressed,
+    this.icon,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.primary,
+          side: BorderSide(color: colors.primary, width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 21),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              text,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+TextStyle _headingStyle(BuildContext context) => TextStyle(
+  color: context.colors.onSurface,
+  fontSize: 28,
+  height: 1.2,
+  fontWeight: FontWeight.w700,
+  letterSpacing: -0.3,
+);
+
+TextStyle _descriptionStyle(BuildContext context) => TextStyle(
+  color: context.colors.onSurfaceVariant,
+  fontSize: 16,
+  height: 1.5,
+);

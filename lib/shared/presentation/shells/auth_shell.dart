@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/design/app_sizes.dart';
+import '../../../core/utils/context_extensions.dart';
 import '../components/ambient_glow.dart';
 
 /// Centralized T9A Authentication & Onboarding Shell.
@@ -33,7 +33,8 @@ class AuthShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBg = backgroundColor ?? AppColors.backgroundLight;
+    final effectiveBg =
+        backgroundColor ?? context.theme.scaffoldBackgroundColor;
 
     return Scaffold(
       backgroundColor: effectiveBg,

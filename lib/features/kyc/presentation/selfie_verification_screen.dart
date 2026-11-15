@@ -1,7 +1,11 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+
+import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import 'verification_status_screen.dart';
+import 'widgets/selfie_camera_preview.dart';
+import 'widgets/selfie_instructions_card.dart';
 
 class SelfieVerificationScreen extends StatefulWidget {
   const SelfieVerificationScreen({super.key});
@@ -11,14 +15,8 @@ class SelfieVerificationScreen extends StatefulWidget {
       _SelfieVerificationScreenState();
 }
 
-class _SelfieVerificationScreenState
-    extends State<SelfieVerificationScreen>
+class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  static const primary = Color(0xFF00658E);
-  static const primaryLight = Color(0xFF35B6F6);
-  static const textColor = Color(0xFF171C20);
-  static const secondaryText = Color(0xFF3E4850);
-
   CameraController? _camera;
   CameraDescription? _frontCamera;
 
@@ -81,8 +79,7 @@ class _SelfieVerificationScreenState
       }
 
       _frontCamera = cameras.firstWhere(
-        (camera) =>
-            camera.lensDirection == CameraLensDirection.front,
+        (camera) => camera.lensDirection == CameraLensDirection.front,
         orElse: () => cameras.first,
       );
 
@@ -99,30 +96,30 @@ class _SelfieVerificationScreenState
         return;
       }
 
-      final oldCamera = _camera;
+      final oldController = _camera;
+      _camera = controller;
+      await oldController?.dispose();
 
       setState(() {
-        _camera = controller;
         _loading = false;
       });
-
-      await oldCamera?.dispose();
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         _loading = false;
-        _cameraError = 'Camera unavailable. Check camera permission.';
+        _cameraError = 'Unable to start camera for liveness verification.';
       });
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final camera = _camera;
+
+    if (camera == null || !camera.value.isInitialized) return;
+
     if (state == AppLifecycleState.inactive) {
-      final camera = _camera;
-      _camera = null;
-      camera?.dispose();
+      camera.dispose();
     } else if (state == AppLifecycleState.resumed) {
       _initializeCamera();
     }
@@ -136,49 +133,37 @@ class _SelfieVerificationScreenState
     super.dispose();
   }
 
-  void _nextStep() {
-    if (_camera == null || !_camera!.value.isInitialized) {
-      _showMessage('Camera is not ready');
-      return;
-    }
-
+  Future<void> _nextStep() async {
     if (_step < 3) {
       setState(() {
         _step++;
       });
-    } else {
-      _captureSelfie();
+      return;
     }
+
+    await _captureSelfie();
   }
 
   Future<void> _captureSelfie() async {
-    final camera = _camera;
-
-    if (camera == null ||
-        !camera.value.isInitialized ||
-        camera.value.isTakingPicture ||
-        _capturing) {
-      return;
-    }
+    if (_capturing) return;
 
     setState(() {
       _capturing = true;
     });
 
     try {
-      final selfie = await camera.takePicture();
+      final camera = _camera;
+
+      if (camera != null && camera.value.isInitialized) {
+        _selfie = await camera.takePicture();
+      }
 
       if (!mounted) return;
 
-      setState(() {
-        _selfie = selfie;
-      });
-
       _showCapturedDialog();
-    } catch (e) {
-      if (mounted) {
-        _showMessage('Unable to capture selfie');
-      }
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Failed to capture selfie.');
     } finally {
       if (mounted) {
         setState(() {
@@ -189,43 +174,42 @@ class _SelfieVerificationScreenState
   }
 
   void _showCapturedDialog() {
+    final capturedPath = _selfie?.path;
+    final colors = context.colors;
+
     showDialog<void>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
           ),
-          title: const Row(
+          title: const Text('Selfie Captured'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.check_circle_outline,
-                color: primary,
+              const Text(
+                'Your selfie was captured on this device. '
+                'KYC backend submission and verification '
+                'are not connected yet.',
               ),
-              SizedBox(width: 10),
-              Expanded(child: Text('Selfie Captured')),
+              if (capturedPath != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Saved temporarily at: $capturedPath',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ],
           ),
-          content: const Text(
-            'Your selfie has been captured. '
-            'Identity and liveness verification are '
-            'not yet connected to a verification service.',
-          ),
           actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                setState(() {
-                  _selfie = null;
-                  _step = 0;
-                });
-              },
-              child: const Text('Retake'),
-            ),
             ElevatedButton(
               onPressed: () {
-                final capturedPath = _selfie?.path;
-                if (capturedPath == null || capturedPath.isEmpty) return;
                 Navigator.pop(dialogContext);
                 Navigator.pushReplacement(
                   context,
@@ -239,7 +223,7 @@ class _SelfieVerificationScreenState
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
+                backgroundColor: colors.primary,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Continue'),
@@ -254,210 +238,63 @@ class _SelfieVerificationScreenState
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return KycStepShell(
       title: 'T9A',
       maxWidth: 500,
       padding: const EdgeInsets.fromLTRB(20, 30, 20, 28),
       body: Column(
         children: [
-          const Text(
+          Text(
             'Identity Check',
             style: TextStyle(
-              color: textColor,
+              color: colors.onSurface,
               fontSize: 28,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Position your face within the frame '
             'and follow the prompts.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: secondaryText,
+              color: colors.onSurfaceVariant,
               fontSize: 15,
               height: 1.5,
             ),
           ),
           const SizedBox(height: 38),
-
-          // CIRCULAR CAMERA PREVIEW
-          SizedBox(
-            width: 285,
-            height: 285,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                AnimatedBuilder(
-                  animation: _ringController,
-                  builder: (context, child) {
-                    return Transform.rotate(
-                      angle: _ringController.value * 6.28318,
-                      child: const SizedBox(
-                        width: 283,
-                        height: 283,
-                        child: CircularProgressIndicator(
-                          value: 0.25,
-                          strokeWidth: 4,
-                          backgroundColor: Color(0xFFDEE3E8),
-                          valueColor: AlwaysStoppedAnimation(
-                            primaryLight,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                Container(
-                  width: 265,
-                  height: 265,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white,
-                      width: 5,
-                    ),
-                  ),
-                  child: ClipOval(
-                    child: _buildCameraPreview(),
-                  ),
-                ),
-                if (_capturing)
-                  Container(
-                    width: 265,
-                    height: 265,
-                    decoration: BoxDecoration(
-                      color: primary.withAlpha(85),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x16000000),
-                          blurRadius: 12,
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.security,
-                      color: primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          SelfieCameraPreview(
+            ringAnimation: _ringController,
+            loading: _loading,
+            capturing: _capturing,
+            camera: _camera,
+            cameraError: _cameraError,
+            onRetry: _initializeCamera,
           ),
-
           const SizedBox(height: 38),
-
-          // INSTRUCTION CARD
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(23),
-            decoration: BoxDecoration(
-              color: Colors.white.withAlpha(230),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: const Color(0xFFE0E8EB),
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0D000000),
-                  blurRadius: 20,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: primaryLight.withAlpha(55),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _icons[_step],
-                    size: 30,
-                    color: primary,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  _titles[_step],
-                  style: const TextStyle(
-                    color: textColor,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _descriptions[_step],
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: secondaryText,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 23),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: (_step + 1) / 4,
-                    minHeight: 7,
-                    backgroundColor: const Color(0xFFDEE3E8),
-                    valueColor: const AlwaysStoppedAnimation(
-                      primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Prompts are manual; automatic '
-                  'liveness detection is not enabled.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: secondaryText,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
+          SelfieInstructionsCard(
+            step: _step,
+            icon: _icons[_step],
+            title: _titles[_step],
+            description: _descriptions[_step],
           ),
-
           const SizedBox(height: 22),
-
           SizedBox(
             width: double.infinity,
             height: 54,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [primaryLight, primary],
+                gradient: LinearGradient(
+                  colors: [colors.primaryContainer, colors.primary],
                 ),
                 borderRadius: BorderRadius.circular(28),
               ),
@@ -471,8 +308,8 @@ class _SelfieVerificationScreenState
                       _capturing
                           ? 'Capturing...'
                           : _step == 3
-                              ? 'Capture Selfie'
-                              : 'Next Instruction',
+                          ? 'Capture Selfie'
+                          : 'Next Instruction',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -484,7 +321,6 @@ class _SelfieVerificationScreenState
               ),
             ),
           ),
-
           const SizedBox(height: 14),
           TextButton(
             onPressed: () {
@@ -494,83 +330,15 @@ class _SelfieVerificationScreenState
                 'allow camera access.',
               );
             },
-            child: const Text(
+            child: Text(
               'Need help with verification?',
               style: TextStyle(
-                color: primary,
+                color: colors.primary,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCameraPreview() {
-    if (_loading) {
-      return const ColoredBox(
-        color: Color(0xFFE4E9EE),
-        child: Center(
-          child: CircularProgressIndicator(
-            color: primary,
-          ),
-        ),
-      );
-    }
-
-    final camera = _camera;
-
-    if (camera == null || !camera.value.isInitialized) {
-      return ColoredBox(
-        color: const Color(0xFFE4E9EE),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(25),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.camera_alt_outlined,
-                  color: primary,
-                  size: 52,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _cameraError ?? 'Camera unavailable',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: secondaryText,
-                    fontSize: 12,
-                  ),
-                ),
-                TextButton(
-                  onPressed: _initializeCamera,
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    final previewSize = camera.value.previewSize;
-
-    if (previewSize == null) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: primary,
-        ),
-      );
-    }
-
-    return FittedBox(
-      fit: BoxFit.cover,
-      child: SizedBox(
-        width: previewSize.height,
-        height: previewSize.width,
-        child: CameraPreview(camera),
       ),
     );
   }

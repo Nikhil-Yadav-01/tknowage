@@ -42,7 +42,11 @@ class AppFormatters {
   }
 
   /// Formats numbers to currency string with custom symbol
-  static String currency(num amount, {String symbol = rupeeSymbol, int decimals = 0}) {
+  static String currency(
+    num amount, {
+    String symbol = rupeeSymbol,
+    int decimals = 0,
+  }) {
     final fixed = amount.toStringAsFixed(decimals);
     final parts = fixed.split('.');
     final integerPart = _formatIndianNumber(parts[0]);

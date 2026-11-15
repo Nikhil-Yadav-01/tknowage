@@ -7,10 +7,12 @@ class Responsive {
   Responsive._();
 
   /// Gets current screen width
-  static double width(BuildContext context) => MediaQuery.of(context).size.width;
+  static double width(BuildContext context) =>
+      MediaQuery.of(context).size.width;
 
   /// Gets current screen height
-  static double height(BuildContext context) => MediaQuery.of(context).size.height;
+  static double height(BuildContext context) =>
+      MediaQuery.of(context).size.height;
 
   /// Determines current ScreenWindowSize enum category
   static ScreenWindowSize getWindowSize(double width) {
@@ -59,12 +61,16 @@ class Responsive {
   }
 
   /// Screen size helpers
-  static bool isCompact(BuildContext context) => width(context) <= AppBreakpoints.compactMax;
+  static bool isCompact(BuildContext context) =>
+      width(context) <= AppBreakpoints.compactMax;
   static bool isMedium(BuildContext context) =>
-      width(context) >= AppBreakpoints.mediumMin && width(context) <= AppBreakpoints.mediumMax;
+      width(context) >= AppBreakpoints.mediumMin &&
+      width(context) <= AppBreakpoints.mediumMax;
   static bool isExpanded(BuildContext context) =>
-      width(context) >= AppBreakpoints.expandedMin && width(context) <= AppBreakpoints.expandedMax;
-  static bool isLarge(BuildContext context) => width(context) >= AppBreakpoints.largeMin;
+      width(context) >= AppBreakpoints.expandedMin &&
+      width(context) <= AppBreakpoints.expandedMax;
+  static bool isLarge(BuildContext context) =>
+      width(context) >= AppBreakpoints.largeMin;
 
   /// Centers content on ultra-wide & TV displays to prevent unnatural UI stretching
   static Widget constrainedContent({
@@ -88,7 +94,8 @@ class ResponsiveBuilder extends StatelessWidget {
     BuildContext context,
     BoxConstraints constraints,
     ScreenWindowSize windowSize,
-  ) builder;
+  )
+  builder;
 
   const ResponsiveBuilder({super.key, required this.builder});
 

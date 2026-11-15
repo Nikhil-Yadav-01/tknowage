@@ -6,10 +6,7 @@ class ApiClient {
   final String baseUrl;
   final String? authToken;
 
-  const ApiClient({
-    required this.baseUrl,
-    this.authToken,
-  });
+  const ApiClient({required this.baseUrl, this.authToken});
 
   /// Executes HTTP request safely returning a `Result<T>`
   Future<Result<T>> request<T>({
@@ -25,7 +22,9 @@ class ApiClient {
       // Placeholder for HTTP/Dio request execution logic
       // e.g. final response = await http.get(Uri.parse('$baseUrl$endpoint'));
 
-      return Result.failure('API Integration Template - connect your HTTP or Dio client here');
+      return Result.failure(
+        'API Integration Template - connect your HTTP or Dio client here',
+      );
     } catch (e, stack) {
       AppLogger.error('API Error on $endpoint', error: e, stackTrace: stack);
       return Result.failure(e.toString(), e);

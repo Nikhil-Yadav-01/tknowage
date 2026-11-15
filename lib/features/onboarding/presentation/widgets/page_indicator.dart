@@ -1,6 +1,7 @@
 // lib/OnbordingScreen/widgets/page_indicator.dart
 
 import 'package:flutter/material.dart';
+import '../../../../core/utils/context_extensions.dart';
 
 class PageIndicator extends StatelessWidget {
   final int currentPage;
@@ -20,9 +21,7 @@ class PageIndicator extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: List<Widget>.generate(
           pageCount,
-              (index) => _IndicatorItem(
-            isActive: index == currentPage,
-          ),
+          (index) => _IndicatorItem(isActive: index == currentPage),
         ),
       ),
     );
@@ -32,12 +31,12 @@ class PageIndicator extends StatelessWidget {
 class _IndicatorItem extends StatelessWidget {
   final bool isActive;
 
-  const _IndicatorItem({
-    required this.isActive,
-  });
+  const _IndicatorItem({required this.isActive});
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
@@ -47,24 +46,21 @@ class _IndicatorItem extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: isActive
-            ? const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Color(0xFF35B6F6),
-            Color(0xFF00658E),
-          ],
-        )
+            ? LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [colors.secondary, colors.primary],
+              )
             : null,
-        color: isActive ? null : const Color(0xFFBDC8D1),
+        color: isActive ? null : colors.outlineVariant,
         boxShadow: isActive
-            ? const [
-          BoxShadow(
-            color: Color(0x3335B6F6),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ]
+            ? [
+                BoxShadow(
+                  color: colors.primary.withAlpha(51),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ]
             : null,
       ),
     );

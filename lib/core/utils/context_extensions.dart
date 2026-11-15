@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../responsive/app_breakpoints.dart';
 import '../responsive/responsive.dart';
+import '../theme/app_theme_colors.dart';
 
 /// BuildContext convenience extension methods
 extension ContextExtensions on BuildContext {
@@ -8,6 +9,8 @@ extension ContextExtensions on BuildContext {
   ThemeData get theme => Theme.of(this);
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get textTheme => Theme.of(this).textTheme;
+  AppThemeColors get appThemeColors =>
+      Theme.of(this).extension<AppThemeColors>() ?? AppThemeColors.light;
 
   // Screen Dimensions
   double get screenWidth => MediaQuery.of(this).size.width;
@@ -23,12 +26,7 @@ extension ContextExtensions on BuildContext {
   ScreenWindowSize get windowSize => Responsive.getWindowSize(screenWidth);
 
   /// Direct generic adaptive selector call from context
-  T responsive<T>({
-    required T compact,
-    T? medium,
-    T? expanded,
-    T? large,
-  }) {
+  T responsive<T>({required T compact, T? medium, T? expanded, T? large}) {
     return Responsive.responsive<T>(
       width: screenWidth,
       compact: compact,

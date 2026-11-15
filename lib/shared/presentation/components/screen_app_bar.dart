@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/design/app_sizes.dart';
+import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A top app bar for inner screens.
 class ScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -25,27 +25,26 @@ class ScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => Size.fromHeight(
-        AppSizes.appBarHeight + (bottom?.preferredSize.height ?? 0.0),
-      );
+    AppSizes.appBarHeight + (bottom?.preferredSize.height ?? 0.0),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBg = backgroundColor ?? AppColors.backgroundLight;
+    final colors = context.colors;
+    final effectiveBg =
+        backgroundColor ?? context.theme.scaffoldBackgroundColor;
 
     return AppBar(
       toolbarHeight: AppSizes.appBarHeight,
       backgroundColor: effectiveBg,
       surfaceTintColor: Colors.transparent,
       elevation: elevation,
-      shadowColor: elevation > 0 ? Colors.black12 : null,
+      shadowColor: elevation > 0 ? colors.shadow.withAlpha(30) : null,
       scrolledUnderElevation: 0,
       centerTitle: false,
       leading: showBack
           ? IconButton(
-              icon: const Icon(
-                Icons.arrow_back_rounded,
-                color: AppColors.primary,
-              ),
+              icon: Icon(Icons.arrow_back_rounded, color: colors.primary),
               onPressed: () {
                 if (onBack != null) {
                   onBack!();
@@ -57,10 +56,10 @@ class ScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
           : null,
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 21,
           fontWeight: FontWeight.bold,
-          color: AppColors.primary,
+          color: colors.primary,
         ),
       ),
       actions: actions,

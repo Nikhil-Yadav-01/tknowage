@@ -1,8 +1,8 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
+import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A Root Tab Screen Shell.
 ///
@@ -48,7 +48,8 @@ class TabPageShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBg = backgroundColor ?? AppColors.backgroundLight;
+    final effectiveBg =
+        backgroundColor ?? context.theme.scaffoldBackgroundColor;
 
     Widget content = hasOwnScroll
         ? body
@@ -66,7 +67,7 @@ class TabPageShell extends StatelessWidget {
     if (onRefresh != null) {
       content = RefreshIndicator(
         onRefresh: onRefresh!,
-        color: AppColors.primary,
+        color: context.colors.primary,
         child: content,
       );
     }
@@ -97,24 +98,23 @@ class TabPageShell extends StatelessWidget {
   Widget _buildTopBar(BuildContext context) {
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 14,
-          sigmaY: 14,
-        ),
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.80),
-            border: const Border(
+            color: context.colors.surface.withValues(alpha: 0.80),
+            border: Border(
               bottom: BorderSide(
-                color: Color(0x2EBDC8D1),
+                color: context.colors.outlineVariant.withAlpha(60),
               ),
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x0D000000),
+                color: context.theme.brightness == Brightness.dark
+                    ? Colors.black26
+                    : const Color(0x0D000000),
                 blurRadius: 12,
-                offset: Offset(0, 3),
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -130,7 +130,8 @@ class TabPageShell extends StatelessWidget {
                       const SizedBox(width: 8),
                     ],
                     Expanded(
-                      child: titleWidget ??
+                      child:
+                          titleWidget ??
                           (title != null
                               ? Text(
                                   title!,
@@ -138,7 +139,7 @@ class TabPageShell extends StatelessWidget {
                                     fontSize: 23,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.4,
-                                    color: AppColors.primary,
+                                    color: context.colors.primary,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,

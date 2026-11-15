@@ -39,9 +39,7 @@ class SocialAuthButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           shape: BoxShape.circle,
-          border: Border.all(
-            color: const Color(0xFFE4E9EE),
-          ),
+          border: Border.all(color: const Color(0xFFE4E9EE)),
         ),
         child: const Text(
           'G',
@@ -66,11 +64,7 @@ class SocialAuthButton extends StatelessWidget {
       backgroundColor: const Color(0xFF2C3135),
       textColor: Colors.white,
       onPressed: onPressed,
-      icon: const Icon(
-        Icons.apple,
-        color: Colors.white,
-        size: 27,
-      ),
+      icon: const Icon(Icons.apple, color: Colors.white, size: 27),
     );
   }
 
@@ -84,9 +78,7 @@ class SocialAuthButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: backgroundColor,
           foregroundColor: textColor,
-          side: BorderSide(
-            color: borderColor ?? Colors.transparent,
-          ),
+          side: BorderSide(color: borderColor ?? Colors.transparent),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),

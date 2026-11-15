@@ -1,8 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import 'selfie_verification_screen.dart';
+import 'widgets/passport_form_section.dart';
+import 'widgets/passport_next_step_card.dart';
+import 'widgets/passport_progress_header.dart';
+import 'widgets/passport_upload_section.dart';
 
 class PassportVerificationScreen extends StatefulWidget {
   const PassportVerificationScreen({super.key});
@@ -14,17 +19,8 @@ class PassportVerificationScreen extends StatefulWidget {
 
 class _PassportVerificationScreenState
     extends State<PassportVerificationScreen> {
-  static const Color primary = Color(0xFF00658E);
-  static const Color primaryLight = Color(0xFF35B6F6);
-  static const Color secondary = Color(0xFF006495);
-  static const Color textColor = Color(0xFF171C20);
-  static const Color secondaryText = Color(0xFF3E4850);
-  static const Color outline = Color(0xFFBDC8D1);
-
   final _formKey = GlobalKey<FormState>();
-
-  final TextEditingController _passportController =
-      TextEditingController();
+  final TextEditingController _passportController = TextEditingController();
 
   DateTime? _issueDate;
   DateTime? _expiryDate;
@@ -42,25 +38,11 @@ class _PassportVerificationScreenState
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
 
-  String _formatDate(DateTime? date) {
-    if (date == null) return 'Select date';
-
-    final day = date.day.toString().padLeft(2, '0');
-    final month = date.month.toString().padLeft(2, '0');
-
-    return '$day/$month/${date.year}';
-  }
-
-  Future<void> _pickDate({
-    required bool isIssueDate,
-  }) async {
+  Future<void> _pickDate({required bool isIssueDate}) async {
     final now = DateTime.now();
 
     final picked = await showDatePicker(
@@ -70,9 +52,7 @@ class _PassportVerificationScreenState
           : (_expiryDate ?? DateTime(now.year + 5)),
       firstDate: DateTime(1950),
       lastDate: DateTime(2100),
-      helpText: isIssueDate
-          ? 'Select Date of Issue'
-          : 'Select Date of Expiry',
+      helpText: isIssueDate ? 'Select Date of Issue' : 'Select Date of Expiry',
     );
 
     if (picked == null || !mounted) return;
@@ -99,7 +79,7 @@ class _PassportVerificationScreenState
         allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
       );
 
-      if (!mounted || file == null) return;
+      if (file == null || !mounted) return;
 
       final int? fileSize = file.lengthSync() ?? await file.length();
 
@@ -116,14 +96,9 @@ class _PassportVerificationScreenState
       setState(() {
         _selectedFile = file;
       });
-
       _showMessage('Document selected successfully');
-    } catch (e) {
-      debugPrint('File Picker Error: $e');
-
-      if (mounted) {
-        _showMessage('Unable to select document');
-      }
+    } catch (_) {
+      _showMessage('Unable to select file');
     } finally {
       if (mounted) {
         setState(() {
@@ -168,14 +143,14 @@ class _PassportVerificationScreenState
 
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const SelfieVerificationScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const SelfieVerificationScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return KycStepShell(
       title: 'T9A',
       maxWidth: 480,
@@ -185,247 +160,43 @@ class _PassportVerificationScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _progressHeader(),
+            const PassportProgressHeader(),
             const SizedBox(height: 22),
-            const Text(
+            Text(
               'Please provide your passport details '
               'and upload a clear photo of the data page.',
               style: TextStyle(
-                color: secondaryText,
+                color: colors.onSurfaceVariant,
                 fontSize: 15,
                 height: 1.6,
               ),
             ),
             const SizedBox(height: 30),
-
-            // PASSPORT NUMBER
-            const Text(
-              'Passport Number',
-              style: TextStyle(
-                color: secondaryText,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
+            PassportFormSection(
+              passportController: _passportController,
+              issueDate: _issueDate,
+              expiryDate: _expiryDate,
+              onPickIssueDate: () => _pickDate(isIssueDate: true),
+              onPickExpiryDate: () => _pickDate(isIssueDate: false),
             ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _passportController,
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                  RegExp('[A-Za-z0-9]'),
-                ),
-                LengthLimitingTextInputFormatter(15),
-              ],
-              decoration: _inputDecoration(
-                'e.g. A1234567',
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Enter passport number';
-                }
-
-                if (value.trim().length < 6) {
-                  return 'Enter a valid passport number';
-                }
-
-                return null;
-              },
-            ),
-
-            const SizedBox(height: 22),
-
-            // DATES
-            Row(
-              children: [
-                Expanded(
-                  child: _dateField(
-                    'Date of Issue',
-                    _issueDate,
-                    () => _pickDate(isIssueDate: true),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: _dateField(
-                    'Date of Expiry',
-                    _expiryDate,
-                    () => _pickDate(isIssueDate: false),
-                  ),
-                ),
-              ],
-            ),
-
             const SizedBox(height: 30),
-
-            // FRONT PAGE UPLOAD
-            const Text(
-              'Front Page Upload',
-              style: TextStyle(
-                color: secondaryText,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
+            PassportUploadSection(
+              selectedFile: _selectedFile,
+              isPicking: _isPicking,
+              onPickDocument: _pickDocument,
             ),
-            const SizedBox(height: 12),
-
-            _uploadCard(),
-
-            const SizedBox(height: 16),
-
-            // UPLOAD INSTRUCTIONS
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0x335ABCFF),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 20,
-                    color: secondary,
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Ensure all four corners of the page '
-                      'are visible and the text is clearly '
-                      'legible without glare.',
-                      style: TextStyle(
-                        color: Color(0xFF004A6F),
-                        fontSize: 12,
-                        height: 1.6,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
             const SizedBox(height: 26),
-
-            // NEXT STEP
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: outline.withAlpha(85),
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0D000000),
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: Color(0xFFCAE6FF),
-                    child: Icon(
-                      Icons.face_rounded,
-                      color: Color(0xFF001E30),
-                      size: 27,
-                    ),
-                  ),
-                  SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Next: Selfie Verification',
-                          style: TextStyle(
-                            color: textColor,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          "We'll use your camera to "
-                          'confirm identity.',
-                          style: TextStyle(
-                            color: secondaryText,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.lock_outline_rounded,
-                    color: outline,
-                  ),
-                ],
-              ),
-            ),
-
+            const PassportNextStepCard(),
             const SizedBox(height: 28),
-
-            // CONTINUE BUTTON
-            Container(
-              width: double.infinity,
-              height: 56,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    primaryLight,
-                    primary,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x3300658E),
-                    blurRadius: 16,
-                    offset: Offset(0, 7),
-                  ),
-                ],
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(30),
-                  onTap: _continue,
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Continue',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(width: 12),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
+            _buildContinueButton(colors),
             const SizedBox(height: 12),
-
             Center(
               child: TextButton(
                 onPressed: () => Navigator.maybePop(context),
-                child: const Text(
+                child: Text(
                   "I'll complete this later",
                   style: TextStyle(
-                    color: primary,
+                    color: colors.primary,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -438,209 +209,44 @@ class _PassportVerificationScreenState
     );
   }
 
-  Widget _progressHeader() {
-    return Row(
-      children: [
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildContinueButton(ColorScheme colors) {
+    return Container(
+      width: double.infinity,
+      height: 56,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [colors.primaryContainer, colors.primary],
+        ),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x3300658E),
+            blurRadius: 16,
+            offset: Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: _continue,
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'STEP 2 OF 4',
+                'Continue',
                 style: TextStyle(
-                  color: primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1,
-                ),
-              ),
-              SizedBox(height: 7),
-              Text(
-                'Passport Verification',
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 23,
+                  color: Colors.white,
+                  fontSize: 17,
                   fontWeight: FontWeight.bold,
                 ),
               ),
+              SizedBox(width: 12),
+              Icon(Icons.arrow_forward_rounded, color: Colors.white),
             ],
           ),
         ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 52,
-          height: 52,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              const SizedBox.expand(
-                child: CircularProgressIndicator(
-                  value: 0.5,
-                  strokeWidth: 4,
-                  backgroundColor: Color(0xFFDEE3E8),
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    primary,
-                  ),
-                ),
-              ),
-              const Text(
-                '50%',
-                style: TextStyle(
-                  color: primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  InputDecoration _inputDecoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: outline),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 15,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: outline),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: outline),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: primaryLight,
-          width: 2,
-        ),
-      ),
-    );
-  }
-
-  Widget _dateField(
-    String title,
-    DateTime? value,
-    VoidCallback onTap,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: secondaryText,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            height: 52,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: outline),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _formatDate(value),
-                    style: TextStyle(
-                      color: value == null ? outline : textColor,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  size: 18,
-                  color: primary,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _uploadCard() {
-    return InkWell(
-      onTap: _isPicking ? null : _pickDocument,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        height: 225,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF0F4F9),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: primaryLight,
-            width: 2,
-          ),
-        ),
-        child: _isPicking
-            ? const Center(
-                child: CircularProgressIndicator(color: primary),
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 33,
-                    backgroundColor: primaryLight.withAlpha(45),
-                    child: Icon(
-                      _selectedFile == null
-                          ? Icons.photo_camera_outlined
-                          : Icons.check_circle_outline,
-                      color: primary,
-                      size: 35,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                    ),
-                    child: Text(
-                      _selectedFile?.name ??
-                          'Tap to capture or upload',
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: textColor,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    _selectedFile == null
-                        ? 'JPG, PNG or PDF (Max 5MB)'
-                        : 'Document selected • Tap to change',
-                    style: const TextStyle(
-                      color: secondaryText,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
       ),
     );
   }

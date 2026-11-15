@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tknowage/core/utils/context_extensions.dart';
 import 'package:tknowage/features/onboarding/presentation/widgets/rental_cards.dart';
 import 'package:tknowage/features/onboarding/presentation/widgets/rental_price_card.dart';
 
@@ -18,8 +19,7 @@ class OnboardingPageContent extends StatefulWidget {
   });
 
   @override
-  State<OnboardingPageContent> createState() =>
-      OnboardingPageContentState();
+  State<OnboardingPageContent> createState() => OnboardingPageContentState();
 }
 
 class OnboardingPageContentState extends State<OnboardingPageContent>
@@ -36,14 +36,8 @@ class OnboardingPageContentState extends State<OnboardingPageContent>
       duration: const Duration(seconds: 4),
     )..repeat(reverse: true);
 
-    _floatingAnimation = Tween<double>(
-      begin: -7,
-      end: 7,
-    ).animate(
-      CurvedAnimation(
-        parent: _floatingController,
-        curve: Curves.easeInOut,
-      ),
+    _floatingAnimation = Tween<double>(begin: -7, end: 7).animate(
+      CurvedAnimation(parent: _floatingController, curve: Curves.easeInOut),
     );
   }
 
@@ -66,9 +60,7 @@ class OnboardingPageContentState extends State<OnboardingPageContent>
         return SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight,
-            ),
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -190,11 +182,7 @@ class OnboardingPageContentState extends State<OnboardingPageContent>
               text: 'Best Price Guarantee',
             ),
           ),
-          const Positioned(
-            right: 0,
-            bottom: 0,
-            child: RentalPriceCard(),
-          ),
+          const Positioned(right: 0, bottom: 0, child: RentalPriceCard()),
         ],
       ),
     );
@@ -268,10 +256,7 @@ class OnboardingPageContentState extends State<OnboardingPageContent>
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
-          colors: [
-            Color(0x3035B6F6),
-            Color(0x0035B6F6),
-          ],
+          colors: [Color(0x3035B6F6), Color(0x0035B6F6)],
         ),
       ),
     );
@@ -282,7 +267,7 @@ class OnboardingPageContentState extends State<OnboardingPageContent>
       widget.model.title.replaceAll('\n', ' '),
       textAlign: TextAlign.center,
       style: TextStyle(
-        color: const Color(0xFF102A3A),
+        color: context.colors.onSurface,
         fontSize: widget.isTablet ? 32 : 25,
         height: 1.18,
         fontWeight: FontWeight.w700,
@@ -297,8 +282,8 @@ class OnboardingPageContentState extends State<OnboardingPageContent>
       child: Text(
         widget.model.subtitle,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Color(0xFF3E4850),
+        style: TextStyle(
+          color: context.colors.onSurfaceVariant,
           fontSize: 14,
           height: 1.5,
           fontWeight: FontWeight.w400,
@@ -308,10 +293,10 @@ class OnboardingPageContentState extends State<OnboardingPageContent>
   }
 
   Widget _buildMissingImage(
-      BuildContext context,
-      Object error,
-      StackTrace? stackTrace,
-      ) {
+    BuildContext context,
+    Object error,
+    StackTrace? stackTrace,
+  ) {
     return Container(
       color: const Color(0xFFE4E9EE),
       alignment: Alignment.center,

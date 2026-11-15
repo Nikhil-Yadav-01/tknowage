@@ -1,15 +1,11 @@
-﻿import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+import 'package:flutter/material.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class LoadingIndicator extends StatelessWidget {
   final double size;
   final Color? color;
 
-  const LoadingIndicator({
-    super.key,
-    this.size = 32.0,
-    this.color,
-  });
+  const LoadingIndicator({super.key, this.size = 32.0, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +16,7 @@ class LoadingIndicator extends StatelessWidget {
         child: CircularProgressIndicator(
           strokeWidth: 3.0,
           valueColor: AlwaysStoppedAnimation<Color>(
-            color ?? AppColors.primary,
+            color ?? context.colors.primary,
           ),
         ),
       ),

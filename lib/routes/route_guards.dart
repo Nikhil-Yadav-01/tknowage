@@ -1,8 +1,3 @@
-import 'package:flutter/material.dart';
-// import 'package:go_router/go_router.dart';
-// import '../../features/auth/presentation/auth_provider.dart';
-import 'app_routes.dart';
-
 /// Redirection guards for GoRouter
 class RouteGuards {
   RouteGuards._();

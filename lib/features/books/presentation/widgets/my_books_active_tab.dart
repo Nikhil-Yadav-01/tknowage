@@ -1,0 +1,221 @@
+import 'package:flutter/material.dart';
+import '../../../../core/utils/context_extensions.dart';
+import 'my_books_discover_card.dart';
+import 'my_books_glass_card.dart';
+import 'my_books_models.dart';
+
+class MyBooksActiveTab extends StatelessWidget {
+  final List<ActiveBook> books;
+  final ValueChanged<ActiveBook> onExtend;
+  final ValueChanged<ActiveBook> onReturn;
+  final VoidCallback onExploreTap;
+
+  const MyBooksActiveTab({
+    super.key,
+    required this.books,
+    required this.onExtend,
+    required this.onReturn,
+    required this.onExploreTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('active'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final int columns = constraints.maxWidth >= 1050
+                ? 3
+                : constraints.maxWidth >= 680
+                ? 2
+                : 1;
+
+            return GridView.builder(
+              itemCount: books.length,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: 18,
+                mainAxisSpacing: 18,
+                mainAxisExtent: 230,
+              ),
+              itemBuilder: (context, index) {
+                final ActiveBook book = books[index];
+
+                return MyBooksActiveBookCard(
+                  book: book,
+                  onExtend: () => onExtend(book),
+                  onReturn: () => onReturn(book),
+                );
+              },
+            );
+          },
+        ),
+        const SizedBox(height: 28),
+        MyBooksDiscoverCard(onExploreTap: onExploreTap),
+      ],
+    );
+  }
+}
+
+class MyBooksActiveBookCard extends StatelessWidget {
+  final ActiveBook book;
+  final VoidCallback onExtend;
+  final VoidCallback onReturn;
+
+  const MyBooksActiveBookCard({
+    super.key,
+    required this.book,
+    required this.onExtend,
+    required this.onReturn,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return MyBooksGlassCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                MyBooksBookImage(
+                  imageUrl: book.imageUrl,
+                  width: 92,
+                  height: 138,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        book.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        book.author,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: colors.outline, fontSize: 11),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(
+                            book.urgent
+                                ? Icons.priority_high_rounded
+                                : Icons.schedule_rounded,
+                            color: book.urgent ? colors.error : colors.primary,
+                            size: 17,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              book.remainingText,
+                              style: TextStyle(
+                                color: book.urgent
+                                    ? colors.error
+                                    : colors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Reading Progress',
+                              style: TextStyle(
+                                color: colors.outline,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${(book.progress * 100).round()}%',
+                            style: TextStyle(
+                              color: colors.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: LinearProgressIndicator(
+                          value: book.progress,
+                          minHeight: 6,
+                          backgroundColor: colors.surfaceContainer,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            colors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: onExtend,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                  ),
+                  child: const Text(
+                    'Extend Rental',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: onReturn,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    side: BorderSide(color: colors.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                  ),
+                  child: const Text(
+                    'Return to Caf\u00E9',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

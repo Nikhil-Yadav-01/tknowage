@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../domain/models/onboarding_model.dart';
 
@@ -84,9 +84,7 @@ class _OnboardingPageState extends State<OnboardingPage>
             return SingleChildScrollView(
               physics: const NeverScrollableScrollPhysics(),
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight,
-                ),
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Padding(
                   padding: EdgeInsets.only(
                     top: compactHeight ? 4 : 12,
@@ -95,10 +93,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _buildIllustration(
-                        context,
-                        compactHeight: compactHeight,
-                      ),
+                      _buildIllustration(context, compactHeight: compactHeight),
                       SizedBox(height: compactHeight ? 12 : 22),
                       _buildTextContent(context),
                       if (widget.item.showRentalCards) ...[
@@ -117,9 +112,9 @@ class _OnboardingPageState extends State<OnboardingPage>
   }
 
   Widget _buildIllustration(
-      BuildContext context, {
-        required bool compactHeight,
-      }) {
+    BuildContext context, {
+    required bool compactHeight,
+  }) {
     final double frameSize = compactHeight ? 245 : 315;
 
     return AnimatedBuilder(
@@ -146,11 +141,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                   pageIndex: widget.pageIndex,
                 ),
                 if (widget.pageIndex == 1) ...[
-                  const Positioned(
-                    left: 0,
-                    top: 58,
-                    child: _GuaranteeCard(),
-                  ),
+                  const Positioned(left: 0, top: 58, child: _GuaranteeCard()),
                   const Positioned(
                     right: 0,
                     bottom: 4,
@@ -272,10 +263,10 @@ class _NormalizedAssetImage extends StatelessWidget {
   }
 
   Widget _buildImageError(
-      BuildContext context,
-      Object error,
-      StackTrace? stackTrace,
-      ) {
+    BuildContext context,
+    Object error,
+    StackTrace? stackTrace,
+  ) {
     return Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
@@ -294,9 +285,7 @@ class _NormalizedAssetImage extends StatelessWidget {
 class _ImageGlow extends StatelessWidget {
   final double size;
 
-  const _ImageGlow({
-    required this.size,
-  });
+  const _ImageGlow({required this.size});
 
   @override
   Widget build(BuildContext context) {
@@ -306,10 +295,7 @@ class _ImageGlow extends StatelessWidget {
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
-          colors: [
-            Color(0x2635B6F6),
-            Color(0x0035B6F6),
-          ],
+          colors: [Color(0x2635B6F6), Color(0x0035B6F6)],
         ),
       ),
     );
@@ -366,9 +352,7 @@ class _RentalPlanCard extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.68),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: active
-              ? const Color(0x5535B6F6)
-              : const Color(0x80E0E8ED),
+          color: active ? const Color(0x5535B6F6) : const Color(0x80E0E8ED),
         ),
         boxShadow: const [
           BoxShadow(
@@ -383,9 +367,7 @@ class _RentalPlanCard extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: active
-                ? const Color(0xFF35B6F6)
-                : const Color(0xFF006494),
+            color: active ? const Color(0xFF35B6F6) : const Color(0xFF006494),
             size: 22,
           ),
           const Spacer(),
@@ -404,10 +386,7 @@ class _RentalPlanCard extends StatelessWidget {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF3E4850),
-              fontSize: 10,
-            ),
+            style: const TextStyle(color: Color(0xFF3E4850), fontSize: 10),
           ),
         ],
       ),
@@ -421,10 +400,7 @@ class _GuaranteeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(14),
@@ -440,11 +416,7 @@ class _GuaranteeCard extends StatelessWidget {
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.verified_rounded,
-            color: Color(0xFF00658E),
-            size: 19,
-          ),
+          Icon(Icons.verified_rounded, color: Color(0xFF00658E), size: 19),
           SizedBox(width: 7),
           Text(
             'Best Price Guarantee',
@@ -485,11 +457,7 @@ class _StandardRentalCard extends StatelessWidget {
           CircleAvatar(
             radius: 18,
             backgroundColor: Color(0xFF5ABCFF),
-            child: Icon(
-              Icons.event_outlined,
-              color: Colors.white,
-              size: 19,
-            ),
+            child: Icon(Icons.event_outlined, color: Colors.white, size: 19),
           ),
           SizedBox(width: 9),
           Column(
@@ -543,11 +511,7 @@ class _CafeLocationCard extends StatelessWidget {
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.location_on_rounded,
-            color: Color(0xFF00658E),
-            size: 21,
-          ),
+          Icon(Icons.location_on_rounded, color: Color(0xFF00658E), size: 21),
           SizedBox(width: 7),
           Text(
             'Library Square Caf\u00E9',

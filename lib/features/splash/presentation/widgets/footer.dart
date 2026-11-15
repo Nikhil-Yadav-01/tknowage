@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 class Footer extends StatelessWidget {
   final Animation<double> fadeAnimation;
 
-  const Footer({
-    super.key,
-    required this.fadeAnimation,
-  });
+  const Footer({super.key, required this.fadeAnimation});
 
   @override
   Widget build(BuildContext context) {
@@ -29,10 +26,7 @@ class Footer extends StatelessWidget {
             children: [
               Text(
                 'Powered by ',
-                style: TextStyle(
-                  color: Colors.white54,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: Colors.white54, fontSize: 13),
               ),
               Text(
                 'TknowAge Ecosystem',
@@ -49,4 +43,3 @@ class Footer extends StatelessWidget {
     );
   }
 }
-

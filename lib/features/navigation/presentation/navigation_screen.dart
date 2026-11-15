@@ -1,4 +1,4 @@
-﻿// lib/Navgation/navigation_screen.dart
+// lib/Navgation/navigation_screen.dart
 
 import 'package:flutter/material.dart';
 
@@ -93,10 +93,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
         layoutBuilder: (currentChild, previousChildren) {
           return Stack(
             fit: StackFit.expand,
-            children: [
-              ...previousChildren,
-              ?currentChild,
-            ],
+            children: [...previousChildren, ?currentChild],
           );
         },
         child: KeyedSubtree(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/context_extensions.dart';
 
 class RentalPlanCard extends StatelessWidget {
   final IconData icon;
@@ -16,22 +17,27 @@ class RentalPlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
     return Container(
       height: 94,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.68),
+        color: active
+            ? (isDark
+                  ? colors.surfaceContainer
+                  : Colors.white.withValues(alpha: 0.9))
+            : colors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: active
-              ? const Color(0x5535B6F6)
-              : const Color(0x80E0E8ED),
+          color: active ? colors.primary : colors.outlineVariant.withAlpha(100),
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1400658E),
+            color: isDark ? Colors.black26 : const Color(0x1400658E),
             blurRadius: 16,
-            offset: Offset(0, 7),
+            offset: const Offset(0, 7),
           ),
         ],
       ),
@@ -40,9 +46,7 @@ class RentalPlanCard extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: active
-                ? const Color(0xFF35B6F6)
-                : const Color(0xFF006494),
+            color: active ? colors.primary : colors.onSurfaceVariant,
             size: 22,
           ),
           const Spacer(),
@@ -50,8 +54,8 @@ class RentalPlanCard extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF171C20),
+            style: TextStyle(
+              color: colors.onSurface,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -61,10 +65,7 @@ class RentalPlanCard extends StatelessWidget {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF3E4850),
-              fontSize: 10,
-            ),
+            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
           ),
         ],
       ),
