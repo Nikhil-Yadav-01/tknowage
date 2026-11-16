@@ -1,0 +1,74 @@
+# T9A Project Roadmap & Implementation Plan
+
+## 1. Project Overview
+T9A (`tknowage`) is a modern book-rental, purchase, and community-reading Flutter application. It features a complete design system, responsive tablet/desktop shells, and a fully decoupled navigation architecture.
+
+---
+
+## 2. Milestone Progress
+
+```mermaid
+flowchart TD
+    M1["Phase 1: UI Screens & Design System<br/>(COMPLETED)"]
+    M2["Phase 2: Router-Agnostic Navigation<br/>(COMPLETED)"]
+    M3["Phase 3: Riverpod Core Setup<br/>(NEXT UP)"]
+    M4["Phase 4: Domain Models & Repositories<br/>(PENDING)"]
+    M5["Phase 5: Controller & Screen State Migration<br/>(PENDING)"]
+    M6["Phase 6: Backend API & Auth Integration<br/>(PENDING)"]
+
+    M1 --> M2
+    M2 --> M3
+    M3 --> M4
+    M4 --> M5
+    M5 --> M6
+
+    style M1 fill:#D1FAE5,stroke:#059669,stroke-width:2px
+    style M2 fill:#D1FAE5,stroke:#059669,stroke-width:2px
+    style M3 fill:#DBEAFE,stroke:#2563EB,stroke-width:2px
+    style M4 fill:#F1F5F9,stroke:#64748B,stroke-width:2px
+    style M5 fill:#F1F5F9,stroke:#64748B,stroke-width:2px
+    style M6 fill:#F1F5F9,stroke:#64748B,stroke-width:2px
+```
+
+---
+
+## 3. Detailed Milestone Status
+
+### [x] Phase 1: UI Screens & Design System (Done)
+- Built 32 polished screens across all features (Auth, Books, KYC, Rentals, Returns, Wallet, Address, Profile).
+- Created shared layout shells (`AdaptiveNavigationShell`, `FullPageShell`, `KycStepShell`, `ModalShell`).
+- Configured light and dark theme systems with custom design tokens.
+
+### [x] Phase 2: Unified Navigation System (Done)
+- Created `AppNavigator` static facade and `context.nav` fluent extension.
+- Defined abstract `AppNavigationService` interface covering all 32 routes, modal pops, and async result returns.
+- Built `GoRouterNavigationService` backing engine with resilient delegation to `AppRouter.router`.
+- Configured `AppRouter.router` with typed argument models (`RouteArguments`) and declarative transitions.
+- Fully decoupled all 32 screens from GoRouter and direct `Navigator`.
+- Preserved strict constraint: `NavigationScreen` left **100% untouched**.
+- Verified zero static analysis errors/warnings (`dart analyze`).
+
+### [ ] Phase 3: Riverpod Core Setup (Next)
+- [ ] Add `flutter_riverpod` (v2.6+ / v3) to `pubspec.yaml`.
+- [ ] Wrap application root in `ProviderScope` in `lib/main.dart`.
+- [ ] Establish global providers in `lib/core/` (network client, secure storage, shared preferences).
+
+### [ ] Phase 4: Domain Models & Repository Contracts
+- [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
+  - `Book`, `Author`, `Category`
+  - `User`, `AuthToken`
+  - `RentalOrder`, `ReturnReceipt`
+  - `WalletBalance`, `PayoutMethod`, `Transaction`
+  - `SavedAddress`
+- [ ] Define abstract repository contracts in `lib/features/<feature>/domain/repositories/`.
+- [ ] Provide mock/fake repository implementations in `lib/features/<feature>/data/repositories/` for standalone preview and offline capability.
+
+### [ ] Phase 5: Controller & Screen State Migration
+- [ ] Replace static dummy state in screens with Riverpod `AsyncNotifier` and `Notifier` controllers in `presentation/providers/`.
+- [ ] Implement reactive UI states (`data`, `loading`, `error`) using `AsyncValue.when()`.
+- [ ] Connect form inputs, searches, and button actions to controller methods.
+
+### [ ] Phase 6: Real Backend API Integration
+- [ ] Replace mock repositories with real HTTP/Dio implementations.
+- [ ] Connect UIDAI/KYC gateway and OTP verification services.
+- [ ] Integrate payment/wallet payout gateway.
