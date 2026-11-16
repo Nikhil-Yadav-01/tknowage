@@ -45,6 +45,8 @@ flowchart TD
 - Built `GoRouterNavigationService` backing engine with resilient delegation to `AppRouter.router`.
 - Configured `AppRouter.router` with typed argument models (`RouteArguments`) and declarative transitions.
 - Fully decoupled all 32 screens from GoRouter and direct `Navigator`.
+- Consolidated all routing, navigation, arguments, transitions, and guards into a single unified directory (`lib/core/navigation/`).
+- Removed redundant route names, keeping 32 clean URL path constants.
 - Preserved strict constraint: `NavigationScreen` left **100% untouched**.
 - Verified zero static analysis errors/warnings (`dart analyze`).
 

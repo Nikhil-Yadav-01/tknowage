@@ -4,10 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../features/explore/presentation/widgets/search_models.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
 import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
-import '../../routes/app_router.dart';
-import '../../routes/app_routes.dart';
-import '../../routes/route_arguments.dart';
 import 'app_navigation_service.dart';
+import 'app_router.dart';
+import 'app_routes.dart';
+import 'route_arguments.dart';
 
 /// Concrete implementation of [AppNavigationService] delegating to GoRouter.
 class GoRouterNavigationService implements AppNavigationService {

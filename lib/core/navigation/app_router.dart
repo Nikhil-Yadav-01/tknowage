@@ -1,44 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/constants/app_network_images.dart';
-import '../core/navigation/page_transitions.dart';
+import '../constants/app_network_images.dart';
 import 'app_routes.dart';
+import 'page_transitions.dart';
 import 'route_arguments.dart';
 
-import '../features/splash/presentation/splash_screen.dart';
-import '../features/onboarding/presentation/onboarding_screen.dart';
-import '../features/auth/presentation/login_screen.dart';
-import '../features/auth/presentation/otp_verification_screen.dart';
-import '../features/auth/presentation/signup_step1_screen.dart';
-import '../features/navigation/presentation/navigation_screen.dart';
+import '../../features/splash/presentation/splash_screen.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/otp_verification_screen.dart';
+import '../../features/auth/presentation/signup_step1_screen.dart';
+import '../../features/navigation/presentation/navigation_screen.dart';
 
-import '../features/books/presentation/book_details_screen.dart';
-import '../features/books/presentation/book_cart_screen.dart';
-import '../features/books/presentation/book_checkout_screen.dart';
-import '../features/explore/presentation/search_results_screen.dart';
+import '../../features/books/presentation/book_details_screen.dart';
+import '../../features/books/presentation/book_cart_screen.dart';
+import '../../features/books/presentation/book_checkout_screen.dart';
+import '../../features/explore/presentation/search_results_screen.dart';
 
-import '../features/kyc/presentation/kyc_status_screen.dart';
-import '../features/kyc/presentation/verification_document_screen.dart';
-import '../features/kyc/presentation/aadhaar_verification_screen.dart';
-import '../features/kyc/presentation/passport_verification_screen.dart';
-import '../features/kyc/presentation/selfie_verification_screen.dart';
-import '../features/kyc/presentation/verification_status_screen.dart';
+import '../../features/kyc/presentation/kyc_status_screen.dart';
+import '../../features/kyc/presentation/verification_document_screen.dart';
+import '../../features/kyc/presentation/aadhaar_verification_screen.dart';
+import '../../features/kyc/presentation/passport_verification_screen.dart';
+import '../../features/kyc/presentation/selfie_verification_screen.dart';
+import '../../features/kyc/presentation/verification_status_screen.dart';
 
-import '../features/wallet/presentation/wallet_payouts_screen.dart';
-import '../features/wallet/presentation/payout_methods_screen.dart';
-import '../features/wallet/presentation/bank_details_screen.dart';
-import '../features/wallet/presentation/bank_setup_screen.dart';
-import '../features/wallet/presentation/payment_verification_screen.dart';
+import '../../features/wallet/presentation/wallet_payouts_screen.dart';
+import '../../features/wallet/presentation/payout_methods_screen.dart';
+import '../../features/wallet/presentation/bank_details_screen.dart';
+import '../../features/wallet/presentation/bank_setup_screen.dart';
+import '../../features/wallet/presentation/payment_verification_screen.dart';
 
-import '../features/rentals/presentation/rental_history_screen.dart';
-import '../features/rentals/presentation/active_rental_details_screen.dart';
-import '../features/rentals/presentation/past_rental_details_screen.dart';
+import '../../features/rentals/presentation/rental_history_screen.dart';
+import '../../features/rentals/presentation/active_rental_details_screen.dart';
+import '../../features/rentals/presentation/past_rental_details_screen.dart';
 
-import '../features/returns/presentation/return_book_screen.dart';
+import '../../features/returns/presentation/return_book_screen.dart';
 
-import '../features/address/presentation/saved_addresses_screen.dart';
-import '../features/address/presentation/confirm_location_screen.dart';
+import '../../features/address/presentation/saved_addresses_screen.dart';
+import '../../features/address/presentation/confirm_location_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -52,12 +52,10 @@ class AppRouter {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        name: AppRoutes.splashName,
         builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        name: AppRoutes.onboardingName,
         pageBuilder: (context, state) => AppPageTransitions.fadeSlide(
           key: state.pageKey,
           child: const OnboardingScreen(),
@@ -66,12 +64,10 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.login,
-        name: AppRoutes.loginName,
         builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
         path: AppRoutes.otp,
-        name: AppRoutes.otpName,
         builder: (context, state) {
           final phone = state.extra as String? ?? '+91 98XXX XXX01';
           return OtpVerificationScreen(maskedMobileNumber: phone);
@@ -79,7 +75,6 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.signup,
-        name: AppRoutes.signupName,
         pageBuilder: (context, state) => AppPageTransitions.fadeSlide(
           key: state.pageKey,
           child: const SignupStep1Screen(),
@@ -90,14 +85,12 @@ class AppRouter {
       // Main Navigation Screen - kept 100% as is with its 5 internal tabs
       GoRoute(
         path: AppRoutes.home,
-        name: AppRoutes.homeName,
         builder: (context, state) => const NavigationScreen(),
       ),
 
       // Books & Explore Details
       GoRoute(
         path: AppRoutes.bookDetails,
-        name: AppRoutes.bookDetailsName,
         builder: (context, state) {
           final args = state.extra as BookDetailsArgs?;
           return BookDetailsScreen(
@@ -110,7 +103,6 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.bookCart,
-        name: AppRoutes.bookCartName,
         builder: (context, state) {
           final args = state.extra as BookCartArgs?;
           return BookCartScreen(
@@ -122,7 +114,6 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.bookCheckout,
-        name: AppRoutes.bookCheckoutName,
         builder: (context, state) {
           final args = state.extra as BookCheckoutArgs?;
           return BookCheckoutScreen(
@@ -134,7 +125,6 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.searchResults,
-        name: AppRoutes.searchResultsName,
         builder: (context, state) {
           final args = state.extra as SearchResultsArgs?;
           return SearchResultsScreen(
@@ -148,32 +138,26 @@ class AppRouter {
       // KYC Routes
       GoRoute(
         path: AppRoutes.kycStatus,
-        name: AppRoutes.kycStatusName,
         builder: (context, state) => const KycStatusScreen(),
       ),
       GoRoute(
         path: AppRoutes.kycDocument,
-        name: AppRoutes.kycDocumentName,
         builder: (context, state) => const VerificationDocumentScreen(),
       ),
       GoRoute(
         path: AppRoutes.kycAadhaar,
-        name: AppRoutes.kycAadhaarName,
         builder: (context, state) => const AadhaarVerificationScreen(),
       ),
       GoRoute(
         path: AppRoutes.kycPassport,
-        name: AppRoutes.kycPassportName,
         builder: (context, state) => const PassportVerificationScreen(),
       ),
       GoRoute(
         path: AppRoutes.kycSelfie,
-        name: AppRoutes.kycSelfieName,
         builder: (context, state) => const SelfieVerificationScreen(),
       ),
       GoRoute(
         path: AppRoutes.kycVerificationStatus,
-        name: AppRoutes.kycVerificationStatusName,
         builder: (context, state) {
           final args = state.extra as VerificationStatusArgs?;
           return VerificationStatusScreen(
@@ -187,12 +171,10 @@ class AppRouter {
       // Wallet Routes
       GoRoute(
         path: AppRoutes.walletPayouts,
-        name: AppRoutes.walletPayoutsName,
         builder: (context, state) => const WalletPayoutsScreen(),
       ),
       GoRoute(
         path: AppRoutes.payoutMethods,
-        name: AppRoutes.payoutMethodsName,
         builder: (context, state) {
           final args = state.extra as PayoutMethodsArgs?;
           return PayoutMethodsScreen(
@@ -204,17 +186,14 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.bankDetails,
-        name: AppRoutes.bankDetailsName,
         builder: (context, state) => const BankDetailsScreen(),
       ),
       GoRoute(
         path: AppRoutes.bankSetup,
-        name: AppRoutes.bankSetupName,
         builder: (context, state) => const BankSetupScreen(),
       ),
       GoRoute(
         path: AppRoutes.paymentVerification,
-        name: AppRoutes.paymentVerificationName,
         builder: (context, state) {
           final args = state.extra as PaymentVerificationArgs?;
           return PaymentVerificationScreen(
@@ -230,17 +209,14 @@ class AppRouter {
       // Rentals Routes
       GoRoute(
         path: AppRoutes.rentalHistory,
-        name: AppRoutes.rentalHistoryName,
         builder: (context, state) => const RentalHistoryScreen(),
       ),
       GoRoute(
         path: AppRoutes.activeRentalDetails,
-        name: AppRoutes.activeRentalDetailsName,
         builder: (context, state) => const ActiveRentalDetailsScreen(),
       ),
       GoRoute(
         path: AppRoutes.pastRentalDetails,
-        name: AppRoutes.pastRentalDetailsName,
         builder: (context, state) {
           final args = state.extra as PastRentalDetailsArgs?;
           return PastRentalDetailsScreen(
@@ -255,7 +231,6 @@ class AppRouter {
       // Returns Routes
       GoRoute(
         path: AppRoutes.returnBook,
-        name: AppRoutes.returnBookName,
         builder: (context, state) {
           final args = state.extra as ReturnBookArgs?;
           return ReturnBookScreen(
@@ -270,12 +245,10 @@ class AppRouter {
       // Address Routes
       GoRoute(
         path: AppRoutes.savedAddresses,
-        name: AppRoutes.savedAddressesName,
         builder: (context, state) => const SavedAddressesScreen(),
       ),
       GoRoute(
         path: AppRoutes.confirmLocation,
-        name: AppRoutes.confirmLocationName,
         builder: (context, state) => const ConfirmLocationScreen(),
       ),
     ],

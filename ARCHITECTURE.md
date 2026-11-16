@@ -64,18 +64,18 @@ lib/
 ├── core/                       # Global foundation & system utilities
 │   ├── constants/              # Asset paths, images, strings, typography constants
 │   ├── design/                 # Durations, animations, sizes
-│   ├── navigation/             # AppNavigator facade, service contract, GoRouter impl
-│   │   ├── app_navigation_service.dart
-│   │   ├── app_navigator.dart
-│   │   ├── go_router_navigation_service.dart
-│   │   └── page_transitions.dart
+│   ├── navigation/             # Unified Navigation & Routing System
+│   │   ├── navigation.dart     # Single barrel export
+│   │   ├── app_navigator.dart  # Public static facade (AppNavigator.toX / context.nav.toX)
+│   │   ├── app_navigation_service.dart # Abstract navigation contract
+│   │   ├── go_router_navigation_service.dart # Backing engine implementation
+│   │   ├── app_router.dart     # GoRouter configuration & routes
+│   │   ├── app_routes.dart     # URL path constants
+│   │   ├── route_arguments.dart# Typed route argument containers
+│   │   ├── route_guards.dart   # Auth guard blueprint (for future auth phase)
+│   │   └── page_transitions.dart # Declarative page transitions
 │   ├── theme/                  # Color schemes, ThemeData, dark/light definitions
 │   └── utils/                  # Currency formatters, date utilities, context extensions
-│
-├── routes/                     # Declarative routing configuration
-│   ├── app_router.dart         # GoRouter instance & route definitions (32 routes)
-│   ├── app_routes.dart         # Path string constants and route names
-│   └── route_arguments.dart    # Typed route argument containers
 │
 ├── shared/                     # Reusable UI across multiple features
 │   └── presentation/
@@ -148,7 +148,7 @@ flowchart LR
 1. **Zero Direct Router Imports in Screens**: Screens never import `go_router` or call `Navigator.of(context)`.
 2. **Untouched NavigationScreen**: `lib/features/navigation/presentation/navigation_screen.dart` is registered at `/home` and acts as a standalone shell managing its 5 internal tabs.
 3. **Resilient Pop & Fallback**: `AppNavigator.pop` safely pops modal dialogs and bottom sheets via Flutter's `Navigator` before falling back to `GoRouter.pop()`.
-4. **Typed Arguments**: Parameters are strictly typed in `lib/routes/route_arguments.dart`.
+4. **Typed Arguments**: Parameters are strictly typed in `lib/core/navigation/route_arguments.dart`.
 
 ---
 

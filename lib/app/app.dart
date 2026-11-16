@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../core/navigation/app_router.dart';
 import '../core/theme/app_theme.dart';
-import '../routes/app_router.dart';
 
 class T9AApp extends StatelessWidget {
   const T9AApp({super.key});
