@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 Future<void> showWithdrawFundsSheet({
@@ -123,7 +124,7 @@ Future<void> showWithdrawFundsSheet({
                           final double validAmount = double.parse(
                             amountController.text.trim(),
                           );
-                          Navigator.pop(sheetContext);
+                          AppNavigator.pop(sheetContext);
                           onAmountValidated(validAmount);
                         },
                         style: ElevatedButton.styleFrom(

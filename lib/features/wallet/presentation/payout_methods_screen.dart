@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import 'bank_details_screen.dart';
 import 'widgets/bank_setup_widgets.dart';
 import 'widgets/payout_add_method_card.dart';
 import 'widgets/payout_method_tile.dart';
@@ -89,21 +89,21 @@ class _PayoutMethodsScreenState extends State<PayoutMethodsScreen> {
                   setState(() {
                     primaryIndex = index;
                   });
-                  Navigator.pop(sheetContext);
+                  AppNavigator.pop(sheetContext);
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
                 title: const Text('Remove Method'),
                 onTap: () {
-                  Navigator.pop(sheetContext);
+                  AppNavigator.pop(sheetContext);
                   _remove(index);
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.close),
                 title: const Text('Cancel'),
-                onTap: () => Navigator.pop(sheetContext),
+                onTap: () => AppNavigator.pop(sheetContext),
               ),
             ],
           ),
@@ -113,10 +113,7 @@ class _PayoutMethodsScreenState extends State<PayoutMethodsScreen> {
   }
 
   void _addAccount() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const BankDetailsScreen()),
-    );
+    AppNavigator.toBankDetails(context);
   }
 
   @override
@@ -173,8 +170,8 @@ class _PayoutMethodsScreenState extends State<PayoutMethodsScreen> {
           BankActionButton(
             text: 'Done',
             onPressed: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
+              if (AppNavigator.canPop(context)) {
+                AppNavigator.pop(context);
               } else {
                 _message('Payout methods ready for API integration');
               }

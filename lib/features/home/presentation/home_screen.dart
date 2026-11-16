@@ -5,8 +5,7 @@ import '../../../core/constants/app_network_images.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
-import '../../explore/presentation/explore_screen.dart';
-import '../../books/presentation/book_details_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'widgets/affordable_reads_section.dart';
 import 'widgets/community_spotlight_section.dart';
 import 'widgets/continue_reading_section.dart';
@@ -26,17 +25,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   void _openBook(String title, {String author = 'James Clear'}) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BookDetailsScreen(bookTitle: title, author: author),
-      ),
-    );
+    AppNavigator.toBookDetails(context, bookTitle: title, author: author);
   }
 
   void _searchBooks(String query) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const ExploreScreen()));
+    AppNavigator.toSearchResults(context, initialQuery: query);
   }
 
   final TextEditingController _searchController = TextEditingController();

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import 'bank_details_screen.dart';
 import 'widgets/bank_setup_widgets.dart';
 
 export 'widgets/bank_setup_widgets.dart';
@@ -11,10 +11,7 @@ class BankSetupScreen extends StatelessWidget {
   const BankSetupScreen({super.key});
 
   void _openBankDetails(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const BankDetailsScreen()),
-    );
+    AppNavigator.toBankDetails(context);
   }
 
   @override

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../shared/presentation/shells/auth_shell.dart';
 import 'widgets/otp_header.dart';
 import 'widgets/otp_heading_section.dart';
@@ -138,7 +139,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     await Future<void>.delayed(const Duration(seconds: 2));
 
     if (!mounted) return;
-    widget.onVerificationSuccess?.call();
+    if (widget.onVerificationSuccess != null) {
+      widget.onVerificationSuccess!.call();
+    } else {
+      AppNavigator.toHome(context, clearStack: true);
+    }
   }
 
   void _resendOtp() {
@@ -158,7 +163,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
       return;
     }
 
-    Navigator.of(context).maybePop();
+    AppNavigator.maybePop(context);
   }
 
   @override

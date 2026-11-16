@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_network_images.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../auth/presentation/widgets/header_icon_button.dart';
@@ -65,9 +66,7 @@ class _ReturnBookScreenState extends State<ReturnBookScreen> {
   }
 
   void _handleBack() {
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+    AppNavigator.maybePop(context);
   }
 
   @override

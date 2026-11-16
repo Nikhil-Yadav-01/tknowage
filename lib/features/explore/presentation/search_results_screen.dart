@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import '../../books/presentation/book_details_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'widgets/search_book_card.dart';
 import 'widgets/search_empty_state.dart';
 import 'widgets/search_models.dart';
@@ -125,23 +125,18 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     if (widget.onBookTap != null) {
       widget.onBookTap!(book);
     } else {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => BookDetailsScreen(
-            bookTitle: book.title,
-            author: book.author,
-            buyPrice: book.buyPrice,
-            rentPrice: book.rentPrice,
-          ),
-        ),
+      AppNavigator.toBookDetails(
+        context,
+        bookTitle: book.title,
+        author: book.author,
+        buyPrice: book.buyPrice,
+        rentPrice: book.rentPrice,
       );
     }
   }
 
   void _handleBack() {
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+    AppNavigator.maybePop(context);
   }
 
   @override

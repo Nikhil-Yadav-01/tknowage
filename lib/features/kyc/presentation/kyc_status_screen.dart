@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
-import 'verification_document_screen.dart';
 import 'widgets/kyc_benefits_card.dart';
 import 'widgets/kyc_hero_section.dart';
 import 'widgets/kyc_requirements_card.dart';
@@ -12,12 +12,7 @@ class KycStatusScreen extends StatelessWidget {
   const KycStatusScreen({super.key});
 
   void _startVerification(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const VerificationDocumentScreen(),
-      ),
-    );
+    AppNavigator.toKycDocument(context);
   }
 
   void _showPrivacyPolicy(BuildContext context) {
@@ -59,7 +54,7 @@ class KycStatusScreen extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: () => Navigator.pop(sheetContext),
+                    onPressed: () => AppNavigator.pop(sheetContext),
                     style: FilledButton.styleFrom(
                       backgroundColor: colors.primary,
                       foregroundColor: Colors.white,
@@ -86,7 +81,7 @@ class KycStatusScreen extends StatelessWidget {
       leading: IconButton(
         tooltip: 'Close',
         icon: Icon(Icons.close_rounded, color: colors.primary),
-        onPressed: () => Navigator.maybePop(context),
+        onPressed: () => AppNavigator.maybePop(context),
       ),
       actions: [
         Container(

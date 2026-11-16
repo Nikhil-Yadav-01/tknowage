@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import 'book_cart_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'widgets/book_about_card.dart';
 import 'widgets/book_action_buttons.dart';
 import 'widgets/book_availability_section.dart';
@@ -87,14 +87,11 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
     });
 
     if (!mounted) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BookCartScreen(
-          bookTitle: widget.bookTitle,
-          price: action == BookAction.rent ? widget.rentPrice : widget.buyPrice,
-          isRental: action == BookAction.rent,
-        ),
-      ),
+    AppNavigator.toBookCart(
+      context,
+      bookTitle: widget.bookTitle,
+      price: action == BookAction.rent ? widget.rentPrice : widget.buyPrice,
+      isRental: action == BookAction.rent,
     );
   }
 
@@ -105,9 +102,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
   }
 
   void _handleBack() {
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+    AppNavigator.maybePop(context);
   }
 
   void _handleShare() {

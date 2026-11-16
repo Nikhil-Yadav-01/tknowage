@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_network_images.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../domain/saved_address.dart';
-import 'confirm_location_screen.dart';
 import 'widgets/address_bottom_nav.dart';
 import 'widgets/address_card.dart';
 import 'widgets/address_form_sheet.dart';
@@ -93,7 +93,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                 );
               }
             });
-            Navigator.pop(sheetContext);
+            AppNavigator.pop(sheetContext);
             _showMessage(address != null ? 'Address updated' : 'Address added');
           },
         );
@@ -110,11 +110,11 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
           content: Text('Are you sure you want to delete "${address.title}"?'),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: () => AppNavigator.pop(dialogContext, false),
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: () => AppNavigator.pop(dialogContext, true),
               child: Text(
                 'Delete',
                 style: TextStyle(color: context.colors.error),
@@ -174,10 +174,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
           tooltip: 'Add address',
           icon: Icon(Icons.add_location_alt_outlined, color: colors.primary),
           onPressed: () async {
-            final result = await Navigator.push<Map<String, String>>(
-              context,
-              MaterialPageRoute(builder: (_) => const ConfirmLocationScreen()),
-            );
+            final result = await AppNavigator.toConfirmLocation(context);
 
             if (!mounted || result == null) return;
             _addFromMap(result);
@@ -246,12 +243,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
           NearbyMapView(
             mapImage: mapImage,
             onTap: () async {
-              final result = await Navigator.push<Map<String, String>>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ConfirmLocationScreen(),
-                ),
-              );
+              final result = await AppNavigator.toConfirmLocation(context);
 
               if (!mounted || result == null) return;
               _addFromMap(result);

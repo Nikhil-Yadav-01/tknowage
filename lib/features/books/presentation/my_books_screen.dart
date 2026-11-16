@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
-import '../../rentals/presentation/past_rental_details_screen.dart';
-import '../../returns/presentation/return_book_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'widgets/my_books_active_tab.dart';
 import 'widgets/my_books_history_tab.dart';
 import 'widgets/my_books_listed_tab.dart';
@@ -185,7 +184,7 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
                   leading: const Icon(Icons.edit_outlined),
                   title: const Text('Edit Listing'),
                   onTap: () {
-                    Navigator.pop(context);
+                    AppNavigator.pop(context);
                     _showMessage('Edit listing: ${book.title}');
                   },
                 ),
@@ -193,7 +192,7 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
                   leading: const Icon(Icons.visibility_outlined),
                   title: const Text('View Details'),
                   onTap: () {
-                    Navigator.pop(context);
+                    AppNavigator.pop(context);
                     _showMessage('View details: ${book.title}');
                   },
                 ),
@@ -207,7 +206,7 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
                     style: TextStyle(color: context.colors.error),
                   ),
                   onTap: () {
-                    Navigator.pop(context);
+                    AppNavigator.pop(context);
                     _showMessage('Remove listing: ${book.title}');
                   },
                 ),
@@ -296,15 +295,12 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
           books: _activeBooks,
           onExtend: (book) => _showMessage('Extend rental: ${book.title}'),
           onReturn: (book) {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ReturnBookScreen(
-                  bookTitle: book.title,
-                  author: book.author,
-                  dueText: book.remainingText,
-                  bookImageUrl: book.imageUrl,
-                ),
-              ),
+            AppNavigator.toReturnBook(
+              context,
+              bookTitle: book.title,
+              author: book.author,
+              dueText: book.remainingText,
+              bookImageUrl: book.imageUrl,
             );
           },
           onExploreTap: () => _showMessage('Explore Catalog clicked'),
@@ -329,30 +325,24 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
         return MyBooksHistoryTab(
           books: _historyBooks,
           onTap: (book) {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => PastRentalDetailsScreen(
-                  bookTitle: book.title,
-                  imageUrl: book.imageUrl,
-                  returnedDate: 'Returned ${book.date}',
-                  totalPaid: book.price,
-                ),
-              ),
+            AppNavigator.toPastRentalDetails(
+              context,
+              bookTitle: book.title,
+              imageUrl: book.imageUrl,
+              returnedDate: 'Returned ${book.date}',
+              totalPaid: book.price,
             );
           },
           onAction: (book) {
             if (book.type == HistoryType.purchase) {
               _showMessage('Download ${book.title}');
             } else {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PastRentalDetailsScreen(
-                    bookTitle: book.title,
-                    imageUrl: book.imageUrl,
-                    returnedDate: 'Returned ${book.date}',
-                    totalPaid: book.price,
-                  ),
-                ),
+              AppNavigator.toPastRentalDetails(
+                context,
+                bookTitle: book.title,
+                imageUrl: book.imageUrl,
+                returnedDate: 'Returned ${book.date}',
+                totalPaid: book.price,
               );
             }
           },

@@ -1,9 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
-import 'selfie_verification_screen.dart';
 import 'widgets/passport_form_section.dart';
 import 'widgets/passport_next_step_card.dart';
 import 'widgets/passport_progress_header.dart';
@@ -141,10 +141,7 @@ class _PassportVerificationScreenState
       return;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SelfieVerificationScreen()),
-    );
+    AppNavigator.toKycSelfie(context);
   }
 
   @override
@@ -192,7 +189,7 @@ class _PassportVerificationScreenState
             const SizedBox(height: 12),
             Center(
               child: TextButton(
-                onPressed: () => Navigator.maybePop(context),
+                onPressed: () => AppNavigator.maybePop(context),
                 child: Text(
                   "I'll complete this later",
                   style: TextStyle(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 void showPastRentalReviewDialog(
@@ -82,7 +83,7 @@ void showPastRentalReviewDialog(
             actions: [
               TextButton(
                 onPressed: () {
-                  Navigator.of(dialogContext).pop();
+                  AppNavigator.pop(dialogContext);
                 },
                 child: const Text('Cancel'),
               ),
@@ -90,7 +91,7 @@ void showPastRentalReviewDialog(
                 onPressed: selectedRating == 0
                     ? null
                     : () {
-                        Navigator.of(dialogContext).pop();
+                        AppNavigator.pop(dialogContext);
                         onSubmit(selectedRating, reviewController.text.trim());
                       },
                 style: ElevatedButton.styleFrom(

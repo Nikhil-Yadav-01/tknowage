@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
-import '../../books/presentation/book_details_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'search_results_screen.dart';
 import 'widgets/advanced_filter_sheet.dart';
 import 'widgets/explore_affordable_section.dart';
@@ -27,47 +27,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   void _openSearchResults(String query) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) {
-          return SearchResultsScreen(
-            initialQuery: query,
-            books: searchBooks,
-            activeFilters: const [
-              SearchFilterChipData(id: 'service', label: 'Rent'),
-              SearchFilterChipData(
-                id: 'price',
-                label: '< ${AppFormatters.rupeeSymbol}50/day',
-              ),
-              SearchFilterChipData(id: 'distance', label: 'Within 5 km'),
-            ],
-            onSearch: (newQuery) {
-              debugPrint('Search: $newQuery');
-            },
-            onFilterPressed: () {
-              // Yahan reusable advanced filter sheet open karo.
-            },
-            onFilterRemoved: (filter) {
-              debugPrint('Removed filter: ${filter.id}');
-            },
-            onBookTap: (book) {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => BookDetailsScreen(
-                    bookTitle: book.title,
-                    author: book.author,
-                    buyPrice: book.buyPrice,
-                    rentPrice: book.rentPrice,
-                  ),
-                ),
-              );
-            },
-            onFavoriteChanged: (book) {
-              debugPrint('${book.title}: ${book.isFavorite}');
-            },
-          );
-        },
-      ),
+    AppNavigator.toSearchResults(
+      context,
+      initialQuery: query,
+      books: searchBooks,
+      activeFilters: const [
+        SearchFilterChipData(id: 'service', label: 'Rent'),
+        SearchFilterChipData(
+          id: 'price',
+          label: '< ${AppFormatters.rupeeSymbol}50/day',
+        ),
+        SearchFilterChipData(id: 'distance', label: 'Within 5 km'),
+      ],
     );
   }
 
@@ -115,12 +86,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     String title = "Atomic Habits",
     String author = "James Clear",
   }) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            BookDetailsScreen(bookTitle: title, author: author),
-      ),
-    );
+    AppNavigator.toBookDetails(context, bookTitle: title, author: author);
   }
 
   Future<void> _openFilters() async {

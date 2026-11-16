@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+
+import '../../features/explore/presentation/widgets/search_models.dart';
+import '../../features/kyc/presentation/verification_status_screen.dart';
+import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
+import 'app_navigation_service.dart';
+import 'go_router_navigation_service.dart';
+
+/// Centralized Router-Agnostic Navigation Facade for T9A.
+///
+/// Use `AppNavigator.toX(context, ...)` or `context.nav.toX(...)`.
+/// The underlying navigation engine is decoupled and can be swapped in 1 line
+/// by assigning `AppNavigator.service = MyCustomNavigationService();`.
+class AppNavigator {
+  AppNavigator._();
+
+  /// The active navigation service engine (defaults to GoRouter implementation).
+  static AppNavigationService service = GoRouterNavigationService();
+
+  // Core Primitives
+  static Future<T?> push<T>(BuildContext context, String path, {Object? extra}) =>
+      service.push<T>(context, path, extra: extra);
+
+  static void go(BuildContext context, String path, {Object? extra}) =>
+      service.go(context, path, extra: extra);
+
+  static void replace(BuildContext context, String path, {Object? extra}) =>
+      service.replace(context, path, extra: extra);
+
+  static void pop<T>(BuildContext context, [T? result]) =>
+      service.pop<T>(context, result);
+
+  static void maybePop(BuildContext context) => service.maybePop(context);
+
+  static bool canPop(BuildContext context) => service.canPop(context);
+
+  // Core & Auth Routes
+  static void toSplash(BuildContext context) => service.toSplash(context);
+
+  static void toOnboarding(BuildContext context, {bool replace = true}) =>
+      service.toOnboarding(context, replace: replace);
+
+  static void toLogin(BuildContext context, {bool clearStack = false}) =>
+      service.toLogin(context, clearStack: clearStack);
+
+  static void toOtp(BuildContext context, {required String phoneNumber}) =>
+      service.toOtp(context, phoneNumber: phoneNumber);
+
+  static void toSignup(BuildContext context) => service.toSignup(context);
+
+  static void toHome(BuildContext context, {bool clearStack = false}) =>
+      service.toHome(context, clearStack: clearStack);
+
+  // Books & Explore Routes
+  static void toBookDetails(
+    BuildContext context, {
+    required String bookTitle,
+    required String author,
+    double? buyPrice,
+    double? rentPrice,
+  }) =>
+      service.toBookDetails(
+        context,
+        bookTitle: bookTitle,
+        author: author,
+        buyPrice: buyPrice,
+        rentPrice: rentPrice,
+      );
+
+  static void toBookCart(
+    BuildContext context, {
+    required String bookTitle,
+    required double price,
+    bool isRental = false,
+  }) =>
+      service.toBookCart(
+        context,
+        bookTitle: bookTitle,
+        price: price,
+        isRental: isRental,
+      );
+
+  static void toBookCheckout(
+    BuildContext context, {
+    required String bookTitle,
+    required double total,
+    bool isRental = false,
+  }) =>
+      service.toBookCheckout(
+        context,
+        bookTitle: bookTitle,
+        total: total,
+        isRental: isRental,
+      );
+
+  static void toSearchResults(
+    BuildContext context, {
+    required String initialQuery,
+    List<SearchBookItem> books = const [],
+    List<SearchFilterChipData> activeFilters = const [],
+  }) =>
+      service.toSearchResults(
+        context,
+        initialQuery: initialQuery,
+        books: books,
+        activeFilters: activeFilters,
+      );
+
+  // KYC Routes
+  static void toKycStatus(BuildContext context) => service.toKycStatus(context);
+
+  static void toKycDocument(BuildContext context) =>
+      service.toKycDocument(context);
+
+  static void toKycAadhaar(BuildContext context) =>
+      service.toKycAadhaar(context);
+
+  static void toKycPassport(BuildContext context) =>
+      service.toKycPassport(context);
+
+  static void toKycSelfie(BuildContext context, {bool replace = false}) =>
+      service.toKycSelfie(context, replace: replace);
+
+  static void toKycVerificationStatus(
+    BuildContext context, {
+    bool replace = false,
+    KycReviewStatus status = KycReviewStatus.underReview,
+    String? capturedSelfiePath,
+    bool submissionConfirmed = false,
+  }) =>
+      service.toKycVerificationStatus(
+        context,
+        replace: replace,
+        status: status,
+        capturedSelfiePath: capturedSelfiePath,
+        submissionConfirmed: submissionConfirmed,
+      );
+
+  // Wallet Routes
+  static void toWalletPayouts(BuildContext context) =>
+      service.toWalletPayouts(context);
+
+  static void toPayoutMethods(
+    BuildContext context, {
+    PayoutMethodItem? initialBank,
+    String? initialUpi,
+    bool defaultToUpi = false,
+  }) =>
+      service.toPayoutMethods(
+        context,
+        initialBank: initialBank,
+        initialUpi: initialUpi,
+        defaultToUpi: defaultToUpi,
+      );
+
+  static void toBankDetails(BuildContext context) =>
+      service.toBankDetails(context);
+
+  static void toBankSetup(BuildContext context) =>
+      service.toBankSetup(context);
+
+  static void toPaymentVerification(
+    BuildContext context, {
+    required String bankName,
+    required String accountLast4,
+    required String accountHolder,
+    required String accountType,
+    required String ifsc,
+  }) =>
+      service.toPaymentVerification(
+        context,
+        bankName: bankName,
+        accountLast4: accountLast4,
+        accountHolder: accountHolder,
+        accountType: accountType,
+        ifsc: ifsc,
+      );
+
+  // Rentals & Returns Routes
+  static void toRentalHistory(BuildContext context) =>
+      service.toRentalHistory(context);
+
+  static void toActiveRentalDetails(BuildContext context) =>
+      service.toActiveRentalDetails(context);
+
+  static void toPastRentalDetails(
+    BuildContext context, {
+    required String bookTitle,
+    required String imageUrl,
+    required String returnedDate,
+    required String totalPaid,
+  }) =>
+      service.toPastRentalDetails(
+        context,
+        bookTitle: bookTitle,
+        imageUrl: imageUrl,
+        returnedDate: returnedDate,
+        totalPaid: totalPaid,
+      );
+
+  static void toReturnBook(
+    BuildContext context, {
+    required String bookTitle,
+    required String author,
+    required String dueText,
+    String? bookImageUrl,
+  }) =>
+      service.toReturnBook(
+        context,
+        bookTitle: bookTitle,
+        author: author,
+        dueText: dueText,
+        bookImageUrl: bookImageUrl,
+      );
+
+  // Address Routes
+  static void toSavedAddresses(BuildContext context) =>
+      service.toSavedAddresses(context);
+
+  static Future<Map<String, String>?> toConfirmLocation(
+    BuildContext context, {
+    String? initialAddress,
+  }) =>
+      service.toConfirmLocation(context, initialAddress: initialAddress);
+}
+
+/// Extension providing fluent `context.nav` syntax.
+extension AppNavigatorContext on BuildContext {
+  AppNavigationService get nav => AppNavigator.service;
+}

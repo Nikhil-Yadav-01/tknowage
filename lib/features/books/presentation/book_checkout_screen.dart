@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/custom_button.dart';
@@ -129,7 +130,7 @@ class _BookCheckoutScreenState extends State<BookCheckoutScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(ctx),
+                  onPressed: () => AppNavigator.pop(ctx),
                   child: const Text('OK'),
                 ),
               ],

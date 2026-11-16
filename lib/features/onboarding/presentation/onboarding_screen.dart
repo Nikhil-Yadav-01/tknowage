@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/design/app_durations.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/primary_button.dart';
-import '../../auth/presentation/login_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../domain/models/onboarding_model.dart';
 import 'widgets/onboarding_bottom_caption.dart';
 import 'widgets/onboarding_header.dart';
@@ -57,9 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _openLoginScreen() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
-    );
+    AppNavigator.toLogin(context);
   }
 
   @override

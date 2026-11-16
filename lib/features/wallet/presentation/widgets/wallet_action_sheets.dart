@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 void showWalletWithdrawSheet(
@@ -127,7 +128,7 @@ void showWalletWithdrawSheet(
                         return;
                       }
 
-                      Navigator.of(sheetContext).pop();
+                      AppNavigator.pop(sheetContext);
                       onConfirm(amount);
                     },
                     style: ElevatedButton.styleFrom(
@@ -255,7 +256,7 @@ void showWalletAddMoneySheet(
                         return;
                       }
 
-                      Navigator.of(sheetContext).pop();
+                      AppNavigator.pop(sheetContext);
                       onContinue(amount);
                     },
                     style: ElevatedButton.styleFrom(

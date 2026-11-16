@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import 'active_rental_details_screen.dart';
 import 'widgets/rental_history_bottom_nav.dart';
 import 'widgets/rental_history_card.dart';
 import 'widgets/rental_history_header.dart';
@@ -122,12 +122,7 @@ class _RentalHistoryScreenState extends State<RentalHistoryScreen> {
                       return RentalHistoryCard(
                         rental: item,
                         onTapDetails: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ActiveRentalDetailsScreen(),
-                            ),
-                          );
+                          AppNavigator.toActiveRentalDetails(context);
                         },
                       );
                     },

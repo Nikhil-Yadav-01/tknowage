@@ -1,9 +1,10 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
-import 'verification_status_screen.dart';
+import 'verification_status_screen.dart' show KycReviewStatus;
 import 'widgets/selfie_camera_preview.dart';
 import 'widgets/selfie_instructions_card.dart';
 
@@ -210,16 +211,13 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
           actions: [
             ElevatedButton(
               onPressed: () {
-                Navigator.pop(dialogContext);
-                Navigator.pushReplacement(
+                AppNavigator.pop(dialogContext);
+                AppNavigator.toKycVerificationStatus(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) => VerificationStatusScreen(
-                      status: KycReviewStatus.underReview,
-                      capturedSelfiePath: capturedPath,
-                      submissionConfirmed: false,
-                    ),
-                  ),
+                  replace: true,
+                  status: KycReviewStatus.underReview,
+                  capturedSelfiePath: capturedPath,
+                  submissionConfirmed: false,
                 );
               },
               style: ElevatedButton.styleFrom(

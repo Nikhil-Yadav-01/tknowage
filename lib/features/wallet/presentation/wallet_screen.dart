@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import 'widgets/wallet_action_sheets.dart';
@@ -57,9 +58,7 @@ class _WalletScreenState extends State<WalletScreen> {
   ];
 
   void _handleBack() {
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+    AppNavigator.maybePop(context);
   }
 
   void _showMessage(String message) {

@@ -4,7 +4,7 @@ import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/custom_button.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import 'book_checkout_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 
 class BookCartScreen extends StatefulWidget {
   const BookCartScreen({
@@ -149,15 +149,11 @@ class _BookCartScreenState extends State<BookCartScreen> {
       ),
       bottomActionBar: CustomButton(
         text: AppStrings.proceedToCheckout,
-        onPressed: () => Navigator.push(
+        onPressed: () => AppNavigator.toBookCheckout(
           context,
-          MaterialPageRoute(
-            builder: (_) => BookCheckoutScreen(
-              bookTitle: widget.bookTitle,
-              total: widget.price * quantity,
-              isRental: widget.isRental,
-            ),
-          ),
+          bookTitle: widget.bookTitle,
+          total: widget.price * quantity,
+          isRental: widget.isRental,
         ),
       ),
     );

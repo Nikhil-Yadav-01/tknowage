@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'widgets/earnings_chart_section.dart';
@@ -91,7 +92,7 @@ class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
       bottomNavigationBar: WalletBottomNav(
         onTabSelected: (index) {
           if (index == 3) {
-            Navigator.maybePop(context);
+            AppNavigator.maybePop(context);
           } else if (index != 2) {
             const tabNames = ['Home', 'Market', 'Wallet', 'Profile'];
             _showMessage('${tabNames[index]} navigation not connected');

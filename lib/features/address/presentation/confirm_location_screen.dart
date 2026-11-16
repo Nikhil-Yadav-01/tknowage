@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_network_images.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import 'widgets/address_form_field.dart';
 import 'widgets/address_label_selector.dart';
@@ -60,7 +61,7 @@ class _ConfirmLocationScreenState extends State<ConfirmLocationScreen> {
       'landmark': _landmarkController.text.trim(),
     };
 
-    Navigator.pop(context, result);
+    AppNavigator.pop(context, result);
   }
 
   @override
@@ -81,7 +82,7 @@ class _ConfirmLocationScreenState extends State<ConfirmLocationScreen> {
               left: 0,
               right: 0,
               child: ConfirmLocationTopBar(
-                onBack: () => Navigator.maybePop(context),
+                onBack: () => AppNavigator.maybePop(context),
                 onAddLocation: () =>
                     _showMessage('Select a location on the map'),
               ),

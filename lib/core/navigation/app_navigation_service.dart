@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import '../../features/explore/presentation/widgets/search_models.dart';
+import '../../features/kyc/presentation/verification_status_screen.dart';
+import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
+
+/// Abstract contract for router-agnostic application navigation.
+///
+/// Screens interact exclusively with this contract through `AppNavigator`,
+/// ensuring complete decoupling from any specific routing package.
+abstract class AppNavigationService {
+  // Primitives
+  Future<T?> push<T>(BuildContext context, String path, {Object? extra});
+  void go(BuildContext context, String path, {Object? extra});
+  void replace(BuildContext context, String path, {Object? extra});
+  void pop<T>(BuildContext context, [T? result]);
+  void maybePop(BuildContext context);
+  bool canPop(BuildContext context);
+
+  // Core & Auth Routes
+  void toSplash(BuildContext context);
+  void toOnboarding(BuildContext context, {bool replace = true});
+  void toLogin(BuildContext context, {bool clearStack = false});
+  void toOtp(BuildContext context, {required String phoneNumber});
+  void toSignup(BuildContext context);
+  void toHome(BuildContext context, {bool clearStack = false});
+
+  // Books & Explore Routes
+  void toBookDetails(
+    BuildContext context, {
+    required String bookTitle,
+    required String author,
+    double? buyPrice,
+    double? rentPrice,
+  });
+  void toBookCart(
+    BuildContext context, {
+    required String bookTitle,
+    required double price,
+    bool isRental = false,
+  });
+  void toBookCheckout(
+    BuildContext context, {
+    required String bookTitle,
+    required double total,
+    bool isRental = false,
+  });
+  void toSearchResults(
+    BuildContext context, {
+    required String initialQuery,
+    List<SearchBookItem> books = const [],
+    List<SearchFilterChipData> activeFilters = const [],
+  });
+
+  // KYC Routes
+  void toKycStatus(BuildContext context);
+  void toKycDocument(BuildContext context);
+  void toKycAadhaar(BuildContext context);
+  void toKycPassport(BuildContext context);
+  void toKycSelfie(BuildContext context, {bool replace = false});
+  void toKycVerificationStatus(
+    BuildContext context, {
+    bool replace = false,
+    KycReviewStatus status = KycReviewStatus.underReview,
+    String? capturedSelfiePath,
+    bool submissionConfirmed = false,
+  });
+
+  // Wallet Routes
+  void toWalletPayouts(BuildContext context);
+  void toPayoutMethods(
+    BuildContext context, {
+    PayoutMethodItem? initialBank,
+    String? initialUpi,
+    bool defaultToUpi = false,
+  });
+  void toBankDetails(BuildContext context);
+  void toBankSetup(BuildContext context);
+  void toPaymentVerification(
+    BuildContext context, {
+    required String bankName,
+    required String accountLast4,
+    required String accountHolder,
+    required String accountType,
+    required String ifsc,
+  });
+
+  // Rentals & Returns Routes
+  void toRentalHistory(BuildContext context);
+  void toActiveRentalDetails(BuildContext context);
+  void toPastRentalDetails(
+    BuildContext context, {
+    required String bookTitle,
+    required String imageUrl,
+    required String returnedDate,
+    required String totalPaid,
+  });
+  void toReturnBook(
+    BuildContext context, {
+    required String bookTitle,
+    required String author,
+    required String dueText,
+    String? bookImageUrl,
+  });
+
+  // Address Routes
+  void toSavedAddresses(BuildContext context);
+  Future<Map<String, String>?> toConfirmLocation(BuildContext context, {String? initialAddress});
+}

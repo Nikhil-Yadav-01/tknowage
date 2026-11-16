@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'bank_setup_screen.dart';
-import 'payment_verification_screen.dart';
 import 'widgets/bank_details_widgets.dart';
 
 export 'widgets/bank_details_widgets.dart';
@@ -43,17 +43,13 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
       );
       return;
     }
-    Navigator.push(
+    AppNavigator.toPaymentVerification(
       context,
-      MaterialPageRoute(
-        builder: (_) => PaymentVerificationScreen(
-          bankName: 'Bank account',
-          accountLast4: a.substring(a.length - 4),
-          accountType: accountType,
-          accountHolder: holder.text.trim(),
-          ifsc: ifsc.text.toUpperCase().trim(),
-        ),
-      ),
+      bankName: 'Bank account',
+      accountLast4: a.substring(a.length - 4),
+      accountType: accountType,
+      accountHolder: holder.text.trim(),
+      ifsc: ifsc.text.toUpperCase().trim(),
     );
   }
 

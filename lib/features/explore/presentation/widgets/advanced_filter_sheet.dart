@@ -3,6 +3,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 enum FilterServiceType { rent, buy, both }
@@ -153,7 +154,7 @@ class _AdvancedFilterSheetState extends State<AdvancedFilterSheet> {
   }
 
   void _applyFilters() {
-    Navigator.of(context).pop(_filter);
+    AppNavigator.pop(context, _filter);
   }
 
   @override
@@ -234,7 +235,7 @@ class _AdvancedFilterSheetState extends State<AdvancedFilterSheet> {
           ),
           IconButton(
             onPressed: () {
-              Navigator.of(context).pop();
+              AppNavigator.pop(context);
             },
             icon: Icon(Icons.close_rounded, color: _onSurfaceVariant),
           ),

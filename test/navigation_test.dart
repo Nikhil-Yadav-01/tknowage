@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/app/app.dart';
+import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/features/books/presentation/book_details_screen.dart';
+import 'package:tknowage/features/address/presentation/confirm_location_screen.dart';
+
+void main() {
+  testWidgets('Navigation to BookDetails and ConfirmLocation test', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const T9AApp());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final BuildContext context = tester.element(find.byType(MaterialApp));
+
+    // Navigate to Home
+    AppNavigator.toHome(context, clearStack: true);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Now navigate to Book Details
+    final BuildContext homeContext = tester.element(find.byType(MaterialApp));
+    AppNavigator.toBookDetails(homeContext, bookTitle: 'Test Book', author: 'Test Author');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Expect BookDetailsScreen to be displayed
+    expect(find.byType(BookDetailsScreen), findsOneWidget);
+
+    // Pop back
+    final BuildContext bookContext = tester.element(find.byType(BookDetailsScreen));
+    AppNavigator.pop(bookContext);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Now test Confirm Location
+    final BuildContext currentContext = tester.element(find.byType(MaterialApp));
+    AppNavigator.toConfirmLocation(currentContext);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Expect ConfirmLocationScreen to be displayed
+    expect(find.byType(ConfirmLocationScreen), findsOneWidget);
+  });
+}

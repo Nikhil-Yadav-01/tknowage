@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../shared/presentation/shells/auth_shell.dart';
-import '../../navigation/presentation/navigation_screen.dart';
-import 'otp_verification_screen.dart';
-import 'signup_step1_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'widgets/auth_branding.dart';
 import 'widgets/auth_footer.dart';
 import 'widgets/login_form_card.dart';
@@ -63,81 +61,12 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = false;
     });
 
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (otpContext) {
-          return OtpVerificationScreen(
-            maskedMobileNumber: '+91 98XXX XXX01',
-            onBack: () {
-              Navigator.of(otpContext).pop();
-            },
-            onChangeMobileNumber: () {
-              Navigator.of(otpContext).pop();
-            },
-            onVerificationSuccess: () {
-              _openNavigationScreen(otpContext);
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  void _openNavigationScreen(BuildContext navigationContext) {
-    Navigator.of(navigationContext).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (context) {
-          return const NavigationScreen();
-        },
-      ),
-      (route) => false,
-    );
+    AppNavigator.toOtp(context, phoneNumber: '+91 98XXX XXX01');
   }
 
   void _handleSignUp() {
     FocusScope.of(context).unfocus();
-
-    Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 450),
-        reverseTransitionDuration: const Duration(milliseconds: 350),
-        pageBuilder: (signupContext, animation, secondaryAnimation) {
-          return SignupStep1Screen(
-            onLogin: () {
-              Navigator.of(signupContext).pop();
-            },
-            onCompleteKyc: () {
-              ScaffoldMessenger.of(signupContext)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text(AppStrings.kycIntegrationPending),
-                  ),
-                );
-            },
-            onExploreBooks: () {
-              _openNavigationScreen(signupContext);
-            },
-          );
-        },
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final Animation<double> fadeAnimation = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeInOut,
-          );
-
-          final Animation<Offset> slideAnimation = Tween<Offset>(
-            begin: const Offset(1, 0),
-            end: Offset.zero,
-          ).animate(fadeAnimation);
-
-          return FadeTransition(
-            opacity: fadeAnimation,
-            child: SlideTransition(position: slideAnimation, child: child),
-          );
-        },
-      ),
-    );
+    AppNavigator.toSignup(context);
   }
 
   void _handleGoogleLogin() {

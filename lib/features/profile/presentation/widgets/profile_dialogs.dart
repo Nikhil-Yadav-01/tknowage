@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 void showEditProfileSheet(
@@ -93,7 +94,7 @@ void showEditProfileSheet(
                   height: 52,
                   child: ElevatedButton(
                     onPressed: () {
-                      Navigator.of(sheetContext).pop();
+                      AppNavigator.pop(sheetContext);
                       onSave(
                         nameController.text.trim(),
                         emailController.text.trim(),
@@ -151,13 +152,13 @@ void showLogoutConfirmDialog(
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(dialogContext).pop();
+              AppNavigator.pop(dialogContext);
             },
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
-              Navigator.of(dialogContext).pop();
+              AppNavigator.pop(dialogContext);
               onConfirm();
             },
             style: ElevatedButton.styleFrom(

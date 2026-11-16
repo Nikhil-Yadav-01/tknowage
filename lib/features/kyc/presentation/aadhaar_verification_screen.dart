@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import 'widgets/aadhaar_consent_card.dart';
@@ -131,7 +132,7 @@ class _AadhaarVerificationScreenState extends State<AadhaarVerificationScreen> {
                     ),
                     IconButton(
                       onPressed: () {
-                        Navigator.pop(dialogContext, false);
+                        AppNavigator.pop(dialogContext, false);
                       },
                       icon: const Icon(Icons.close, color: Colors.white),
                     ),
@@ -171,7 +172,7 @@ class _AadhaarVerificationScreenState extends State<AadhaarVerificationScreen> {
                 const SizedBox(height: 22),
                 ElevatedButton.icon(
                   onPressed: () {
-                    Navigator.pop(dialogContext, true);
+                    AppNavigator.pop(dialogContext, true);
                   },
                   icon: const Icon(Icons.camera_alt_outlined),
                   label: const Text('Simulate Capture'),

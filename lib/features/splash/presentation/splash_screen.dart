@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/design/app_gradients.dart';
 import '../../../core/design/app_durations.dart';
-import '../../onboarding/presentation/onboarding_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'widgets/branding.dart';
 import 'widgets/floating_book.dart';
 import 'widgets/footer.dart';
@@ -64,33 +64,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _openOnboardingScreen() {
     if (!mounted) return;
-
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 500),
-        reverseTransitionDuration: const Duration(milliseconds: 350),
-        pageBuilder: (context, animation, secondaryAnimation) {
-          return const OnboardingScreen();
-        },
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final curvedAnimation = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeInOut,
-          );
-
-          return FadeTransition(
-            opacity: curvedAnimation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.08, 0),
-                end: Offset.zero,
-              ).animate(curvedAnimation),
-              child: child,
-            ),
-          );
-        },
-      ),
-    );
+    AppNavigator.toOnboarding(context, replace: true);
   }
 
   @override

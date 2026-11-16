@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import 'widgets/auth_stepper.dart';
 import 'widgets/signup_steps.dart';
@@ -217,7 +218,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
       if (widget.onLogin != null) {
         widget.onLogin!.call();
       } else {
-        Navigator.of(context).maybePop();
+        AppNavigator.maybePop(context);
       }
 
       return;
@@ -290,7 +291,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
       return;
     }
 
-    _showMessage(AppStrings.booksIntegrationPending);
+    AppNavigator.toHome(context, clearStack: true);
   }
 
   void _showMessage(String message) {

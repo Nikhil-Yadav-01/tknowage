@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'widgets/past_rental_book_hero.dart';
@@ -69,9 +70,7 @@ class _PastRentalDetailsScreenState extends State<PastRentalDetailsScreen> {
   ];
 
   void _handleBack() {
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+    AppNavigator.maybePop(context);
   }
 
   void _showMessage(String message) {

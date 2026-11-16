@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_network_images.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
-import '../../address/presentation/saved_addresses_screen.dart';
-import '../../kyc/presentation/kyc_status_screen.dart';
-import '../../rentals/presentation/rental_history_screen.dart';
-import '../../wallet/presentation/wallet_payouts_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'widgets/profile_dialogs.dart';
 import 'widgets/profile_header_card.dart';
 import 'widgets/profile_settings_group.dart';
@@ -109,48 +106,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: 'My KYC Status',
                 subtitle: 'Verified',
                 subtitleIcon: Icons.check_circle_rounded,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const KycStatusScreen()),
-                  );
-                },
+                onTap: () => AppNavigator.toKycStatus(context),
               ),
               ProfileSettingsTile(
                 icon: Icons.account_balance_wallet_outlined,
                 title: 'Wallet & Payouts',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const WalletPayoutsScreen(),
-                    ),
-                  );
-                },
+                onTap: () => AppNavigator.toWalletPayouts(context),
               ),
               ProfileSettingsTile(
                 icon: Icons.menu_book_outlined,
                 title: 'Rental History',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const RentalHistoryScreen(),
-                    ),
-                  );
-                },
+                onTap: () => AppNavigator.toRentalHistory(context),
               ),
               ProfileSettingsTile(
                 icon: Icons.location_on_outlined,
                 title: 'Saved Addresses',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const SavedAddressesScreen(),
-                    ),
-                  );
-                },
+                onTap: () => AppNavigator.toSavedAddresses(context),
               ),
             ],
           ),

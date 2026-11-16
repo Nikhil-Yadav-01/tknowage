@@ -13,7 +13,7 @@ class HomeDashboardSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: SizedBox(
-        height: 94,
+        height: 115,
         child: ListView.separated(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           scrollDirection: Axis.horizontal,
@@ -46,7 +46,7 @@ class GlassDashboardCard extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
           width: 145,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             color: appThemeColors.glassSurface,
             borderRadius: BorderRadius.circular(22),
@@ -62,6 +62,7 @@ class GlassDashboardCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 item.title,

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import 'payout_methods_screen.dart';
 import 'widgets/bank_setup_widgets.dart';
 import 'widgets/payment_bank_status_card.dart';
 import 'widgets/payment_preferred_method_card.dart';
 import 'widgets/payment_upi_section.dart';
+import 'widgets/payout_method_tile.dart';
 
 class PaymentVerificationScreen extends StatefulWidget {
   final String bankName;
@@ -68,19 +69,15 @@ class _PaymentVerificationScreenState extends State<PaymentVerificationScreen> {
       return;
     }
 
-    Navigator.push(
+    AppNavigator.toPayoutMethods(
       context,
-      MaterialPageRoute(
-        builder: (_) => PayoutMethodsScreen(
-          initialBank: PayoutMethodItem(
-            title: '${widget.bankName} •••• ${widget.accountLast4}',
-            subtitle: '${widget.accountType} Account • ${widget.accountHolder}',
-            isBank: true,
-          ),
-          initialUpi: upiFormatValid ? upi.text.trim() : null,
-          defaultToUpi: preferUpi && upiFormatValid,
-        ),
+      initialBank: PayoutMethodItem(
+        title: '${widget.bankName} •••• ${widget.accountLast4}',
+        subtitle: '${widget.accountType} Account • ${widget.accountHolder}',
+        isBank: true,
       ),
+      initialUpi: upiFormatValid ? upi.text.trim() : null,
+      defaultToUpi: preferUpi && upiFormatValid,
     );
   }
 
@@ -155,7 +152,7 @@ class _PaymentVerificationScreenState extends State<PaymentVerificationScreen> {
             onPressed: _next,
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => AppNavigator.pop(context),
             child: const Text('Back to Bank Details'),
           ),
         ],

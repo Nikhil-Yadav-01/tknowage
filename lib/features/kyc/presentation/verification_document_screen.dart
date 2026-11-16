@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
-import 'aadhaar_verification_screen.dart';
-import 'passport_verification_screen.dart';
+import '../../../core/navigation/app_navigator.dart';
 import 'widgets/kyc_models.dart';
 import 'widgets/verification_document_card.dart';
 
@@ -51,15 +50,9 @@ class _VerificationDocumentScreenState
     setState(() => selectedDocument = document.title);
 
     if (document.title == 'Aadhaar Card') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const AadhaarVerificationScreen()),
-      );
+      AppNavigator.toKycAadhaar(context);
     } else if (document.title == 'Passport') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const PassportVerificationScreen()),
-      );
+      AppNavigator.toKycPassport(context);
     } else {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()

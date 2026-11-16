@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/design/app_sizes.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A top app bar for inner screens.
@@ -49,7 +50,7 @@ class ScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
                 if (onBack != null) {
                   onBack!();
                 } else {
-                  Navigator.maybePop(context);
+                  AppNavigator.maybePop(context);
                 }
               },
             )

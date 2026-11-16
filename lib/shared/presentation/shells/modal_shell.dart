@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/design/app_sizes.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/responsive/responsive.dart';
 import '../../../core/utils/context_extensions.dart';
 
@@ -121,7 +122,7 @@ class ModalShell extends StatelessWidget {
                       if (onClose != null) {
                         onClose!();
                       } else {
-                        Navigator.of(context).maybePop();
+                        AppNavigator.maybePop(context);
                       }
                     },
                   ),
