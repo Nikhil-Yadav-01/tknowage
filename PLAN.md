@@ -50,12 +50,25 @@ flowchart TD
 - Preserved strict constraint: `NavigationScreen` left **100% untouched**.
 - Verified zero static analysis errors/warnings (`dart analyze`).
 
-### [ ] Phase 3: Riverpod Core Setup (Next)
-- [ ] Add `flutter_riverpod` (v2.6+ / v3) to `pubspec.yaml`.
-- [ ] Wrap application root in `ProviderScope` in `lib/main.dart`.
-- [ ] Establish global providers in `lib/core/` (network client, secure storage, shared preferences).
+### [x] Phase 3: Riverpod Core & State Infrastructure (Done)
+- Added `flutter_riverpod: ^2.6.1` to `pubspec.yaml`.
+- Wrapped application root with `ProviderScope` in `lib/main.dart`.
+- Created centralized failure domain `lib/core/errors/app_failure.dart`.
+- Established standardized Approach A state handling component: `lib/shared/presentation/components/async_state_view.dart`.
+- Created centralized frosted glass `AppSnackBar` with depleting progress bar in `lib/shared/presentation/components/app_snackbar.dart` and fluent extensions in `lib/core/utils/context_extensions.dart`.
 
-### [ ] Phase 4: Domain Models & Repository Contracts
+### [x] Benchmark Feature: Home Screen Riverpod Migration (Done)
+- Migrated `lib/features/home/` to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`HomeFeedData`, `BookItem`, `DashboardItem`, `CafeItem`, etc.) and abstract `HomeRepository`.
+  - **Data**: `MockHomeRepository` and `homeRepositoryProvider`.
+  - **Presentation**: `HomeController` (`AutoDisposeAsyncNotifier<HomeFeedData>`), `HomeLoadingSkeleton`, and `HomeScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView` and pull-to-refresh.
+- Comprehensive test coverage:
+  - `test/features/home/home_controller_test.dart` (unit tests for loading, errors, refresh, and optimistic favorites).
+  - `test/features/home/mock_home_repository_test.dart` (mock repository tests).
+  - `test/features/home/home_screen_test.dart` (widget tests for loading skeleton, error view with retry, and full feed).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (`flutter test`).
+
+### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
   - `Book`, `Author`, `Category`
   - `User`, `AuthToken`

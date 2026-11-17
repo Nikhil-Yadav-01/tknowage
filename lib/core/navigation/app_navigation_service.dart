@@ -19,10 +19,11 @@ abstract class AppNavigationService {
   // Core & Auth Routes
   void toSplash(BuildContext context);
   void toOnboarding(BuildContext context, {bool replace = true});
-  void toLogin(BuildContext context, {bool clearStack = false});
+  void toLogin(BuildContext context, {bool clearStack = true});
   void toOtp(BuildContext context, {required String phoneNumber});
   void toSignup(BuildContext context);
-  void toHome(BuildContext context, {bool clearStack = false});
+  void toHome(BuildContext context, {bool clearStack = true});
+  void toOfflineBooks(BuildContext context);
 
   // Books & Explore Routes
   void toBookDetails(

@@ -13,7 +13,7 @@ class HomeDashboardSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: SizedBox(
-        height: 115,
+        height: 120,
         child: ListView.separated(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           scrollDirection: Axis.horizontal,
@@ -46,7 +46,7 @@ class GlassDashboardCard extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
           width: 145,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             color: appThemeColors.glassSurface,
             borderRadius: BorderRadius.circular(22),
@@ -78,7 +78,7 @@ class GlassDashboardCard extends StatelessWidget {
               Text(
                 item.value,
                 style: TextStyle(
-                  color: item.color,
+                  color: _getItemColor(context, item.type),
                   fontSize: 23,
                   fontWeight: FontWeight.w700,
                 ),
@@ -88,5 +88,19 @@ class GlassDashboardCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Color _getItemColor(BuildContext context, DashboardItemType type) {
+    final colors = context.colors;
+    switch (type) {
+      case DashboardItemType.rented:
+        return colors.primary;
+      case DashboardItemType.active:
+        return colors.secondary;
+      case DashboardItemType.listed:
+        return colors.tertiary;
+      case DashboardItemType.earnings:
+        return colors.primary;
+    }
   }
 }

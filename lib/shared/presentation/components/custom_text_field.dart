@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/design/app_radii.dart';
 import '../../../core/utils/context_extensions.dart';
 
@@ -74,44 +75,56 @@ class CustomTextField extends StatelessWidget {
             ),
           ),
         ],
-        TextFormField(
-          controller: controller,
-          focusNode: focusNode,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          validator: validator,
-          onChanged: onChanged,
-          onFieldSubmitted: onSubmitted,
-          maxLines: maxLines,
-          readOnly: readOnly,
-          style: TextStyle(color: colors.onSurface, fontSize: 16),
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: TextStyle(color: colors.outline),
-            prefixIcon: effectivePrefix,
-            suffixIcon: suffixIcon,
-            filled: true,
-            fillColor: effectiveFillColor,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 17,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: colors.outlineVariant),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: colors.primary, width: 2),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: colors.error, width: 1.5),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: colors.error, width: 2),
+        Shortcuts(
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.pageDown):
+                DoNothingAndStopPropagationIntent(),
+            SingleActivator(LogicalKeyboardKey.pageUp):
+                DoNothingAndStopPropagationIntent(),
+            SingleActivator(LogicalKeyboardKey.numpad3):
+                DoNothingAndStopPropagationIntent(),
+            SingleActivator(LogicalKeyboardKey.numpad9):
+                DoNothingAndStopPropagationIntent(),
+          },
+          child: TextFormField(
+            controller: controller,
+            focusNode: focusNode,
+            obscureText: obscureText,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            validator: validator,
+            onChanged: onChanged,
+            onFieldSubmitted: onSubmitted,
+            maxLines: maxLines,
+            readOnly: readOnly,
+            style: TextStyle(color: colors.onSurface, fontSize: 16),
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: TextStyle(color: colors.outline),
+              prefixIcon: effectivePrefix,
+              suffixIcon: suffixIcon,
+              filled: true,
+              fillColor: effectiveFillColor,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 17,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: colors.outlineVariant),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: colors.primary, width: 2),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: colors.error, width: 1.5),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: colors.error, width: 2),
+              ),
             ),
           ),
         ),

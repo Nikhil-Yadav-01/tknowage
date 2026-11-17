@@ -5,13 +5,18 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tknowage/app/app.dart';
 
 void main() {
   testWidgets('App root widget smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const T9AApp());
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: T9AApp(),
+      ),
+    );
     expect(find.byType(T9AApp), findsOneWidget);
   });
 }

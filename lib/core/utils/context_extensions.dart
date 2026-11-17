@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/presentation/components/app_snackbar.dart';
 import '../responsive/app_breakpoints.dart';
 import '../responsive/responsive.dart';
 import '../theme/app_theme_colors.dart';
@@ -36,21 +37,91 @@ extension ContextExtensions on BuildContext {
     );
   }
 
-  // SnackBar Helper
+  // AppSnackBar Helpers
   void showSnackBar(
     String message, {
     bool isError = false,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(seconds: 4),
+    String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
-    ScaffoldMessenger.of(this).clearSnackBars();
-    ScaffoldMessenger.of(this).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? colors.error : colors.primary,
-        duration: duration,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
+    AppSnackBar.show(
+      this,
+      message: message,
+      title: title,
+      type: isError ? AppSnackBarType.error : AppSnackBarType.info,
+      duration: duration,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  void showSuccessSnackBar(
+    String message, {
+    String? title,
+    Duration duration = const Duration(seconds: 4),
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    AppSnackBar.showSuccess(
+      this,
+      message: message,
+      title: title,
+      duration: duration,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  void showErrorSnackBar(
+    String message, {
+    String? title,
+    Duration duration = const Duration(seconds: 4),
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    AppSnackBar.showError(
+      this,
+      message: message,
+      title: title,
+      duration: duration,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  void showWarningSnackBar(
+    String message, {
+    String? title,
+    Duration duration = const Duration(seconds: 4),
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    AppSnackBar.showWarning(
+      this,
+      message: message,
+      title: title,
+      duration: duration,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  void showInfoSnackBar(
+    String message, {
+    String? title,
+    Duration duration = const Duration(seconds: 4),
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    AppSnackBar.showInfo(
+      this,
+      message: message,
+      title: title,
+      duration: duration,
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 }

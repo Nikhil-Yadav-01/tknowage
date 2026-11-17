@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/navigation/app_router.dart';
 import '../core/theme/app_theme.dart';
 
@@ -14,6 +15,25 @@ class T9AApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
       routerConfig: AppRouter.router,
+      shortcuts: <ShortcutActivator, Intent>{
+        ...WidgetsApp.defaultShortcuts,
+        const SingleActivator(LogicalKeyboardKey.pageDown): const ScrollIntent(
+          direction: AxisDirection.down,
+          type: ScrollIncrementType.page,
+        ),
+        const SingleActivator(LogicalKeyboardKey.pageUp): const ScrollIntent(
+          direction: AxisDirection.up,
+          type: ScrollIncrementType.page,
+        ),
+        const SingleActivator(LogicalKeyboardKey.numpad3): const ScrollIntent(
+          direction: AxisDirection.down,
+          type: ScrollIncrementType.page,
+        ),
+        const SingleActivator(LogicalKeyboardKey.numpad9): const ScrollIntent(
+          direction: AxisDirection.up,
+          type: ScrollIncrementType.page,
+        ),
+      },
     );
   }
 }

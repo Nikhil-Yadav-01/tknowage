@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/explore/presentation/widgets/search_models.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
 import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
+import '../../shared/presentation/components/app_snackbar.dart';
 import 'app_navigation_service.dart';
 import 'app_router.dart';
 import 'app_routes.dart';
@@ -110,8 +111,13 @@ class GoRouterNavigationService implements AppNavigationService {
   }
 
   @override
-  void toLogin(BuildContext context, {bool clearStack = false}) {
-    clearStack ? go(context, AppRoutes.login) : push(context, AppRoutes.login);
+  void toLogin(BuildContext context, {bool clearStack = true}) {
+    if (clearStack) {
+      replace(context, AppRoutes.login);
+      go(context, AppRoutes.login);
+    } else {
+      push(context, AppRoutes.login);
+    }
   }
 
   @override
@@ -123,8 +129,22 @@ class GoRouterNavigationService implements AppNavigationService {
   void toSignup(BuildContext context) => push(context, AppRoutes.signup);
 
   @override
-  void toHome(BuildContext context, {bool clearStack = false}) {
-    clearStack ? go(context, AppRoutes.home) : push(context, AppRoutes.home);
+  void toHome(BuildContext context, {bool clearStack = true}) {
+    if (clearStack) {
+      replace(context, AppRoutes.home);
+      go(context, AppRoutes.home);
+    } else {
+      push(context, AppRoutes.home);
+    }
+  }
+
+  @override
+  void toOfflineBooks(BuildContext context) {
+    AppSnackBar.showInfo(
+      context,
+      title: 'Offline Reading',
+      message: 'Offline downloaded library is coming in an upcoming release!',
+    );
   }
 
   // Books & Explore Routes

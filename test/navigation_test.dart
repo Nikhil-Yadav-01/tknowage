@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/app/app.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
@@ -12,7 +13,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const T9AApp());
+    await tester.pumpWidget(const ProviderScope(child: T9AApp()));
     await tester.pump(const Duration(milliseconds: 100));
 
     final BuildContext context = tester.element(find.byType(MaterialApp));

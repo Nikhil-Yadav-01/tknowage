@@ -85,7 +85,10 @@ class AppRouter {
       // Main Navigation Screen - kept 100% as is with its 5 internal tabs
       GoRoute(
         path: AppRoutes.home,
-        builder: (context, state) => const NavigationScreen(),
+        builder: (context, state) => const PopScope(
+          canPop: false,
+          child: NavigationScreen(),
+        ),
       ),
 
       // Books & Explore Details

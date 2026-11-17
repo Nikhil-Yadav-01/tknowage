@@ -40,7 +40,7 @@ class AppNavigator {
   static void toOnboarding(BuildContext context, {bool replace = true}) =>
       service.toOnboarding(context, replace: replace);
 
-  static void toLogin(BuildContext context, {bool clearStack = false}) =>
+  static void toLogin(BuildContext context, {bool clearStack = true}) =>
       service.toLogin(context, clearStack: clearStack);
 
   static void toOtp(BuildContext context, {required String phoneNumber}) =>
@@ -48,8 +48,11 @@ class AppNavigator {
 
   static void toSignup(BuildContext context) => service.toSignup(context);
 
-  static void toHome(BuildContext context, {bool clearStack = false}) =>
+  static void toHome(BuildContext context, {bool clearStack = true}) =>
       service.toHome(context, clearStack: clearStack);
+
+  static void toOfflineBooks(BuildContext context) =>
+      service.toOfflineBooks(context);
 
   // Books & Explore Routes
   static void toBookDetails(

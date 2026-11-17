@@ -57,7 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _openLoginScreen() {
-    AppNavigator.toLogin(context);
+    AppNavigator.toLogin(context, clearStack: true);
   }
 
   @override

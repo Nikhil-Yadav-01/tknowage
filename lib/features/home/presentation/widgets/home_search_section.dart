@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class HomeSearchSection extends StatelessWidget {
@@ -41,23 +42,35 @@ class HomeSearchSection extends StatelessWidget {
             Icon(Icons.search_rounded, color: colors.outline),
             const SizedBox(width: 10),
             Expanded(
-              child: TextField(
-                controller: controller,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (value) {
-                  if (value.trim().isNotEmpty) {
-                    onSubmitted(value.trim());
-                  }
+              child: Shortcuts(
+                shortcuts: const <ShortcutActivator, Intent>{
+                  SingleActivator(LogicalKeyboardKey.pageDown):
+                      DoNothingAndStopPropagationIntent(),
+                  SingleActivator(LogicalKeyboardKey.pageUp):
+                      DoNothingAndStopPropagationIntent(),
+                  SingleActivator(LogicalKeyboardKey.numpad3):
+                      DoNothingAndStopPropagationIntent(),
+                  SingleActivator(LogicalKeyboardKey.numpad9):
+                      DoNothingAndStopPropagationIntent(),
                 },
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  errorBorder: InputBorder.none,
-                  filled: false,
-                  hintText: 'Search by title, author, ISBN...',
-                  hintStyle: TextStyle(color: colors.outline, fontSize: 15),
+                child: TextField(
+                  controller: controller,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (value) {
+                    if (value.trim().isNotEmpty) {
+                      onSubmitted(value.trim());
+                    }
+                  },
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    filled: false,
+                    hintText: 'Search by title, author, ISBN...',
+                    hintStyle: TextStyle(color: colors.outline, fontSize: 15),
+                  ),
                 ),
               ),
             ),
