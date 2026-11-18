@@ -1,17 +1,20 @@
-// lib/BookDetailsScreen/screens/book_details_screen.dart
-
 import 'package:flutter/material.dart';
-import '../../../core/utils/context_extensions.dart';
-import '../../../shared/presentation/shells/full_page_shell.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/shells/full_page_shell.dart';
+import 'providers/book_details_controller.dart';
 import 'widgets/book_about_card.dart';
 import 'widgets/book_action_buttons.dart';
 import 'widgets/book_availability_section.dart';
+import 'widgets/book_details_loading_skeleton.dart';
 import 'widgets/book_details_models.dart';
 import 'widgets/book_hero_section.dart';
 import 'widgets/book_reviews_section.dart';
 
-class BookDetailsScreen extends StatefulWidget {
+class BookDetailsScreen extends ConsumerStatefulWidget {
   const BookDetailsScreen({
     super.key,
     this.bookTitle = 'Atomic Habits',
@@ -19,36 +22,55 @@ class BookDetailsScreen extends StatefulWidget {
     this.buyPrice = 349,
     this.rentPrice = 15,
   });
+
   final String bookTitle;
   final String author;
   final double buyPrice;
   final double rentPrice;
 
   @override
-  State<BookDetailsScreen> createState() => _BookDetailsScreenState();
+  ConsumerState<BookDetailsScreen> createState() => _BookDetailsScreenState();
 }
 
-class _BookDetailsScreenState extends State<BookDetailsScreen> {
+class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   bool _isAddingToCart = false;
   bool _isBuying = false;
   bool _isRenting = false;
 
-  final List<AvailabilityItem> _availabilityItems = const [
-    AvailabilityItem(
-      name: 'Blue Tokai',
-      distance: '0.8 km away',
-      icon: Icons.local_cafe_outlined,
-    ),
-    AvailabilityItem(
-      name: 'Third Wave Coffee',
-      distance: '1.2 km away',
-      icon: Icons.coffee_outlined,
-    ),
-  ];
+  late BookDetailsQuery _query;
 
-  Future<void> _handleAction({required BookAction action}) async {
+  @override
+  void initState() {
+    super.initState();
+    _query = BookDetailsQuery(
+      bookTitle: widget.bookTitle,
+      author: widget.author,
+      buyPrice: widget.buyPrice,
+      rentPrice: widget.rentPrice,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant BookDetailsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.bookTitle != widget.bookTitle ||
+        oldWidget.author != widget.author ||
+        oldWidget.buyPrice != widget.buyPrice ||
+        oldWidget.rentPrice != widget.rentPrice) {
+      _query = BookDetailsQuery(
+        bookTitle: widget.bookTitle,
+        author: widget.author,
+        buyPrice: widget.buyPrice,
+        rentPrice: widget.rentPrice,
+      );
+    }
+  }
+
+  Future<void> _handleAction({
+    required BookAction action,
+    required BookDetails book,
+  }) async {
     final bool loading;
-
     switch (action) {
       case BookAction.cart:
         loading = _isAddingToCart;
@@ -57,7 +79,6 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
       case BookAction.rent:
         loading = _isRenting;
     }
-
     if (loading) return;
 
     setState(() {
@@ -71,7 +92,13 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
       }
     });
 
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    try {
+      await ref
+          .read(bookDetailsControllerProvider(_query).notifier)
+          .addToCart(isRental: action == BookAction.rent);
+    } catch (_) {
+      // In-flight error handled gracefully
+    }
 
     if (!mounted) return;
 
@@ -87,18 +114,17 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
     });
 
     if (!mounted) return;
+
+    if (action == BookAction.cart) {
+      context.showSuccessSnackBar('Added "${book.title}" to cart');
+    }
+
     AppNavigator.toBookCart(
       context,
-      bookTitle: widget.bookTitle,
-      price: action == BookAction.rent ? widget.rentPrice : widget.buyPrice,
+      bookTitle: book.title,
+      price: action == BookAction.rent ? book.rentPrice : book.buyPrice,
       isRental: action == BookAction.rent,
     );
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _handleBack() {
@@ -106,12 +132,18 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
   }
 
   void _handleShare() {
-    _showMessage('Share integration pending');
+    context.showInfoSnackBar('Share integration pending');
+  }
+
+  Future<void> _handleRefresh() async {
+    await ref.read(bookDetailsControllerProvider(_query).notifier).refresh();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final bookDetailsState = ref.watch(bookDetailsControllerProvider(_query));
+
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       title: 'Book Details',
@@ -124,26 +156,55 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
       ],
       maxWidth: 1200,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      bottomActionBar: BookActionButtons(
-        buyPrice: widget.buyPrice,
-        rentPrice: widget.rentPrice,
-        isAddingToCart: _isAddingToCart,
-        isBuying: _isBuying,
-        isRenting: _isRenting,
-        onAction: (action) => _handleAction(action: action),
+      bottomActionBar: bookDetailsState.maybeWhen(
+        data: (book) => BookActionButtons(
+          buyPrice: book.buyPrice,
+          rentPrice: book.rentPrice,
+          isAddingToCart: _isAddingToCart,
+          isBuying: _isBuying,
+          isRenting: _isRenting,
+          onAction: (action) => _handleAction(action: action, book: book),
+        ),
+        orElse: () => null,
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          BookHeroSection(title: widget.bookTitle, author: widget.author),
-          const SizedBox(height: 24),
-          _buildDetailsLayout(),
-        ],
+      body: AsyncStateView<BookDetails>(
+        value: bookDetailsState,
+        loading: const BookDetailsLoadingSkeleton(),
+        onRetry: _handleRefresh,
+        emptyChecker: (book) => book.id.isEmpty && book.title.isEmpty,
+        builder: (book) {
+          final availabilityItems = book.availabilityLocations
+              .map((loc) => loc.toAvailabilityItem())
+              .toList();
+
+          return RefreshIndicator(
+            onRefresh: _handleRefresh,
+            color: colors.primary,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BookHeroSection(
+                    title: book.title,
+                    author: book.author,
+                    coverImageUrl: book.coverImageUrl,
+                  ),
+                  const SizedBox(height: 24),
+                  _buildDetailsLayout(book, availabilityItems),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildDetailsLayout() {
+  Widget _buildDetailsLayout(
+    BookDetails book,
+    List<AvailabilityItem> availabilityItems,
+  ) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isDesktop = constraints.maxWidth >= 850;
@@ -151,18 +212,25 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
         if (!isDesktop) {
           return Column(
             children: [
-              const BookAboutCard(),
+              BookAboutCard(
+                summary: book.summary,
+                extraSummary: book.extraSummary,
+              ),
               const SizedBox(height: 20),
               BookReviewsCard(
-                onSeeAllTap: () => _showMessage('Showing all reviews'),
+                reviews: book.reviews,
+                onSeeAllTap: () =>
+                    context.showInfoSnackBar('Showing all reviews'),
               ),
               const SizedBox(height: 20),
               BookAvailabilityCard(
-                items: _availabilityItems,
+                items: availabilityItems,
                 onDirectionsTap: (item) {
-                  _showMessage('Opening directions for ${item.name}');
+                  context.showInfoSnackBar(
+                    'Opening directions for ${item.name}',
+                  );
                 },
-                onMapTap: () => _showMessage('Opening map'),
+                onMapTap: () => context.showInfoSnackBar('Opening map'),
               ),
             ],
           );
@@ -175,10 +243,15 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
               flex: 2,
               child: Column(
                 children: [
-                  const BookAboutCard(),
+                  BookAboutCard(
+                    summary: book.summary,
+                    extraSummary: book.extraSummary,
+                  ),
                   const SizedBox(height: 20),
                   BookReviewsCard(
-                    onSeeAllTap: () => _showMessage('Showing all reviews'),
+                    reviews: book.reviews,
+                    onSeeAllTap: () =>
+                        context.showInfoSnackBar('Showing all reviews'),
                   ),
                 ],
               ),
@@ -186,11 +259,13 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
             const SizedBox(width: 24),
             Expanded(
               child: BookAvailabilityCard(
-                items: _availabilityItems,
+                items: availabilityItems,
                 onDirectionsTap: (item) {
-                  _showMessage('Opening directions for ${item.name}');
+                  context.showInfoSnackBar(
+                    'Opening directions for ${item.name}',
+                  );
                 },
-                onMapTap: () => _showMessage('Opening map'),
+                onMapTap: () => context.showInfoSnackBar('Opening map'),
               ),
             ),
           ],
@@ -199,3 +274,4 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
     );
   }
 }
+

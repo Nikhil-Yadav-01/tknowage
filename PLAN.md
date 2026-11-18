@@ -114,6 +114,18 @@ flowchart TD
   - `test/features/profile/profile_screen_test.dart` (5 widget tests covering loading skeleton, full profile render, dark mode switch toggle, error retry recovery, and empty state).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (99/99 tests pass).
 
+### [x] Screen 5: Book Details Screen Riverpod Migration (Done)
+- Migrated `lib/features/books/` (Book Details) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`BookDetails`, `BookReview`, `BookAvailabilityLocation`) and abstract `BookDetailsRepository`.
+  - **Data**: `MockBookDetailsRepository` with latency, error simulation, dynamic titles, favorites and cart actions, plus `bookDetailsRepositoryProvider`.
+  - **Presentation**: `BookDetailsController` (`AutoDisposeFamilyAsyncNotifier<BookDetails, BookDetailsQuery>`), `BookDetailsLoadingSkeleton`, and `BookDetailsScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, favorite toggle, and cart/buy/rent actions.
+- Comprehensive test coverage:
+  - `test/features/books/mock_book_details_repository_test.dart` (6 unit tests covering default details, dynamic titles, favorites, cart actions, error throwing, and empty state).
+  - `test/features/books/book_details_controller_test.dart` (5 unit tests covering initial build, refresh, optimistic favorite toggling, cart action, and error transitions).
+  - `test/features/books/book_details_screen_test.dart` (4 widget tests covering loading skeleton, full book details render, error recovery via try again, and empty state).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (114/114 tests pass).
+
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
   - `Book`, `Author`, `Category`

@@ -3,7 +3,14 @@ import '../../../../core/utils/context_extensions.dart';
 import 'book_content_card.dart';
 
 class BookAboutCard extends StatefulWidget {
-  const BookAboutCard({super.key});
+  final String? summary;
+  final String? extraSummary;
+
+  const BookAboutCard({
+    super.key,
+    this.summary,
+    this.extraSummary,
+  });
 
   @override
   State<BookAboutCard> createState() => _BookAboutCardState();
@@ -15,7 +22,7 @@ class _BookAboutCardState extends State<BookAboutCard> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    const String shortSummary =
+    final String shortSummary = widget.summary ??
         'No matter your goals, Atomic Habits offers a proven '
         'framework for improving—every day. James Clear, one '
         'of the world\'s leading experts on habit formation, '
@@ -24,7 +31,7 @@ class _BookAboutCardState extends State<BookAboutCard> {
         'master the tiny behaviors that lead to remarkable '
         'results.';
 
-    const String extraSummary =
+    final String extraSummary = widget.extraSummary ??
         ' Drawing on proven ideas from biology, psychology, '
         'and neuroscience, the book provides a practical guide '
         'for making good habits inevitable and bad habits '

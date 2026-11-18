@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../domain/models/book_review.dart';
 import 'book_content_card.dart';
 import 'book_network_image.dart';
 
 class BookReviewsCard extends StatelessWidget {
   final VoidCallback onSeeAllTap;
+  final List<BookReview>? reviews;
 
-  const BookReviewsCard({super.key, required this.onSeeAllTap});
+  const BookReviewsCard({
+    super.key,
+    required this.onSeeAllTap,
+    this.reviews,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final displayReviews = reviews ?? const [];
 
     return BookContentCard(
       child: Column(
@@ -33,7 +40,17 @@ class BookReviewsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          const BookReviewItem(),
+          if (displayReviews.isEmpty)
+            const BookReviewItem()
+          else
+            ...List.generate(displayReviews.length, (index) {
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: index == displayReviews.length - 1 ? 0 : 16,
+                ),
+                child: BookReviewItem(review: displayReviews[index]),
+              );
+            }),
         ],
       ),
     );
@@ -41,11 +58,20 @@ class BookReviewsCard extends StatelessWidget {
 }
 
 class BookReviewItem extends StatelessWidget {
-  const BookReviewItem({super.key});
+  final BookReview? review;
+
+  const BookReviewItem({super.key, this.review});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final authorName = review?.authorName ?? 'Elena Rodriguez';
+    final timeAgo = review?.timeAgo ?? '2 days ago';
+    final reviewText = review?.reviewText ??
+        'The 1% rule changed my perspective on progress. '
+        'A must-read for anyone feeling stuck.';
+    final avatarUrl = review?.avatarUrl ??
+        'https://lh3.googleusercontent.com/aida-public/AB6AXuAo_TDlFjcTmMnoQqPtMOOG9wvHi3xbdgIR7mTMopbC244bp-Y0_a05EETdLSwqSWqD19srWhCU-wt5awkTAa_vmNWtk0wUHS4konNYjlGKEMXCg0F69NZulexvku2mM6EZ2wzvm0KfeDUXCJiKztNOODwMoRC6fKyoBObXYJHWdR5SlNDqBGfEJcI0eh5hdnoSEBFIjW6S9Fc3iEYHTJ5JAP-rWpVpahEw3E0F3VZ8Vj138dyzA95aJA';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,11 +83,8 @@ class BookReviewItem extends StatelessWidget {
             color: colors.surfaceContainerHigh,
             shape: BoxShape.circle,
           ),
-          child: const ClipOval(
-            child: BookNetworkImage(
-              imageUrl:
-                  'https://lh3.googleusercontent.com/aida-public/AB6AXuAo_TDlFjcTmMnoQqPtMOOG9wvHi3xbdgIR7mTMopbC244bp-Y0_a05EETdLSwqSWqD19srWhCU-wt5awkTAa_vmNWtk0wUHS4konNYjlGKEMXCg0F69NZulexvku2mM6EZ2wzvm0KfeDUXCJiKztNOODwMoRC6fKyoBObXYJHWdR5SlNDqBGfEJcI0eh5hdnoSEBFIjW6S9Fc3iEYHTJ5JAP-rWpVpahEw3E0F3VZ8Vj138dyzA95aJA',
-            ),
+          child: ClipOval(
+            child: BookNetworkImage(imageUrl: avatarUrl),
           ),
         ),
         const SizedBox(width: 14),
@@ -73,7 +96,7 @@ class BookReviewItem extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Elena Rodriguez',
+                      authorName,
                       style: TextStyle(
                         color: colors.onSurface,
                         fontSize: 14,
@@ -82,7 +105,7 @@ class BookReviewItem extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '2 days ago',
+                    timeAgo,
                     style: TextStyle(color: colors.outline, fontSize: 11),
                   ),
                 ],
@@ -99,8 +122,7 @@ class BookReviewItem extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'The 1% rule changed my perspective on progress. '
-                'A must-read for anyone feeling stuck.',
+                reviewText,
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
                   fontSize: 14,

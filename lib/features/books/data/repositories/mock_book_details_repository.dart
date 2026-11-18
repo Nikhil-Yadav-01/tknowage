@@ -1,0 +1,151 @@
+import '../../../../core/constants/app_network_images.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../domain/models/book_availability_location.dart';
+import '../../domain/models/book_details.dart';
+import '../../domain/models/book_review.dart';
+import '../../domain/repositories/book_details_repository.dart';
+
+/// Concrete mock implementation of [BookDetailsRepository] for offline preview and automated testing.
+class MockBookDetailsRepository implements BookDetailsRepository {
+  final Duration simulatedDelay;
+  final bool shouldThrow;
+  final bool returnEmpty;
+
+  MockBookDetailsRepository({
+    this.simulatedDelay = Duration.zero,
+    this.shouldThrow = false,
+    this.returnEmpty = false,
+  });
+
+  static const BookDetails defaultBook = BookDetails(
+    id: 'book-atomic-habits',
+    title: 'Atomic Habits',
+    author: 'James Clear',
+    category: 'Self-help',
+    buyPrice: 349,
+    rentPrice: 15,
+    rating: 4.8,
+    reviewsCount: 2410,
+    pages: 320,
+    language: 'English',
+    publisher: 'Avery Publishing',
+    publishedDate: 'October 2018',
+    edition: "Hardcover Collector's Ed.",
+    coverImageUrl: AppNetworkImages.bookAtomicHabitsAlt,
+    summary:
+        'No matter your goals, Atomic Habits offers a proven framework for improving—every day. James Clear, one of the world\'s leading experts on habit formation, reveals practical strategies that will teach you exactly how to form good habits, break bad ones, and master the tiny behaviors that lead to remarkable results.',
+    extraSummary:
+        ' Drawing on proven ideas from biology, psychology, and neuroscience, the book provides a practical guide for making good habits inevitable and bad habits impossible.',
+    isFavorite: false,
+    reviews: [
+      BookReview(
+        id: 'rev-001',
+        authorName: 'Elena Rodriguez',
+        avatarUrl:
+            'https://lh3.googleusercontent.com/aida-public/AB6AXuAo_TDlFjcTmMnoQqPtMOOG9wvHi3xbdgIR7mTMopbC244bp-Y0_a05EETdLSwqSWqD19srWhCU-wt5awkTAa_vmNWtk0wUHS4konNYjlGKEMXCg0F69NZulexvku2mM6EZ2wzvm0KfeDUXCJiKztNOODwMoRC6fKyoBObXYJHWdR5SlNDqBGfEJcI0eh5hdnoSEBFIjW6S9Fc3iEYHTJ5JAP-rWpVpahEw3E0F3VZ8Vj138dyzA95aJA',
+        rating: 5.0,
+        timeAgo: '2 days ago',
+        reviewText:
+            'The 1% rule changed my perspective on progress. A must-read for anyone feeling stuck.',
+      ),
+      BookReview(
+        id: 'rev-002',
+        authorName: 'Marcus Chen',
+        avatarUrl: null,
+        rating: 4.5,
+        timeAgo: '1 week ago',
+        reviewText:
+            'Practical systems thinking applied to personal habits. Actionable from page one.',
+      ),
+    ],
+    availabilityLocations: [
+      BookAvailabilityLocation(
+        id: 'loc-001',
+        name: 'Blue Tokai',
+        distance: '0.8 km away',
+        type: 'cafe',
+      ),
+      BookAvailabilityLocation(
+        id: 'loc-002',
+        name: 'Third Wave Coffee',
+        distance: '1.2 km away',
+        type: 'cafe',
+      ),
+    ],
+  );
+
+  late BookDetails _currentDetails = defaultBook;
+
+  @override
+  Future<BookDetails> getBookDetails(
+    String bookTitle, {
+    String? author,
+    double? defaultBuyPrice,
+    double? defaultRentPrice,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow) {
+      throw const ServerFailure(
+        'Unable to load book details. Please check your connection and try again.',
+      );
+    }
+
+    if (returnEmpty) {
+      return const BookDetails(
+        id: '',
+        title: '',
+        author: '',
+        buyPrice: 0,
+        rentPrice: 0,
+        summary: '',
+        extraSummary: '',
+        reviews: [],
+        availabilityLocations: [],
+      );
+    }
+
+    if (bookTitle.toLowerCase().contains('atomic') || bookTitle.isEmpty) {
+      return _currentDetails;
+    }
+
+    _currentDetails = _currentDetails.copyWith(
+      id: 'book-${bookTitle.toLowerCase().replaceAll(' ', '-')}',
+      title: bookTitle,
+      author: author ?? _currentDetails.author,
+      buyPrice: defaultBuyPrice ?? _currentDetails.buyPrice,
+      rentPrice: defaultRentPrice ?? _currentDetails.rentPrice,
+    );
+
+    return _currentDetails;
+  }
+
+  @override
+  Future<BookDetails> toggleFavorite(String bookId) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to update favorite status.');
+    }
+
+    _currentDetails = _currentDetails.copyWith(
+      isFavorite: !_currentDetails.isFavorite,
+    );
+    return _currentDetails;
+  }
+
+  @override
+  Future<void> addToCart(String bookId, {required bool isRental}) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to add book to cart.');
+    }
+  }
+}
