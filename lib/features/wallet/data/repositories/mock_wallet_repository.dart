@@ -1,0 +1,138 @@
+import '../../../../core/errors/app_failure.dart';
+import '../../domain/models/wallet_feed_data.dart';
+import '../../domain/models/wallet_transaction_item.dart';
+import '../../domain/repositories/wallet_repository.dart';
+
+/// Mock implementation of [WalletRepository] for offline preview and automated testing.
+class MockWalletRepository implements WalletRepository {
+  final Duration simulatedDelay;
+  final bool shouldThrow;
+  final bool returnEmpty;
+
+  MockWalletRepository({
+    this.simulatedDelay = Duration.zero,
+    this.shouldThrow = false,
+    this.returnEmpty = false,
+  });
+
+  static const List<WalletTransactionItem> defaultTransactions = [
+    WalletTransactionItem(
+      id: 'tx-1',
+      title: 'Rental Earnings - Atomic Habits',
+      date: 'Oct 24, 2023',
+      status: 'Completed',
+      amount: '+₹120.00',
+      type: TransactionType.credit,
+      category: TransactionCategory.bookRental,
+    ),
+    WalletTransactionItem(
+      id: 'tx-2',
+      title: 'Withdrawal to HDFC Bank',
+      date: 'Oct 22, 2023',
+      status: 'Processing',
+      amount: '-₹1,000.00',
+      type: TransactionType.processing,
+      category: TransactionCategory.withdrawal,
+    ),
+    WalletTransactionItem(
+      id: 'tx-3',
+      title: 'Security Deposit Refund',
+      date: 'Oct 18, 2023',
+      status: 'Completed',
+      amount: '+₹500.00',
+      type: TransactionType.credit,
+      category: TransactionCategory.securityDeposit,
+    ),
+    WalletTransactionItem(
+      id: 'tx-4',
+      title: 'Rental Earnings - Dune',
+      date: 'Oct 15, 2023',
+      status: 'Completed',
+      amount: '+₹180.00',
+      type: TransactionType.credit,
+      category: TransactionCategory.bookRental,
+    ),
+  ];
+
+  double _balance = 2450.00;
+  final double _pendingPayouts = 450.00;
+  final double _totalEarned = 12890.00;
+  late final List<WalletTransactionItem> _transactions =
+      List.of(defaultTransactions);
+
+  @override
+  Future<WalletFeedData> getWalletFeed() async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to load wallet data.', 500);
+    }
+    if (returnEmpty) {
+      return const WalletFeedData(
+        availableBalance: 0,
+        pendingPayouts: 0,
+        totalEarned: 0,
+        transactions: [],
+      );
+    }
+
+    return WalletFeedData(
+      availableBalance: _balance,
+      pendingPayouts: _pendingPayouts,
+      totalEarned: _totalEarned,
+      transactions: List.unmodifiable(_transactions),
+    );
+  }
+
+  @override
+  Future<void> withdrawFunds(double amount) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Withdrawal request failed.', 500);
+    }
+    if (_balance < amount) {
+      throw const ServerFailure('Insufficient wallet balance.', 400);
+    }
+
+    _balance -= amount;
+    _transactions.insert(
+      0,
+      WalletTransactionItem(
+        id: 'tx-${DateTime.now().millisecondsSinceEpoch}',
+        title: 'Withdrawal to Bank',
+        date: 'Today',
+        status: 'Processing',
+        amount: '-₹${amount.toStringAsFixed(2)}',
+        type: TransactionType.processing,
+        category: TransactionCategory.withdrawal,
+      ),
+    );
+  }
+
+  @override
+  Future<void> addMoney(double amount) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Payment gateway unavailable.', 500);
+    }
+
+    _balance += amount;
+    _transactions.insert(
+      0,
+      WalletTransactionItem(
+        id: 'tx-${DateTime.now().millisecondsSinceEpoch}',
+        title: 'Money Added via UPI',
+        date: 'Today',
+        status: 'Completed',
+        amount: '+₹${amount.toStringAsFixed(2)}',
+        type: TransactionType.credit,
+        category: TransactionCategory.other,
+      ),
+    );
+  }
+}

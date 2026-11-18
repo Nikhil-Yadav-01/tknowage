@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../domain/models/wallet_transaction_item.dart';
+
+export '../../domain/models/wallet_feed_data.dart';
+export '../../domain/models/wallet_transaction_item.dart';
 
 class WalletTransaction {
   final String title;
@@ -15,8 +19,6 @@ class WalletTransaction {
     required this.icon,
   });
 }
-
-enum TransactionType { credit, processing }
 
 class WalletScreenTransaction {
   final String title;
@@ -35,3 +37,24 @@ class WalletScreenTransaction {
     required this.type,
   });
 }
+
+extension WalletTransactionItemX on WalletTransactionItem {
+  WalletScreenTransaction toScreenTransaction() {
+    final IconData icon = switch (category) {
+      TransactionCategory.bookRental => Icons.auto_stories_rounded,
+      TransactionCategory.withdrawal => Icons.account_balance_rounded,
+      TransactionCategory.securityDeposit => Icons.verified_user_outlined,
+      TransactionCategory.other => Icons.account_balance_wallet_outlined,
+    };
+
+    return WalletScreenTransaction(
+      title: title,
+      date: date,
+      status: status,
+      amount: amount,
+      icon: icon,
+      type: type,
+    );
+  }
+}
+

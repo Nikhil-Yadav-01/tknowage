@@ -92,6 +92,17 @@ flowchart TD
   - `test/features/books/my_books_screen_test.dart` (6 widget tests covering loading skeleton, full feed render, tab switching to Listed/Wishlist, error retry recovery, and empty state).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (68/68 tests pass).
 
+### [x] Screen 3: Wallet Screen Riverpod Migration (Done)
+- Migrated `lib/features/wallet/` to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`WalletFeedData`, `WalletTransactionItem`, `TransactionType`, `TransactionCategory`) and abstract `WalletRepository`.
+  - **Data**: `MockWalletRepository` with latency, error simulation, withdrawal and add money balance mutations, plus `walletRepositoryProvider`.
+  - **Presentation**: `WalletController` (`AutoDisposeAsyncNotifier<WalletFeedData>`), `WalletLoadingSkeleton`, and `WalletScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, withdraw funds flow, and add money flow.
+- Comprehensive test coverage:
+  - `test/features/wallet/mock_wallet_repository_test.dart` (6 unit tests covering feed retrieval, balance deduction on withdrawal, balance addition on add money, insufficient balance error, server error, and empty state).
+  - `test/features/wallet/wallet_controller_test.dart` (5 unit tests covering initial load, withdrawal state mutation, add money mutation, refresh, and error transitions).
+  - `test/features/wallet/wallet_screen_test.dart` (4 widget tests covering loading skeleton, full feed render, error retry recovery, and empty state).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (83/83 tests pass).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
   - `Book`, `Author`, `Category`

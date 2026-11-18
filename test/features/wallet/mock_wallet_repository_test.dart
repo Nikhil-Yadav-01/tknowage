@@ -1,0 +1,71 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
+import 'package:tknowage/features/wallet/domain/models/wallet_transaction_item.dart';
+
+void main() {
+  group('MockWalletRepository Tests', () {
+    late MockWalletRepository repository;
+
+    setUp(() {
+      repository = MockWalletRepository();
+    });
+
+    test('getWalletFeed returns default stats and transactions', () async {
+      final feed = await repository.getWalletFeed();
+
+      expect(feed.availableBalance, 2450.00);
+      expect(feed.pendingPayouts, 450.00);
+      expect(feed.totalEarned, 12890.00);
+      expect(feed.transactions.length, 4);
+      expect(feed.formattedBalance, '₹2450.00');
+      expect(feed.isEmpty, false);
+    });
+
+    test('withdrawFunds deducts balance and prepends withdrawal transaction',
+        () async {
+      await repository.withdrawFunds(500.00);
+
+      final feed = await repository.getWalletFeed();
+      expect(feed.availableBalance, 1950.00);
+      expect(feed.transactions.length, 5);
+      expect(feed.transactions.first.type, TransactionType.processing);
+      expect(feed.transactions.first.amount, '-₹500.00');
+    });
+
+    test('withdrawFunds throws error when balance is insufficient', () async {
+      expect(
+        () => repository.withdrawFunds(9999.00),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test('addMoney adds to balance and prepends credit transaction', () async {
+      await repository.addMoney(1000.00);
+
+      final feed = await repository.getWalletFeed();
+      expect(feed.availableBalance, 3450.00);
+      expect(feed.transactions.length, 5);
+      expect(feed.transactions.first.type, TransactionType.credit);
+      expect(feed.transactions.first.amount, '+₹1000.00');
+    });
+
+    test('throws ServerFailure when shouldThrow is true', () async {
+      final failingRepo = MockWalletRepository(shouldThrow: true);
+
+      expect(
+        () => failingRepo.getWalletFeed(),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test('returns empty feed when returnEmpty is true', () async {
+      final emptyRepo = MockWalletRepository(returnEmpty: true);
+
+      final feed = await emptyRepo.getWalletFeed();
+      expect(feed.isEmpty, true);
+      expect(feed.transactions, isEmpty);
+      expect(feed.availableBalance, 0);
+    });
+  });
+}
