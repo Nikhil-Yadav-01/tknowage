@@ -103,6 +103,17 @@ flowchart TD
   - `test/features/wallet/wallet_screen_test.dart` (4 widget tests covering loading skeleton, full feed render, error retry recovery, and empty state).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (83/83 tests pass).
 
+### [x] Screen 4: Profile Screen Riverpod Migration (Done)
+- Migrated `lib/features/profile/` to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`UserProfile`) and abstract `ProfileRepository`.
+  - **Data**: `MockProfileRepository` with latency, error simulation, name/email update, notification/dark mode preferences, and logout, plus `profileRepositoryProvider`.
+  - **Presentation**: `ProfileController` (`AutoDisposeAsyncNotifier<UserProfile>`), `ProfileLoadingSkeleton`, and `ProfileScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, edit profile dialog integration, notification and dark mode toggle actions.
+- Comprehensive test coverage:
+  - `test/features/profile/mock_profile_repository_test.dart` (5 unit tests covering profile fetch, personal info updates, preference flags, error injection, and empty state).
+  - `test/features/profile/profile_controller_test.dart` (6 unit tests covering initial load, update profile, toggle notifications, toggle dark mode, refresh, and error transitions).
+  - `test/features/profile/profile_screen_test.dart` (5 widget tests covering loading skeleton, full profile render, dark mode switch toggle, error retry recovery, and empty state).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (99/99 tests pass).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
   - `Book`, `Author`, `Category`

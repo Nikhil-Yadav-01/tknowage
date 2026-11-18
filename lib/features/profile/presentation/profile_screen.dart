@@ -1,53 +1,60 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_network_images.dart';
-import '../../../core/utils/context_extensions.dart';
-import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/shells/tab_page_shell.dart';
+import '../domain/models/user_profile.dart';
+import 'providers/profile_controller.dart';
 import 'widgets/profile_dialogs.dart';
 import 'widgets/profile_header_card.dart';
+import 'widgets/profile_loading_skeleton.dart';
 import 'widgets/profile_settings_group.dart';
 import 'widgets/profile_statistics_section.dart';
 import 'widgets/setting_switch_tile.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  static const String _profileImage = AppNetworkImages.avatarProfile;
-
-  bool _notificationsEnabled = true;
-  bool _darkModeEnabled = false;
-
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    context.showInfoSnackBar(message);
   }
 
-  void _openEditProfile() {
+  void _openEditProfile(UserProfile user) {
     showEditProfileSheet(
       context,
-      onSave: (name, email) => _showMessage('Profile updated'),
+      initialName: user.name,
+      initialEmail: user.email,
+      onSave: (name, email) {
+        ref
+            .read(profileControllerProvider.notifier)
+            .updateProfile(name: name, email: email);
+        _showMessage('Profile updated');
+      },
     );
   }
 
   void _confirmLogout() {
     showLogoutConfirmDialog(
       context,
-      onConfirm: () => _showMessage('Logout confirmed'),
+      onConfirm: () {
+        ref.read(profileControllerProvider.notifier).logout();
+        _showMessage('Logout confirmed');
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final profileState = ref.watch(profileControllerProvider);
 
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
@@ -68,7 +75,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           child: ClipOval(
             child: Image.network(
-              _profileImage,
+              AppNetworkImages.avatarProfile,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
                 return ColoredBox(
@@ -82,106 +89,131 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ],
       maxWidth: 700,
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-      body: Column(
-        children: [
-          ProfileHeaderCard(
-            profileImage: _profileImage,
-            name: 'Alex Rivers',
-            membershipStatus: 'Premium Member',
-            onEditProfile: _openEditProfile,
-          ),
-          const SizedBox(height: 28),
-          const ProfileStatisticsSection(),
-          const SizedBox(height: 24),
-          ProfileSettingsSection(
-            title: 'Account Settings',
-            children: [
-              ProfileSettingsTile(
-                icon: Icons.person_outline_rounded,
-                title: 'Personal Information',
-                onTap: _openEditProfile,
-              ),
-              ProfileSettingsTile(
-                icon: Icons.how_to_reg_outlined,
-                title: 'My KYC Status',
-                subtitle: 'Verified',
-                subtitleIcon: Icons.check_circle_rounded,
-                onTap: () => AppNavigator.toKycStatus(context),
-              ),
-              ProfileSettingsTile(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'Wallet & Payouts',
-                onTap: () => AppNavigator.toWalletPayouts(context),
-              ),
-              ProfileSettingsTile(
-                icon: Icons.menu_book_outlined,
-                title: 'Rental History',
-                onTap: () => AppNavigator.toRentalHistory(context),
-              ),
-              ProfileSettingsTile(
-                icon: Icons.location_on_outlined,
-                title: 'Saved Addresses',
-                onTap: () => AppNavigator.toSavedAddresses(context),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          ProfileSettingsSection(
-            title: 'Preferences',
-            children: [
-              SettingsSwitchTile(
-                icon: Icons.notifications_outlined,
-                title: 'Notifications',
-                value: _notificationsEnabled,
-                onChanged: (value) {
-                  setState(() {
-                    _notificationsEnabled = value;
-                  });
-                },
-              ),
-              SettingsSwitchTile(
-                icon: Icons.dark_mode_outlined,
-                title: 'Dark Mode',
-                value: _darkModeEnabled,
-                onChanged: (value) {
-                  setState(() {
-                    _darkModeEnabled = value;
-                  });
+      body: AsyncStateView<UserProfile>(
+        value: profileState,
+        loading: const ProfileLoadingSkeleton(),
+        onRetry: () => ref.read(profileControllerProvider.notifier).refresh(),
+        emptyChecker: (user) => user.isEmpty,
+        builder: (user) {
+          final profileImg = user.profileImageUrl.isNotEmpty
+              ? user.profileImageUrl
+              : AppNetworkImages.avatarProfile;
 
-                  _showMessage(
-                    value ? 'Dark mode enabled' : 'Dark mode disabled',
-                  );
-                },
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.read(profileControllerProvider.notifier).refresh(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                children: [
+                  ProfileHeaderCard(
+                    profileImage: profileImg,
+                    name: user.name,
+                    membershipStatus: user.membershipStatus,
+                    onEditProfile: () => _openEditProfile(user),
+                  ),
+                  const SizedBox(height: 28),
+                  ProfileStatisticsSection(
+                    booksRented: '${user.booksRented}',
+                    booksListed: '${user.booksListed}',
+                    earned: '₹${user.totalSaved.toStringAsFixed(0)}',
+                  ),
+                  const SizedBox(height: 24),
+                  ProfileSettingsSection(
+                    title: 'Account Settings',
+                    children: [
+                      ProfileSettingsTile(
+                        icon: Icons.person_outline_rounded,
+                        title: 'Personal Information',
+                        onTap: () => _openEditProfile(user),
+                      ),
+                      ProfileSettingsTile(
+                        icon: Icons.how_to_reg_outlined,
+                        title: 'My KYC Status',
+                        subtitle: user.kycStatus,
+                        subtitleIcon: Icons.check_circle_rounded,
+                        onTap: () => AppNavigator.toKycStatus(context),
+                      ),
+                      ProfileSettingsTile(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: 'Wallet & Payouts',
+                        onTap: () => AppNavigator.toWalletPayouts(context),
+                      ),
+                      ProfileSettingsTile(
+                        icon: Icons.menu_book_outlined,
+                        title: 'Rental History',
+                        onTap: () => AppNavigator.toRentalHistory(context),
+                      ),
+                      ProfileSettingsTile(
+                        icon: Icons.location_on_outlined,
+                        title: 'Saved Addresses',
+                        onTap: () => AppNavigator.toSavedAddresses(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  ProfileSettingsSection(
+                    title: 'Preferences',
+                    children: [
+                      SettingsSwitchTile(
+                        icon: Icons.notifications_outlined,
+                        title: 'Notifications',
+                        value: user.notificationsEnabled,
+                        onChanged: (value) {
+                          ref
+                              .read(profileControllerProvider.notifier)
+                              .toggleNotifications(value);
+                        },
+                      ),
+                      SettingsSwitchTile(
+                        icon: Icons.dark_mode_outlined,
+                        title: 'Dark Mode',
+                        value: user.darkModeEnabled,
+                        onChanged: (value) {
+                          ref
+                              .read(profileControllerProvider.notifier)
+                              .toggleDarkMode(value);
+                          _showMessage(
+                            value
+                                ? 'Dark mode enabled'
+                                : 'Dark mode disabled',
+                          );
+                        },
+                      ),
+                      ProfileSettingsTile(
+                        icon: Icons.help_outline_rounded,
+                        title: 'Help & Support',
+                        neutralIcon: true,
+                        onTap: () {
+                          _showMessage('Opening Help & Support');
+                        },
+                      ),
+                      ProfileSettingsTile(
+                        icon: Icons.logout_rounded,
+                        title: 'Logout',
+                        destructive: true,
+                        showTrailing: false,
+                        onTap: _confirmLogout,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'T9A Book Rentals \u2022 Version 1.0.2',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: colors.outline,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              ProfileSettingsTile(
-                icon: Icons.help_outline_rounded,
-                title: 'Help & Support',
-                neutralIcon: true,
-                onTap: () {
-                  _showMessage('Opening Help & Support');
-                },
-              ),
-              ProfileSettingsTile(
-                icon: Icons.logout_rounded,
-                title: 'Logout',
-                destructive: true,
-                showTrailing: false,
-                onTap: _confirmLogout,
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'T9A Book Rentals \u2022 Version 1.0.2',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: colors.outline,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 }
+
