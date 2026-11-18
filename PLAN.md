@@ -81,6 +81,17 @@ flowchart TD
   - `test/features/explore/explore_screen_test.dart` (5 widget tests covering loading skeleton, full explore feed, error recovery via retry, empty view, and category chip selection).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (51/51 tests pass).
 
+### [x] Screen 2: My Books Screen Riverpod Migration (Done)
+- Migrated `lib/features/books/` (My Books) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`ActiveBook`, `ListedBook`, `PurchasedBook`, `HistoryBook`, `WishlistBook`, `MyBooksTab`, `MyBooksFeedData`) and abstract `MyBooksRepository`.
+  - **Data**: `MockMyBooksRepository` with latency, error simulation, and in-memory list operations (`removeFromWishlist`, `removeListing`), plus `myBooksRepositoryProvider`.
+  - **Presentation**: `MyBooksController` (`AutoDisposeAsyncNotifier<MyBooksFeedData>`), `MyBooksLoadingSkeleton`, and `MyBooksScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, 5 sub-tab switching, optimistic wishlist item removal, and listing management.
+- Comprehensive test coverage:
+  - `test/features/books/mock_my_books_repository_test.dart` (5 unit tests covering full feed retrieval, wishlist removal, listing removal, error handling, and empty state).
+  - `test/features/books/my_books_controller_test.dart` (6 unit tests covering initial load, tab switching, optimistic wishlist removal, optimistic listing removal, refresh, and error transitions).
+  - `test/features/books/my_books_screen_test.dart` (6 widget tests covering loading skeleton, full feed render, tab switching to Listed/Wishlist, error retry recovery, and empty state).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (68/68 tests pass).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
   - `Book`, `Author`, `Category`

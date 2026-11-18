@@ -1,0 +1,191 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/features/books/data/repositories/mock_my_books_repository.dart';
+import 'package:tknowage/features/books/data/repositories/my_books_repository_provider.dart';
+import 'package:tknowage/features/books/domain/models/active_book.dart';
+import 'package:tknowage/features/books/domain/models/history_book.dart';
+import 'package:tknowage/features/books/domain/models/listed_book.dart';
+import 'package:tknowage/features/books/domain/models/my_books_feed_data.dart';
+import 'package:tknowage/features/books/domain/models/my_books_tab.dart';
+import 'package:tknowage/features/books/domain/models/purchased_book.dart';
+import 'package:tknowage/features/books/domain/models/wishlist_book.dart';
+import 'package:tknowage/features/books/domain/repositories/my_books_repository.dart';
+import 'package:tknowage/features/books/presentation/providers/my_books_controller.dart';
+
+class FailingMyBooksRepository implements MyBooksRepository {
+  @override
+  Future<MyBooksFeedData> getMyBooksFeed() async {
+    throw const ServerFailure('Database error', 500);
+  }
+
+  @override
+  Future<List<ActiveBook>> getActiveBooks() async => [];
+
+  @override
+  Future<List<ListedBook>> getListedBooks() async => [];
+
+  @override
+  Future<List<PurchasedBook>> getPurchasedBooks() async => [];
+
+  @override
+  Future<List<HistoryBook>> getHistoryBooks() async => [];
+
+  @override
+  Future<List<WishlistBook>> getWishlistBooks() async => [];
+
+  @override
+  Future<void> removeFromWishlist(WishlistBook book) async {
+    throw const ServerFailure('Failed to remove', 500);
+  }
+
+  @override
+  Future<void> removeListing(ListedBook book) async {
+    throw const ServerFailure('Failed to remove listing', 500);
+  }
+}
+
+void main() {
+  group('MyBooksController Tests', () {
+    test('initial build resolves with feed data and active tab', () async {
+      final container = ProviderContainer(
+        overrides: [
+          myBooksRepositoryProvider.overrideWithValue(
+            MockMyBooksRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(myBooksControllerProvider, (_, _) {});
+
+      final initial = container.read(myBooksControllerProvider);
+      expect(initial, isA<AsyncLoading<MyBooksFeedData>>());
+
+      final data = await container.read(myBooksControllerProvider.future);
+      expect(data.activeBooks.length, 2);
+      expect(data.selectedTab, MyBooksTab.active);
+
+      final state = container.read(myBooksControllerProvider);
+      expect(state, isA<AsyncData<MyBooksFeedData>>());
+    });
+
+    test('selectTab updates selectedTab in state and controller', () async {
+      final container = ProviderContainer(
+        overrides: [
+          myBooksRepositoryProvider.overrideWithValue(
+            MockMyBooksRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(myBooksControllerProvider, (_, _) {});
+      await container.read(myBooksControllerProvider.future);
+
+      container
+          .read(myBooksControllerProvider.notifier)
+          .selectTab(MyBooksTab.wishlist);
+
+      final state = container.read(myBooksControllerProvider);
+      expect(state.value?.selectedTab, MyBooksTab.wishlist);
+      expect(
+        container.read(myBooksControllerProvider.notifier).selectedTab,
+        MyBooksTab.wishlist,
+      );
+    });
+
+    test('removeFromWishlist optimistically removes item', () async {
+      final container = ProviderContainer(
+        overrides: [
+          myBooksRepositoryProvider.overrideWithValue(
+            MockMyBooksRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(myBooksControllerProvider, (_, _) {});
+      final data = await container.read(myBooksControllerProvider.future);
+      final targetBook = data.wishlistBooks.first;
+
+      await container
+          .read(myBooksControllerProvider.notifier)
+          .removeFromWishlist(targetBook);
+
+      final state = container.read(myBooksControllerProvider);
+      expect(
+        state.value?.wishlistBooks.any((b) => b.title == targetBook.title),
+        false,
+      );
+    });
+
+    test('removeListing optimistically removes item', () async {
+      final container = ProviderContainer(
+        overrides: [
+          myBooksRepositoryProvider.overrideWithValue(
+            MockMyBooksRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(myBooksControllerProvider, (_, _) {});
+      final data = await container.read(myBooksControllerProvider.future);
+      final targetBook = data.listedBooks.first;
+
+      await container
+          .read(myBooksControllerProvider.notifier)
+          .removeListing(targetBook);
+
+      final state = container.read(myBooksControllerProvider);
+      expect(
+        state.value?.listedBooks.any((b) => b.title == targetBook.title),
+        false,
+      );
+    });
+
+    test('refresh reloads feed data', () async {
+      final container = ProviderContainer(
+        overrides: [
+          myBooksRepositoryProvider.overrideWithValue(
+            MockMyBooksRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(myBooksControllerProvider, (_, _) {});
+      await container.read(myBooksControllerProvider.future);
+
+      await container.read(myBooksControllerProvider.notifier).refresh();
+
+      final state = container.read(myBooksControllerProvider);
+      expect(state, isA<AsyncData<MyBooksFeedData>>());
+      expect(state.value?.activeBooks.length, 2);
+    });
+
+    test('transitions to AsyncError when repository throws', () async {
+      final container = ProviderContainer(
+        overrides: [
+          myBooksRepositoryProvider.overrideWithValue(
+            FailingMyBooksRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      AsyncValue<MyBooksFeedData>? capturedState;
+      container.listen(myBooksControllerProvider, (_, next) {
+        capturedState = next;
+      });
+
+      try {
+        await container.read(myBooksControllerProvider.future);
+      } catch (_) {}
+
+      expect(capturedState, isA<AsyncError<MyBooksFeedData>>());
+      expect(capturedState?.error, isA<ServerFailure>());
+    });
+  });
+}
