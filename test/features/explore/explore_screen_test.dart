@@ -1,0 +1,233 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/explore/data/repositories/explore_repository_provider.dart';
+import 'package:tknowage/features/explore/data/repositories/mock_explore_repository.dart';
+import 'package:tknowage/features/explore/domain/models/explore_affordable_book.dart';
+import 'package:tknowage/features/explore/domain/models/explore_book.dart';
+import 'package:tknowage/features/explore/domain/models/explore_cafe_item.dart';
+import 'package:tknowage/features/explore/domain/models/explore_feed_data.dart';
+import 'package:tknowage/features/explore/domain/models/explore_filter.dart';
+import 'package:tknowage/features/explore/domain/models/search_book_item.dart';
+import 'package:tknowage/features/explore/domain/repositories/explore_repository.dart';
+import 'package:tknowage/features/explore/presentation/explore_screen.dart';
+import 'package:tknowage/features/explore/presentation/widgets/explore_affordable_section.dart';
+import 'package:tknowage/features/explore/presentation/widgets/explore_category_chips.dart';
+import 'package:tknowage/features/explore/presentation/widgets/explore_loading_skeleton.dart';
+import 'package:tknowage/features/explore/presentation/widgets/explore_partner_cafes_section.dart';
+import 'package:tknowage/features/explore/presentation/widgets/explore_search_section.dart';
+import 'package:tknowage/features/explore/presentation/widgets/explore_trending_section.dart';
+import 'package:tknowage/shared/presentation/components/empty_view.dart';
+import 'package:tknowage/shared/presentation/components/error_view.dart';
+
+class DelayedExploreRepository implements ExploreRepository {
+  final Completer<ExploreFeedData> completer = Completer<ExploreFeedData>();
+
+  @override
+  Future<ExploreFeedData> getExploreFeed({
+    String? category,
+    ExploreFilter? filter,
+  }) => completer.future;
+
+  @override
+  Future<List<ExploreBook>> getTrendingBooks({String? category}) async => [];
+
+  @override
+  Future<List<CafeItem>> getPartnerCafes() async => [];
+
+  @override
+  Future<List<AffordableBook>> getAffordableBooks({String? category}) async =>
+      [];
+
+  @override
+  Future<List<SearchBookItem>> getSearchBooks({
+    String? query,
+    ExploreFilter? filter,
+  }) async => [];
+}
+
+class FailingExploreRepository implements ExploreRepository {
+  int callCount = 0;
+  bool shouldSucceed = false;
+
+  @override
+  Future<ExploreFeedData> getExploreFeed({
+    String? category,
+    ExploreFilter? filter,
+  }) async {
+    callCount++;
+    if (!shouldSucceed) {
+      throw const SocketException('Network connection unavailable');
+    }
+    return const MockExploreRepository().getExploreFeed(
+      category: category,
+      filter: filter,
+    );
+  }
+
+  @override
+  Future<List<ExploreBook>> getTrendingBooks({String? category}) async => [];
+
+  @override
+  Future<List<CafeItem>> getPartnerCafes() async => [];
+
+  @override
+  Future<List<AffordableBook>> getAffordableBooks({String? category}) async =>
+      [];
+
+  @override
+  Future<List<SearchBookItem>> getSearchBooks({
+    String? query,
+    ExploreFilter? filter,
+  }) async => [];
+}
+
+Widget createExploreScreenTestApp({
+  required ExploreRepository repository,
+}) {
+  return ProviderScope(
+    overrides: [
+      exploreRepositoryProvider.overrideWithValue(repository),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: const ExploreScreen(),
+    ),
+  );
+}
+
+void main() {
+  setUpAll(() {
+    HttpOverrides.global = null;
+  });
+
+  group('ExploreScreen Widget Tests', () {
+    testWidgets('renders loading skeleton when state is loading', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final delayedRepo = DelayedExploreRepository();
+
+      await tester.pumpWidget(
+        createExploreScreenTestApp(repository: delayedRepo),
+      );
+
+      // Initial frame must show skeleton
+      await tester.pump();
+      expect(find.byType(ExploreLoadingSkeleton), findsOneWidget);
+
+      // Complete to settle timers
+      delayedRepo.completer.complete(
+        const ExploreFeedData(
+          trendingBooks: [],
+          partnerCafes: [],
+          affordableBooks: [],
+          categories: ['All'],
+          selectedCategory: 'All',
+          searchBooks: [],
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('renders full explore feed on data state', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        createExploreScreenTestApp(repository: const MockExploreRepository()),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ExploreSearchSection), findsOneWidget);
+      expect(find.byType(ExploreCategoryChips), findsOneWidget);
+      expect(find.byType(ExploreTrendingSection), findsOneWidget);
+      expect(find.byType(ExplorePartnerCafesSection), findsOneWidget);
+      expect(find.byType(ExploreAffordableSection), findsOneWidget);
+
+      expect(find.text('Trending Near You'), findsOneWidget);
+      expect(find.text('Partner Book Caf\u00E9s'), findsOneWidget);
+      expect(find.text('Fiction'), findsOneWidget);
+    });
+
+    testWidgets(
+        'renders error view on failure, and recovers when retry tapped',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final failingRepo = FailingExploreRepository();
+
+      await tester.pumpWidget(
+        createExploreScreenTestApp(repository: failingRepo),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ErrorView), findsOneWidget);
+      expect(find.text('Try Again'), findsOneWidget);
+      expect(failingRepo.callCount, 1);
+
+      // Set to succeed and tap retry
+      failingRepo.shouldSucceed = true;
+      await tester.tap(find.text('Try Again'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ErrorView), findsNothing);
+      expect(find.byType(ExploreTrendingSection), findsOneWidget);
+      expect(failingRepo.callCount, 2);
+    });
+
+    testWidgets('renders empty view when feed is empty', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        createExploreScreenTestApp(
+          repository: const MockExploreRepository(returnEmpty: true),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EmptyView), findsOneWidget);
+    });
+
+    testWidgets('tapping category chip triggers category selection',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        createExploreScreenTestApp(repository: const MockExploreRepository()),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Tap Fiction chip
+      await tester.tap(find.text('Fiction'));
+      await tester.pumpAndSettle();
+
+      // Verify choice chip is selected
+      final chip = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, 'Fiction'),
+      );
+      expect(chip.selected, true);
+    });
+  });
+}

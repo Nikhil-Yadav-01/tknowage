@@ -70,6 +70,17 @@ flowchart TD
   - `test/features/home/home_screen_test.dart` (widget tests for loading skeleton, error view with retry, and full feed).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (`flutter test`).
 
+### [x] Screen 1: Explore Screen Riverpod Migration (Done)
+- Migrated `lib/features/explore/` to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`ExploreBook`, `ExploreFeedData`, `ExploreCafeItem`, `ExploreAffordableBook`, `SearchBookItem`, `ExploreFilter`) and abstract `ExploreRepository`.
+  - **Data**: `MockExploreRepository` with latency, error simulation, and dynamic category filtering, plus `exploreRepositoryProvider`.
+  - **Presentation**: `ExploreController` (`AutoDisposeAsyncNotifier<ExploreFeedData>`), `ExploreLoadingSkeleton`, and `ExploreScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, category selection, and filter integration.
+- Comprehensive test coverage:
+  - `test/features/explore/explore_controller_test.dart` (5 unit tests covering initial load, category selection, filter application, pull-to-refresh, and error transition).
+  - `test/features/explore/mock_explore_repository_test.dart` (7 unit tests covering feed queries, category filters, search matching, error injection, and empty state).
+  - `test/features/explore/explore_screen_test.dart` (5 widget tests covering loading skeleton, full explore feed, error recovery via retry, empty view, and category chip selection).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (51/51 tests pass).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
   - `Book`, `Author`, `Category`

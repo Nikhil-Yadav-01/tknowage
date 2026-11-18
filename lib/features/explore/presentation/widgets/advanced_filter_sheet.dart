@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../domain/models/explore_filter.dart';
 
 enum FilterServiceType { rent, buy, both }
 
@@ -58,6 +59,30 @@ class AdvancedFilterResult {
       availableNow: availableNow ?? this.availableNow,
       cafePickup: cafePickup ?? this.cafePickup,
       homeDelivery: homeDelivery ?? this.homeDelivery,
+    );
+  }
+}
+
+extension AdvancedFilterResultX on AdvancedFilterResult {
+  ExploreFilter toExploreFilter() {
+    return ExploreFilter(
+      serviceType: switch (serviceType) {
+        FilterServiceType.rent => ExploreServiceType.rent,
+        FilterServiceType.buy => ExploreServiceType.buy,
+        FilterServiceType.both => ExploreServiceType.both,
+      },
+      minPrice: priceRange.start,
+      maxPrice: priceRange.end,
+      maxDistance: distance,
+      condition: switch (condition) {
+        FilterBookCondition.newBook => ExploreBookCondition.newBook,
+        FilterBookCondition.likeNew => ExploreBookCondition.likeNew,
+        FilterBookCondition.good => ExploreBookCondition.good,
+        FilterBookCondition.used => ExploreBookCondition.used,
+      },
+      availableNow: availableNow,
+      cafePickup: cafePickup,
+      homeDelivery: homeDelivery,
     );
   }
 }

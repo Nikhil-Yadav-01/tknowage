@@ -1,0 +1,124 @@
+/// Pure Dart domain model representing a book in search results and explore discovery.
+class SearchBookItem {
+  final String id;
+  final String title;
+  final String author;
+  final String imageUrl;
+  final double rating;
+  final String reviewCount;
+  final double rentPrice;
+  final double buyPrice;
+  final String locationName;
+  final double distanceKm;
+  final bool isAvailable;
+  final bool isFavorite;
+
+  const SearchBookItem({
+    required this.id,
+    required this.title,
+    required this.author,
+    required this.imageUrl,
+    required this.rating,
+    required this.reviewCount,
+    required this.rentPrice,
+    required this.buyPrice,
+    required this.locationName,
+    required this.distanceKm,
+    this.isAvailable = true,
+    this.isFavorite = false,
+  });
+
+  SearchBookItem copyWith({
+    String? id,
+    String? title,
+    String? author,
+    String? imageUrl,
+    double? rating,
+    String? reviewCount,
+    double? rentPrice,
+    double? buyPrice,
+    String? locationName,
+    double? distanceKm,
+    bool? isAvailable,
+    bool? isFavorite,
+  }) {
+    return SearchBookItem(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      imageUrl: imageUrl ?? this.imageUrl,
+      rating: rating ?? this.rating,
+      reviewCount: reviewCount ?? this.reviewCount,
+      rentPrice: rentPrice ?? this.rentPrice,
+      buyPrice: buyPrice ?? this.buyPrice,
+      locationName: locationName ?? this.locationName,
+      distanceKm: distanceKm ?? this.distanceKm,
+      isAvailable: isAvailable ?? this.isAvailable,
+      isFavorite: isFavorite ?? this.isFavorite,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'author': author,
+    'imageUrl': imageUrl,
+    'rating': rating,
+    'reviewCount': reviewCount,
+    'rentPrice': rentPrice,
+    'buyPrice': buyPrice,
+    'locationName': locationName,
+    'distanceKm': distanceKm,
+    'isAvailable': isAvailable,
+    'isFavorite': isFavorite,
+  };
+
+  factory SearchBookItem.fromJson(Map<String, dynamic> json) => SearchBookItem(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    author: json['author'] as String,
+    imageUrl: json['imageUrl'] as String,
+    rating: (json['rating'] as num).toDouble(),
+    reviewCount: json['reviewCount'] as String,
+    rentPrice: (json['rentPrice'] as num).toDouble(),
+    buyPrice: (json['buyPrice'] as num).toDouble(),
+    locationName: json['locationName'] as String,
+    distanceKm: (json['distanceKm'] as num).toDouble(),
+    isAvailable: json['isAvailable'] as bool? ?? true,
+    isFavorite: json['isFavorite'] as bool? ?? false,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchBookItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          author == other.author &&
+          imageUrl == other.imageUrl &&
+          rating == other.rating &&
+          reviewCount == other.reviewCount &&
+          rentPrice == other.rentPrice &&
+          buyPrice == other.buyPrice &&
+          locationName == other.locationName &&
+          distanceKm == other.distanceKm &&
+          isAvailable == other.isAvailable &&
+          isFavorite == other.isFavorite;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    author,
+    imageUrl,
+    rating,
+    reviewCount,
+    rentPrice,
+    buyPrice,
+    locationName,
+    distanceKm,
+    isAvailable,
+    isFavorite,
+  );
+}
