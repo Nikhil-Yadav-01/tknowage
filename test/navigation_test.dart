@@ -49,6 +49,7 @@ void main() {
 
     // Expect ConfirmLocationScreen to be displayed
     expect(find.byType(ConfirmLocationScreen), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('Bottom bar tab and search results navigation test', (WidgetTester tester) async {
@@ -88,5 +89,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(WalletScreen), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
   });
 }

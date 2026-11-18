@@ -4,5 +4,8 @@ import 'mock_wallet_repository.dart';
 
 /// Riverpod provider exposing the [WalletRepository] contract.
 final walletRepositoryProvider = Provider<WalletRepository>((ref) {
-  return MockWalletRepository();
+  return MockWalletRepository(
+    simulatedDelay: const Duration(milliseconds: 900),
+    scenario: MockScenario.randomSimulation,
+  );
 });

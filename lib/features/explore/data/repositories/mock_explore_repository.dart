@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../domain/models/explore_affordable_book.dart';
@@ -8,14 +11,18 @@ import '../../domain/models/explore_filter.dart';
 import '../../domain/models/search_book_item.dart';
 import '../../domain/repositories/explore_repository.dart';
 
+export '../../../../core/constants/mock_scenario.dart';
+
 /// Mock implementation of [ExploreRepository] for offline preview and automated testing.
 class MockExploreRepository implements ExploreRepository {
   final Duration simulatedDelay;
+  final MockScenario scenario;
   final bool shouldThrow;
   final bool returnEmpty;
 
   const MockExploreRepository({
     this.simulatedDelay = Duration.zero,
+    this.scenario = MockScenario.normal,
     this.shouldThrow = false,
     this.returnEmpty = false,
   });
@@ -160,14 +167,14 @@ class MockExploreRepository implements ExploreRepository {
       await Future.delayed(simulatedDelay);
     }
 
-    if (shouldThrow) {
+    if (shouldThrow || scenario == MockScenario.forceError) {
       throw const ServerFailure(
         'Failed to fetch explore feed from server.',
         500,
       );
     }
 
-    if (returnEmpty) {
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
       return ExploreFeedData(
         trendingBooks: const [],
         partnerCafes: const [],
@@ -177,6 +184,25 @@ class MockExploreRepository implements ExploreRepository {
         searchBooks: const [],
         activeFilter: filter,
       );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated network timeout. Tap Try Again to reconnect.',
+        );
+      } else if (randomVal < 0.40) {
+        return ExploreFeedData(
+          trendingBooks: const [],
+          partnerCafes: const [],
+          affordableBooks: const [],
+          categories: defaultCategories,
+          selectedCategory: category ?? 'All',
+          searchBooks: const [],
+          activeFilter: filter,
+        );
+      }
     }
 
     final selected = category ?? 'All';

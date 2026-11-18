@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import '../../../../core/constants/app_network_images.dart';
+import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../domain/models/affordable_book.dart';
 import '../../domain/models/book_item.dart';
@@ -11,20 +12,7 @@ import '../../domain/models/dashboard_item.dart';
 import '../../domain/models/home_feed_data.dart';
 import '../../domain/repositories/home_repository.dart';
 
-/// Scenarios for simulating network and edge case states during development/testing.
-enum MockScenario {
-  /// Always succeeds with the full catalog.
-  normal,
-
-  /// Simulates realistic conditions: 900ms delay, ~25% error, ~15% empty, ~60% success.
-  randomSimulation,
-
-  /// Always throws a [SocketException].
-  forceError,
-
-  /// Always returns an empty feed.
-  forceEmpty,
-}
+export '../../../../core/constants/mock_scenario.dart';
 
 /// Concrete mock implementation of [HomeRepository].
 ///

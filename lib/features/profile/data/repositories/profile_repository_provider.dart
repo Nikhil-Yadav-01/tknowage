@@ -4,5 +4,8 @@ import 'mock_profile_repository.dart';
 
 /// Riverpod provider exposing the [ProfileRepository] contract.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  return MockProfileRepository();
+  return MockProfileRepository(
+    simulatedDelay: const Duration(milliseconds: 900),
+    scenario: MockScenario.randomSimulation,
+  );
 });

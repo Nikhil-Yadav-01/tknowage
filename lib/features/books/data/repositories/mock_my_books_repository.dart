@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../domain/models/active_book.dart';
@@ -8,14 +11,18 @@ import '../../domain/models/purchased_book.dart';
 import '../../domain/models/wishlist_book.dart';
 import '../../domain/repositories/my_books_repository.dart';
 
+export '../../../../core/constants/mock_scenario.dart';
+
 /// Mock implementation of [MyBooksRepository] for offline preview and automated testing.
 class MockMyBooksRepository implements MyBooksRepository {
   final Duration simulatedDelay;
+  final MockScenario scenario;
   final bool shouldThrow;
   final bool returnEmpty;
 
   MockMyBooksRepository({
     this.simulatedDelay = Duration.zero,
+    this.scenario = MockScenario.normal,
     this.shouldThrow = false,
     this.returnEmpty = false,
   });
@@ -169,10 +176,10 @@ class MockMyBooksRepository implements MyBooksRepository {
     if (simulatedDelay > Duration.zero) {
       await Future.delayed(simulatedDelay);
     }
-    if (shouldThrow) {
+    if (shouldThrow || scenario == MockScenario.forceError) {
       throw const ServerFailure('Failed to load my books feed.', 500);
     }
-    if (returnEmpty) {
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
       return const MyBooksFeedData(
         activeBooks: [],
         listedBooks: [],
@@ -180,6 +187,23 @@ class MockMyBooksRepository implements MyBooksRepository {
         historyBooks: [],
         wishlistBooks: [],
       );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated network timeout. Tap Try Again to reconnect.',
+        );
+      } else if (randomVal < 0.40) {
+        return const MyBooksFeedData(
+          activeBooks: [],
+          listedBooks: [],
+          purchasedBooks: [],
+          historyBooks: [],
+          wishlistBooks: [],
+        );
+      }
     }
 
     return MyBooksFeedData(

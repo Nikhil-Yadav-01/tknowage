@@ -4,5 +4,8 @@ import 'mock_book_details_repository.dart';
 
 /// Provider for [BookDetailsRepository]. Defaults to [MockBookDetailsRepository].
 final bookDetailsRepositoryProvider = Provider<BookDetailsRepository>((ref) {
-  return MockBookDetailsRepository();
+  return MockBookDetailsRepository(
+    simulatedDelay: const Duration(milliseconds: 900),
+    scenario: MockScenario.randomSimulation,
+  );
 });

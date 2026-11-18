@@ -4,5 +4,8 @@ import 'mock_my_books_repository.dart';
 
 /// Riverpod provider exposing the [MyBooksRepository] contract.
 final myBooksRepositoryProvider = Provider<MyBooksRepository>((ref) {
-  return MockMyBooksRepository();
+  return MockMyBooksRepository(
+    simulatedDelay: const Duration(milliseconds: 900),
+    scenario: MockScenario.randomSimulation,
+  );
 });

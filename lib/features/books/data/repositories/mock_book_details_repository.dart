@@ -1,18 +1,25 @@
+import 'dart:math';
+
 import '../../../../core/constants/app_network_images.dart';
+import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/book_availability_location.dart';
 import '../../domain/models/book_details.dart';
 import '../../domain/models/book_review.dart';
 import '../../domain/repositories/book_details_repository.dart';
 
+export '../../../../core/constants/mock_scenario.dart';
+
 /// Concrete mock implementation of [BookDetailsRepository] for offline preview and automated testing.
 class MockBookDetailsRepository implements BookDetailsRepository {
   final Duration simulatedDelay;
+  final MockScenario scenario;
   final bool shouldThrow;
   final bool returnEmpty;
 
   MockBookDetailsRepository({
     this.simulatedDelay = Duration.zero,
+    this.scenario = MockScenario.normal,
     this.shouldThrow = false,
     this.returnEmpty = false,
   });
@@ -87,13 +94,13 @@ class MockBookDetailsRepository implements BookDetailsRepository {
       await Future<void>.delayed(simulatedDelay);
     }
 
-    if (shouldThrow) {
+    if (shouldThrow || scenario == MockScenario.forceError) {
       throw const ServerFailure(
         'Unable to load book details. Please check your connection and try again.',
       );
     }
 
-    if (returnEmpty) {
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
       return const BookDetails(
         id: '',
         title: '',
@@ -105,6 +112,27 @@ class MockBookDetailsRepository implements BookDetailsRepository {
         reviews: [],
         availabilityLocations: [],
       );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated network timeout. Tap Try Again to reconnect.',
+        );
+      } else if (randomVal < 0.40) {
+        return const BookDetails(
+          id: '',
+          title: '',
+          author: '',
+          buyPrice: 0,
+          rentPrice: 0,
+          summary: '',
+          extraSummary: '',
+          reviews: [],
+          availabilityLocations: [],
+        );
+      }
     }
 
     if (bookTitle.toLowerCase().contains('atomic') || bookTitle.isEmpty) {

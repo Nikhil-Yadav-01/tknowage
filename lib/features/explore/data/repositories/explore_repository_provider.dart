@@ -9,5 +9,8 @@ import 'mock_explore_repository.dart';
 /// exploreRepositoryProvider.overrideWithValue(myMockRepo)
 /// ```
 final exploreRepositoryProvider = Provider<ExploreRepository>((ref) {
-  return const MockExploreRepository();
+  return const MockExploreRepository(
+    simulatedDelay: Duration(milliseconds: 900),
+    scenario: MockScenario.randomSimulation,
+  );
 });

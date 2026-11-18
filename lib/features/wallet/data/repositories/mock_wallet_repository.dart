@@ -1,16 +1,23 @@
+import 'dart:math';
+
+import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/wallet_feed_data.dart';
 import '../../domain/models/wallet_transaction_item.dart';
 import '../../domain/repositories/wallet_repository.dart';
 
+export '../../../../core/constants/mock_scenario.dart';
+
 /// Mock implementation of [WalletRepository] for offline preview and automated testing.
 class MockWalletRepository implements WalletRepository {
   final Duration simulatedDelay;
+  final MockScenario scenario;
   final bool shouldThrow;
   final bool returnEmpty;
 
   MockWalletRepository({
     this.simulatedDelay = Duration.zero,
+    this.scenario = MockScenario.normal,
     this.shouldThrow = false,
     this.returnEmpty = false,
   });
@@ -65,16 +72,32 @@ class MockWalletRepository implements WalletRepository {
     if (simulatedDelay > Duration.zero) {
       await Future.delayed(simulatedDelay);
     }
-    if (shouldThrow) {
+    if (shouldThrow || scenario == MockScenario.forceError) {
       throw const ServerFailure('Failed to load wallet data.', 500);
     }
-    if (returnEmpty) {
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
       return const WalletFeedData(
         availableBalance: 0,
         pendingPayouts: 0,
         totalEarned: 0,
         transactions: [],
       );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated network timeout. Tap Try Again to reconnect.',
+        );
+      } else if (randomVal < 0.40) {
+        return const WalletFeedData(
+          availableBalance: 0,
+          pendingPayouts: 0,
+          totalEarned: 0,
+          transactions: [],
+        );
+      }
     }
 
     return WalletFeedData(
