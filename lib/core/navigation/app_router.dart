@@ -12,6 +12,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/otp_verification_screen.dart';
 import '../../features/auth/presentation/signup_step1_screen.dart';
 import '../../features/navigation/presentation/navigation_screen.dart';
+import '../../features/navigation/presentation/widgets/home_bottom_navigation.dart';
 
 import '../../features/books/presentation/book_details_screen.dart';
 import '../../features/books/presentation/book_cart_screen.dart';
@@ -82,12 +83,40 @@ class AppRouter {
         ),
       ),
 
-      // Main Navigation Screen - kept 100% as is with its 5 internal tabs
+      // Main Navigation Screen - 5 tabs with unique URLs
       GoRoute(
         path: AppRoutes.home,
         builder: (context, state) => const PopScope(
           canPop: false,
-          child: NavigationScreen(),
+          child: NavigationScreen(initialItem: HomeNavigationItem.home),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.explore,
+        builder: (context, state) => const PopScope(
+          canPop: false,
+          child: NavigationScreen(initialItem: HomeNavigationItem.explore),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.myBooks,
+        builder: (context, state) => const PopScope(
+          canPop: false,
+          child: NavigationScreen(initialItem: HomeNavigationItem.myBooks),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.wallet,
+        builder: (context, state) => const PopScope(
+          canPop: false,
+          child: NavigationScreen(initialItem: HomeNavigationItem.wallet),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (context, state) => const PopScope(
+          canPop: false,
+          child: NavigationScreen(initialItem: HomeNavigationItem.profile),
         ),
       ),
 
@@ -96,9 +125,11 @@ class AppRouter {
         path: AppRoutes.bookDetails,
         builder: (context, state) {
           final args = state.extra as BookDetailsArgs?;
+          final titleParam = state.uri.queryParameters['title'];
+          final authorParam = state.uri.queryParameters['author'];
           return BookDetailsScreen(
-            bookTitle: args?.bookTitle ?? 'Book Details',
-            author: args?.author ?? '',
+            bookTitle: args?.bookTitle ?? titleParam ?? 'Book Details',
+            author: args?.author ?? authorParam ?? '',
             buyPrice: args?.buyPrice ?? 349,
             rentPrice: args?.rentPrice ?? 15,
           );
@@ -130,8 +161,10 @@ class AppRouter {
         path: AppRoutes.searchResults,
         builder: (context, state) {
           final args = state.extra as SearchResultsArgs?;
+          final queryParam = state.uri.queryParameters['q'];
+          final initialQuery = args?.initialQuery ?? queryParam ?? '';
           return SearchResultsScreen(
-            initialQuery: args?.initialQuery ?? '',
+            initialQuery: initialQuery,
             books: args?.books ?? const [],
             activeFilters: args?.activeFilters ?? const [],
           );

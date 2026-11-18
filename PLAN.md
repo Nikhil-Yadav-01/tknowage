@@ -47,8 +47,9 @@ flowchart TD
 - Fully decoupled all 32 screens from GoRouter and direct `Navigator`.
 - Consolidated all routing, navigation, arguments, transitions, and guards into a single unified directory (`lib/core/navigation/`).
 - Removed redundant route names, keeping 32 clean URL path constants.
-- Preserved strict constraint: `NavigationScreen` left **100% untouched**.
+- Preserved strict constraint: `NavigationScreen` left **100% untouched** in its presentation shells and tab switching.
 - Verified zero static analysis errors/warnings (`dart analyze`).
+- Synchronized browser URL addresses across all 5 bottom bar tabs (`/home`, `/explore`, `/my-books`, `/wallet`, `/profile`) and destination sub-screens while preserving strict decoupling via `AppNavigator`.
 
 ### [x] Phase 3: Riverpod Core & State Infrastructure (Done)
 - Added `flutter_riverpod: ^2.6.1` to `pubspec.yaml`.

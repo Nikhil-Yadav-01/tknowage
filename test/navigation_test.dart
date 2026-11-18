@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/app/app.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/features/books/presentation/book_details_screen.dart';
+import 'package:tknowage/features/explore/presentation/explore_screen.dart';
+import 'package:tknowage/features/explore/presentation/search_results_screen.dart';
+import 'package:tknowage/features/wallet/presentation/wallet_screen.dart';
 import 'package:tknowage/features/address/presentation/confirm_location_screen.dart';
 
 void main() {
@@ -46,5 +49,44 @@ void main() {
 
     // Expect ConfirmLocationScreen to be displayed
     expect(find.byType(ConfirmLocationScreen), findsOneWidget);
+  });
+
+  testWidgets('Bottom bar tab and search results navigation test', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const ProviderScope(child: T9AApp()));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final BuildContext context = tester.element(find.byType(MaterialApp));
+
+    // Navigate to Explore tab
+    AppNavigator.toExplore(context);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ExploreScreen), findsOneWidget);
+
+    // Navigate to Wallet tab
+    final BuildContext exploreContext = tester.element(find.byType(MaterialApp));
+    AppNavigator.toWallet(exploreContext);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(WalletScreen), findsOneWidget);
+
+    // Navigate to Search Results with query
+    final BuildContext walletContext = tester.element(find.byType(MaterialApp));
+    AppNavigator.toSearchResults(walletContext, initialQuery: 'Clean Code');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(SearchResultsScreen), findsOneWidget);
+
+    // Pop back to Wallet
+    final BuildContext searchContext = tester.element(find.byType(SearchResultsScreen));
+    AppNavigator.maybePop(searchContext);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(WalletScreen), findsOneWidget);
   });
 }

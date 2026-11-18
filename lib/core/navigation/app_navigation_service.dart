@@ -23,6 +23,10 @@ abstract class AppNavigationService {
   void toOtp(BuildContext context, {required String phoneNumber});
   void toSignup(BuildContext context);
   void toHome(BuildContext context, {bool clearStack = true});
+  void toExplore(BuildContext context);
+  void toMyBooks(BuildContext context);
+  void toWallet(BuildContext context);
+  void toProfile(BuildContext context);
   void toOfflineBooks(BuildContext context);
 
   // Books & Explore Routes

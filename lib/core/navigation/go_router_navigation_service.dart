@@ -13,9 +13,11 @@ import 'route_arguments.dart';
 /// Concrete implementation of [AppNavigationService] delegating to GoRouter.
 class GoRouterNavigationService implements AppNavigationService {
   GoRouter get _router => AppRouter.router;
+  final List<String> _history = [];
 
   @override
   Future<T?> push<T>(BuildContext context, String path, {Object? extra}) {
+    _history.add(path);
     try {
       if (context.mounted) {
         return context.push<T>(path, extra: extra);
@@ -26,6 +28,9 @@ class GoRouterNavigationService implements AppNavigationService {
 
   @override
   void go(BuildContext context, String path, {Object? extra}) {
+    if (_history.isEmpty || _history.last != path) {
+      _history.add(path);
+    }
     try {
       if (context.mounted) {
         context.go(path, extra: extra);
@@ -37,6 +42,10 @@ class GoRouterNavigationService implements AppNavigationService {
 
   @override
   void replace(BuildContext context, String path, {Object? extra}) {
+    if (_history.isNotEmpty) {
+      _history.removeLast();
+    }
+    _history.add(path);
     try {
       if (context.mounted) {
         context.pushReplacement(path, extra: extra);
@@ -52,6 +61,7 @@ class GoRouterNavigationService implements AppNavigationService {
       final nav = Navigator.of(context);
       if (nav.canPop()) {
         nav.pop<T>(result);
+        if (_history.length > 1) _history.removeLast();
         return;
       }
     } catch (_) {}
@@ -59,13 +69,25 @@ class GoRouterNavigationService implements AppNavigationService {
     try {
       if (context.mounted && context.canPop()) {
         context.pop<T>(result);
+        if (_history.length > 1) _history.removeLast();
         return;
       }
     } catch (_) {}
 
     if (_router.canPop()) {
       _router.pop<T>(result);
+      if (_history.length > 1) _history.removeLast();
+      return;
     }
+
+    if (_history.length > 1) {
+      _history.removeLast();
+      final prev = _history.last;
+      go(context, prev);
+      return;
+    }
+
+    toHome(context);
   }
 
   @override
@@ -74,6 +96,7 @@ class GoRouterNavigationService implements AppNavigationService {
       final nav = Navigator.of(context);
       if (nav.canPop()) {
         nav.maybePop();
+        if (_history.length > 1) _history.removeLast();
         return;
       }
     } catch (_) {}
@@ -81,13 +104,25 @@ class GoRouterNavigationService implements AppNavigationService {
     try {
       if (context.mounted && context.canPop()) {
         context.pop();
+        if (_history.length > 1) _history.removeLast();
         return;
       }
     } catch (_) {}
 
     if (_router.canPop()) {
       _router.pop();
+      if (_history.length > 1) _history.removeLast();
+      return;
     }
+
+    if (_history.length > 1) {
+      _history.removeLast();
+      final prev = _history.last;
+      go(context, prev);
+      return;
+    }
+
+    toHome(context);
   }
 
   @override
@@ -98,7 +133,7 @@ class GoRouterNavigationService implements AppNavigationService {
     try {
       if (context.mounted && context.canPop()) return true;
     } catch (_) {}
-    return _router.canPop();
+    return _router.canPop() || _history.length > 1;
   }
 
   // Core & Auth Routes
@@ -107,7 +142,7 @@ class GoRouterNavigationService implements AppNavigationService {
 
   @override
   void toOnboarding(BuildContext context, {bool replace = true}) {
-    replace ? this.replace(context, AppRoutes.onboarding) : push(context, AppRoutes.onboarding);
+    replace ? this.replace(context, AppRoutes.onboarding) : go(context, AppRoutes.onboarding);
   }
 
   @override
@@ -116,27 +151,40 @@ class GoRouterNavigationService implements AppNavigationService {
       replace(context, AppRoutes.login);
       go(context, AppRoutes.login);
     } else {
-      push(context, AppRoutes.login);
+      go(context, AppRoutes.login);
     }
   }
 
   @override
   void toOtp(BuildContext context, {required String phoneNumber}) {
-    push(context, AppRoutes.otp, extra: phoneNumber);
+    go(context, AppRoutes.otp, extra: phoneNumber);
   }
 
   @override
-  void toSignup(BuildContext context) => push(context, AppRoutes.signup);
+  void toSignup(BuildContext context) => go(context, AppRoutes.signup);
 
   @override
   void toHome(BuildContext context, {bool clearStack = true}) {
     if (clearStack) {
+      _history.clear();
       replace(context, AppRoutes.home);
       go(context, AppRoutes.home);
     } else {
-      push(context, AppRoutes.home);
+      go(context, AppRoutes.home);
     }
   }
+
+  @override
+  void toExplore(BuildContext context) => go(context, AppRoutes.explore);
+
+  @override
+  void toMyBooks(BuildContext context) => go(context, AppRoutes.myBooks);
+
+  @override
+  void toWallet(BuildContext context) => go(context, AppRoutes.wallet);
+
+  @override
+  void toProfile(BuildContext context) => go(context, AppRoutes.profile);
 
   @override
   void toOfflineBooks(BuildContext context) {
@@ -156,9 +204,12 @@ class GoRouterNavigationService implements AppNavigationService {
     double? buyPrice,
     double? rentPrice,
   }) {
-    push(
+    final qTitle = Uri.encodeQueryComponent(bookTitle);
+    final qAuthor = Uri.encodeQueryComponent(author);
+    final path = '${AppRoutes.bookDetails}?title=$qTitle&author=$qAuthor';
+    go(
       context,
-      AppRoutes.bookDetails,
+      path,
       extra: BookDetailsArgs(
         bookTitle: bookTitle,
         author: author,
@@ -175,7 +226,7 @@ class GoRouterNavigationService implements AppNavigationService {
     required double price,
     bool isRental = false,
   }) {
-    push(
+    go(
       context,
       AppRoutes.bookCart,
       extra: BookCartArgs(
@@ -194,7 +245,7 @@ class GoRouterNavigationService implements AppNavigationService {
     required double total,
     bool isRental = false,
   }) {
-    push(
+    go(
       context,
       AppRoutes.bookCheckout,
       extra: BookCheckoutArgs(
@@ -212,9 +263,13 @@ class GoRouterNavigationService implements AppNavigationService {
     List<SearchBookItem> books = const [],
     List<SearchFilterChipData> activeFilters = const [],
   }) {
-    push(
+    final encoded = Uri.encodeQueryComponent(initialQuery);
+    final path = initialQuery.isNotEmpty
+        ? '${AppRoutes.searchResults}?q=$encoded'
+        : AppRoutes.searchResults;
+    go(
       context,
-      AppRoutes.searchResults,
+      path,
       extra: SearchResultsArgs(
         initialQuery: initialQuery,
         books: books,
@@ -225,20 +280,20 @@ class GoRouterNavigationService implements AppNavigationService {
 
   // KYC Routes
   @override
-  void toKycStatus(BuildContext context) => push(context, AppRoutes.kycStatus);
+  void toKycStatus(BuildContext context) => go(context, AppRoutes.kycStatus);
 
   @override
-  void toKycDocument(BuildContext context) => push(context, AppRoutes.kycDocument);
+  void toKycDocument(BuildContext context) => go(context, AppRoutes.kycDocument);
 
   @override
-  void toKycAadhaar(BuildContext context) => push(context, AppRoutes.kycAadhaar);
+  void toKycAadhaar(BuildContext context) => go(context, AppRoutes.kycAadhaar);
 
   @override
-  void toKycPassport(BuildContext context) => push(context, AppRoutes.kycPassport);
+  void toKycPassport(BuildContext context) => go(context, AppRoutes.kycPassport);
 
   @override
   void toKycSelfie(BuildContext context, {bool replace = false}) {
-    replace ? this.replace(context, AppRoutes.kycSelfie) : push(context, AppRoutes.kycSelfie);
+    replace ? this.replace(context, AppRoutes.kycSelfie) : go(context, AppRoutes.kycSelfie);
   }
 
   @override
@@ -256,12 +311,12 @@ class GoRouterNavigationService implements AppNavigationService {
     );
     replace
         ? this.replace(context, AppRoutes.kycVerificationStatus, extra: args)
-        : push(context, AppRoutes.kycVerificationStatus, extra: args);
+        : go(context, AppRoutes.kycVerificationStatus, extra: args);
   }
 
   // Wallet Routes
   @override
-  void toWalletPayouts(BuildContext context) => push(context, AppRoutes.walletPayouts);
+  void toWalletPayouts(BuildContext context) => go(context, AppRoutes.walletPayouts);
 
   @override
   void toPayoutMethods(
@@ -270,7 +325,7 @@ class GoRouterNavigationService implements AppNavigationService {
     String? initialUpi,
     bool defaultToUpi = false,
   }) {
-    push(
+    go(
       context,
       AppRoutes.payoutMethods,
       extra: PayoutMethodsArgs(
@@ -282,10 +337,10 @@ class GoRouterNavigationService implements AppNavigationService {
   }
 
   @override
-  void toBankDetails(BuildContext context) => push(context, AppRoutes.bankDetails);
+  void toBankDetails(BuildContext context) => go(context, AppRoutes.bankDetails);
 
   @override
-  void toBankSetup(BuildContext context) => push(context, AppRoutes.bankSetup);
+  void toBankSetup(BuildContext context) => go(context, AppRoutes.bankSetup);
 
   @override
   void toPaymentVerification(
@@ -296,7 +351,7 @@ class GoRouterNavigationService implements AppNavigationService {
     required String accountType,
     required String ifsc,
   }) {
-    push(
+    go(
       context,
       AppRoutes.paymentVerification,
       extra: PaymentVerificationArgs(
@@ -311,10 +366,10 @@ class GoRouterNavigationService implements AppNavigationService {
 
   // Rentals & Returns Routes
   @override
-  void toRentalHistory(BuildContext context) => push(context, AppRoutes.rentalHistory);
+  void toRentalHistory(BuildContext context) => go(context, AppRoutes.rentalHistory);
 
   @override
-  void toActiveRentalDetails(BuildContext context) => push(context, AppRoutes.activeRentalDetails);
+  void toActiveRentalDetails(BuildContext context) => go(context, AppRoutes.activeRentalDetails);
 
   @override
   void toPastRentalDetails(
@@ -324,7 +379,7 @@ class GoRouterNavigationService implements AppNavigationService {
     required String returnedDate,
     required String totalPaid,
   }) {
-    push(
+    go(
       context,
       AppRoutes.pastRentalDetails,
       extra: PastRentalDetailsArgs(
@@ -344,7 +399,7 @@ class GoRouterNavigationService implements AppNavigationService {
     required String dueText,
     String? bookImageUrl,
   }) {
-    push(
+    go(
       context,
       AppRoutes.returnBook,
       extra: ReturnBookArgs(
@@ -358,7 +413,7 @@ class GoRouterNavigationService implements AppNavigationService {
 
   // Address Routes
   @override
-  void toSavedAddresses(BuildContext context) => push(context, AppRoutes.savedAddresses);
+  void toSavedAddresses(BuildContext context) => go(context, AppRoutes.savedAddresses);
 
   @override
   Future<Map<String, String>?> toConfirmLocation(BuildContext context, {String? initialAddress}) {

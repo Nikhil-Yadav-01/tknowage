@@ -51,6 +51,14 @@ class AppNavigator {
   static void toHome(BuildContext context, {bool clearStack = true}) =>
       service.toHome(context, clearStack: clearStack);
 
+  static void toExplore(BuildContext context) => service.toExplore(context);
+
+  static void toMyBooks(BuildContext context) => service.toMyBooks(context);
+
+  static void toWallet(BuildContext context) => service.toWallet(context);
+
+  static void toProfile(BuildContext context) => service.toProfile(context);
+
   static void toOfflineBooks(BuildContext context) =>
       service.toOfflineBooks(context);
 
