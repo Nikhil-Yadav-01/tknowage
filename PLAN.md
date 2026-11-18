@@ -56,6 +56,7 @@ flowchart TD
 - Created centralized failure domain `lib/core/errors/app_failure.dart`.
 - Established standardized Approach A state handling component: `lib/shared/presentation/components/async_state_view.dart`.
 - Created centralized frosted glass `AppSnackBar` with depleting progress bar in `lib/shared/presentation/components/app_snackbar.dart` and fluent extensions in `lib/core/utils/context_extensions.dart`.
+- Extended `CustomTextField.borderless` and built centralized `AppSearchBar` in `lib/shared/presentation/components/app_search_bar.dart` unifying Home and Explore search bars.
 
 ### [x] Benchmark Feature: Home Screen Riverpod Migration (Done)
 - Migrated `lib/features/home/` to strict 3-layer architecture:
