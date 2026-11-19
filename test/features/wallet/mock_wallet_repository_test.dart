@@ -67,5 +67,42 @@ void main() {
       expect(feed.transactions, isEmpty);
       expect(feed.availableBalance, 0);
     });
+
+    test('getPayoutsData returns default payouts data and transactions', () async {
+      final payouts = await repository.getPayoutsData();
+
+      expect(payouts.balance, 2450.00);
+      expect(payouts.pendingPayouts, 450.00);
+      expect(payouts.totalEarned, 3820.00);
+      expect(payouts.earningsPoints.length, 6);
+      expect(payouts.transactions.length, 4);
+      expect(payouts.isBankLinked, true);
+    });
+
+    test('getPayoutsData throws ServerFailure on forceError', () async {
+      final errorRepo = MockWalletRepository(
+        scenario: MockScenario.forceError,
+      );
+      expect(
+        () => errorRepo.getPayoutsData(),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test('getPayoutsData returns empty data on forceEmpty', () async {
+      final emptyRepo = MockWalletRepository(
+        scenario: MockScenario.forceEmpty,
+      );
+      final payouts = await emptyRepo.getPayoutsData();
+      expect(payouts.isEmpty, true);
+      expect(payouts.transactions, isEmpty);
+      expect(payouts.balance, 0.0);
+    });
+
+    test('requestPayout deducts balance', () async {
+      await repository.requestPayout(450.00);
+      final payouts = await repository.getPayoutsData();
+      expect(payouts.balance, 2000.00);
+    });
   });
 }

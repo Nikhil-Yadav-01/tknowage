@@ -3,7 +3,7 @@ import 'dart:math';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/wallet_feed_data.dart';
-import '../../domain/models/wallet_transaction_item.dart';
+import '../../domain/models/wallet_payouts_data.dart';
 import '../../domain/repositories/wallet_repository.dart';
 
 export '../../../../core/constants/mock_scenario.dart';
@@ -60,6 +60,60 @@ class MockWalletRepository implements WalletRepository {
       category: TransactionCategory.bookRental,
     ),
   ];
+
+  static const WalletPayoutsData defaultPayoutsData = WalletPayoutsData(
+    balance: 1284.50,
+    pendingPayouts: 450.00,
+    totalEarned: 3820.00,
+    monthlyRevenue: 840.00,
+    earningsPoints: [
+      EarningsDataPoint(label: 'Jan', amount: 320),
+      EarningsDataPoint(label: 'Feb', amount: 480),
+      EarningsDataPoint(label: 'Mar', amount: 410),
+      EarningsDataPoint(label: 'Apr', amount: 560),
+      EarningsDataPoint(label: 'May', amount: 690),
+      EarningsDataPoint(label: 'Jun', amount: 840),
+    ],
+    transactions: [
+      WalletTransactionItem(
+        id: 'tx-1',
+        title: 'Rental Income: Atomic Habits',
+        date: 'Oct 24, 2023 \u2022 14 days',
+        status: 'Completed',
+        amount: '+\$12.40',
+        type: TransactionType.credit,
+        category: TransactionCategory.bookRental,
+      ),
+      WalletTransactionItem(
+        id: 'tx-2',
+        title: 'Payout to Bank Account',
+        date: 'Oct 22, 2023 \u2022 Ref: #8291',
+        status: 'Processing',
+        amount: '-\$450.00',
+        type: TransactionType.processing,
+        category: TransactionCategory.withdrawal,
+      ),
+      WalletTransactionItem(
+        id: 'tx-3',
+        title: 'Rental Income: Dune',
+        date: 'Oct 20, 2023 \u2022 7 days',
+        status: 'Completed',
+        amount: '+\$8.50',
+        type: TransactionType.credit,
+        category: TransactionCategory.bookRental,
+      ),
+      WalletTransactionItem(
+        id: 'tx-4',
+        title: 'Rental Income: Sapiens',
+        date: 'Oct 18, 2023 \u2022 30 days',
+        status: 'Completed',
+        amount: '+\$22.00',
+        type: TransactionType.credit,
+        category: TransactionCategory.bookRental,
+      ),
+    ],
+    isBankLinked: true,
+  );
 
   double _balance = 2450.00;
   final double _pendingPayouts = 450.00;
@@ -157,5 +211,51 @@ class MockWalletRepository implements WalletRepository {
         category: TransactionCategory.other,
       ),
     );
+  }
+
+  @override
+  Future<WalletPayoutsData> getPayoutsData() async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to load wallet payouts. Please try again.',
+      );
+    }
+
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return const WalletPayoutsData(
+        balance: 0.0,
+        pendingPayouts: 0.0,
+        totalEarned: 0.0,
+        monthlyRevenue: 0.0,
+        earningsPoints: [],
+        transactions: [],
+        isBankLinked: false,
+      );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection timeout while fetching wallet payouts.',
+        );
+      }
+    }
+
+    return defaultPayoutsData.copyWith(
+      balance: _balance,
+      transactions: _transactions.isNotEmpty
+          ? _transactions
+          : defaultPayoutsData.transactions,
+    );
+  }
+
+  @override
+  Future<void> requestPayout(double amount) async {
+    await withdrawFunds(amount);
   }
 }

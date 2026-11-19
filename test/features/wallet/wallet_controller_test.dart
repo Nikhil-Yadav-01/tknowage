@@ -4,10 +4,9 @@ import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
 import 'package:tknowage/features/wallet/data/repositories/wallet_repository_provider.dart';
 import 'package:tknowage/features/wallet/domain/models/wallet_feed_data.dart';
-import 'package:tknowage/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:tknowage/features/wallet/presentation/providers/wallet_controller.dart';
 
-class FailingWalletRepository implements WalletRepository {
+class FailingWalletRepository extends MockWalletRepository {
   @override
   Future<WalletFeedData> getWalletFeed() async {
     throw const ServerFailure('Payment gateway offline', 503);

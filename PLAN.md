@@ -202,6 +202,17 @@ flowchart TD
   - `test/features/returns/return_book_screen_test.dart` (5 widget tests covering loading skeleton, full return layout render, method toggling between Café Drop and Home Pickup, confirmation button action with feedback snackbar, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (213/213 tests pass across all features).
 
+### [x] Screen 13: Wallet Payouts Screen Riverpod Migration (Done)
+- Migrated `lib/features/wallet/` (Wallet Payouts) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`WalletPayoutsData`, `EarningsPoint`) and abstract `WalletRepository` contract extension (`getPayoutsData`, `requestPayout`).
+  - **Data**: `MockWalletRepository` with `MockScenario` simulation (`normal`, `randomSimulation` with 25% errors, 15% empty, latency, `forceError`, `forceEmpty`), plus `requestPayout` balance deduction.
+  - **Presentation**: `WalletPayoutsController` (`AutoDisposeAsyncNotifier<WalletPayoutsData>`), 5-card shimmering `WalletPayoutsLoadingSkeleton`, and `WalletPayoutsScreen` refactored into `ConsumerWidget` with `AsyncStateView`, pull-to-refresh, and interactive `showWithdrawFundsSheet` with stateful form controller management and feedback snackbars.
+- Comprehensive test coverage:
+  - `test/features/wallet/mock_wallet_repository_test.dart` (extended with 4 unit tests covering getPayoutsData, forceError, forceEmpty, and requestPayout; 10 total).
+  - `test/features/wallet/wallet_payouts_controller_test.dart` (4 unit tests covering initial build, requestPayout mutation, refresh, and error transitions).
+  - `test/features/wallet/wallet_payouts_screen_test.dart` (4 widget tests covering loading skeleton, full wallet payouts layout render, error view & retry recovery, and bottom sheet withdrawal flow with success snackbar).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (225/225 tests pass across all features).
+
 
 
 

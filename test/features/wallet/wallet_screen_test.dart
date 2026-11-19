@@ -17,20 +17,14 @@ import 'package:tknowage/features/wallet/presentation/widgets/wallet_transaction
 import 'package:tknowage/shared/presentation/components/empty_view.dart';
 import 'package:tknowage/shared/presentation/components/error_view.dart';
 
-class DelayedWalletRepository implements WalletRepository {
+class DelayedWalletRepository extends MockWalletRepository {
   final Completer<WalletFeedData> completer = Completer<WalletFeedData>();
 
   @override
   Future<WalletFeedData> getWalletFeed() => completer.future;
-
-  @override
-  Future<void> withdrawFunds(double amount) async {}
-
-  @override
-  Future<void> addMoney(double amount) async {}
 }
 
-class FailingWalletRepository implements WalletRepository {
+class FailingWalletRepository extends MockWalletRepository {
   int callCount = 0;
   bool shouldSucceed = false;
 
@@ -40,14 +34,8 @@ class FailingWalletRepository implements WalletRepository {
     if (!shouldSucceed) {
       throw const SocketException('Connection lost');
     }
-    return MockWalletRepository().getWalletFeed();
+    return super.getWalletFeed();
   }
-
-  @override
-  Future<void> withdrawFunds(double amount) async {}
-
-  @override
-  Future<void> addMoney(double amount) async {}
 }
 
 Widget createWalletScreenTestApp({

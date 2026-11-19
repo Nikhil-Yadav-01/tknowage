@@ -56,5 +56,24 @@ extension WalletTransactionItemX on WalletTransactionItem {
       type: type,
     );
   }
+
+  WalletTransaction toLegacyTransaction() {
+    final IconData icon = switch (category) {
+      TransactionCategory.bookRental => Icons.menu_book_rounded,
+      TransactionCategory.withdrawal => Icons.account_balance_rounded,
+      TransactionCategory.securityDeposit => Icons.verified_user_outlined,
+      TransactionCategory.other => Icons.account_balance_wallet_outlined,
+    };
+
+    return WalletTransaction(
+      title: title,
+      subtitle: date,
+      amount: amount.startsWith('+') || amount.startsWith('-')
+          ? amount
+          : (type == TransactionType.credit ? '+\$$amount' : '-\$$amount'),
+      income: type == TransactionType.credit,
+      icon: icon,
+    );
+  }
 }
 
