@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../domain/models/bank_account_details.dart';
 import '../../domain/models/payout_methods_data.dart';
 import '../../domain/models/wallet_feed_data.dart';
 import '../../domain/models/wallet_payouts_data.dart';
@@ -385,5 +386,59 @@ class MockWalletRepository implements WalletRepository {
       throw const ServerFailure('Failed to add payout method.');
     }
     _payoutMethods.add(method);
+  }
+
+  @override
+  Future<String?> lookupBankNameByIfsc(String ifsc) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    final normalized = ifsc.trim().toUpperCase();
+    if (normalized.startsWith('HDFC')) {
+      return 'HDFC Bank';
+    } else if (normalized.startsWith('SBIN')) {
+      return 'State Bank of India';
+    } else if (normalized.startsWith('ICIC')) {
+      return 'ICICI Bank';
+    } else if (normalized.startsWith('UTIB') || normalized.startsWith('AXIS')) {
+      return 'Axis Bank';
+    } else if (normalized.startsWith('KKBK')) {
+      return 'Kotak Mahindra Bank';
+    } else if (normalized.length == 11) {
+      return 'Verified Bank';
+    }
+    return null;
+  }
+
+  @override
+  Future<BankAccountDetails> validateAndSaveBankDetails(
+    BankAccountDetails details,
+  ) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Failed to verify bank account with payment gateway. Please check IFSC and Account number.',
+      );
+    }
+
+    final bankName =
+        await lookupBankNameByIfsc(details.ifsc) ?? details.bankName;
+    final verified = details.copyWith(
+      bankName: bankName,
+      isValidated: true,
+    );
+
+    final newMethod = PayoutMethodItem(
+      id: 'method-bank-${DateTime.now().millisecondsSinceEpoch}',
+      title: '$bankName •••• ${verified.accountLast4}',
+      subtitle: '${details.accountType} account',
+      isBank: true,
+      isPrimary: _payoutMethods.isEmpty,
+    );
+    _payoutMethods.add(newMethod);
+
+    return verified;
   }
 }

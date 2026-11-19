@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
+import 'package:tknowage/features/wallet/domain/models/bank_account_details.dart';
 import 'package:tknowage/features/wallet/domain/models/payout_methods_data.dart';
 import 'package:tknowage/features/wallet/domain/models/wallet_transaction_item.dart';
 
@@ -164,6 +165,50 @@ void main() {
       final data = await emptyRepo.getPayoutMethods();
       expect(data.isEmpty, true);
       expect(data.methods, isEmpty);
+    });
+
+    test('lookupBankNameByIfsc recognizes major bank codes', () async {
+      expect(await repository.lookupBankNameByIfsc('HDFC0001234'), 'HDFC Bank');
+      expect(await repository.lookupBankNameByIfsc('SBIN0012345'), 'State Bank of India');
+      expect(await repository.lookupBankNameByIfsc('ICIC0005678'), 'ICICI Bank');
+      expect(await repository.lookupBankNameByIfsc('UTIB0009999'), 'Axis Bank');
+      expect(await repository.lookupBankNameByIfsc('KKBK0001111'), 'Kotak Mahindra Bank');
+      expect(await repository.lookupBankNameByIfsc('XYZB0000001'), 'Verified Bank');
+      expect(await repository.lookupBankNameByIfsc('INVALID'), isNull);
+    });
+
+    test('validateAndSaveBankDetails saves verified account into payout methods', () async {
+      const details = BankAccountDetails(
+        accountHolder: 'Test User',
+        ifsc: 'HDFC0001234',
+        accountNumber: '123456789012',
+        accountType: 'Savings',
+      );
+
+      final verified = await repository.validateAndSaveBankDetails(details);
+      expect(verified.isValidated, true);
+      expect(verified.bankName, 'HDFC Bank');
+      expect(verified.accountLast4, '9012');
+
+      final payoutMethods = await repository.getPayoutMethods();
+      expect(
+        payoutMethods.methods.any((m) => m.title.contains('9012')),
+        true,
+      );
+    });
+
+    test('validateAndSaveBankDetails throws ServerFailure on forceError', () async {
+      final failingRepo = MockWalletRepository(scenario: MockScenario.forceError);
+      const details = BankAccountDetails(
+        accountHolder: 'Test User',
+        ifsc: 'HDFC0001234',
+        accountNumber: '123456789012',
+      );
+
+      expect(
+        () => failingRepo.validateAndSaveBankDetails(details),
+        throwsA(isA<ServerFailure>()),
+      );
     });
   });
 }

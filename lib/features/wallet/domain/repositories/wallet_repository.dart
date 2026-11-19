@@ -1,3 +1,4 @@
+import '../models/bank_account_details.dart';
 import '../models/payout_methods_data.dart';
 import '../models/wallet_feed_data.dart';
 import '../models/wallet_payouts_data.dart';
@@ -25,6 +26,14 @@ abstract class WalletRepository {
 
   /// Adds a new payout method.
   Future<void> addPayoutMethod(PayoutMethodItem method);
+
+  /// Resolves bank name and branch metadata from an IFSC code.
+  Future<String?> lookupBankNameByIfsc(String ifsc);
+
+  /// Validates and saves newly entered bank account details.
+  Future<BankAccountDetails> validateAndSaveBankDetails(
+    BankAccountDetails details,
+  );
 
   /// Submits a withdrawal request to the user's primary bank account.
   Future<void> withdrawFunds(double amount);

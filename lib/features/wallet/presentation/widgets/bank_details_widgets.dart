@@ -95,6 +95,7 @@ class BankInputField extends StatelessWidget {
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final bool obscureText;
+  final ValueChanged<String>? onChanged;
   final String? Function(String?)? validator;
 
   const BankInputField({
@@ -105,6 +106,7 @@ class BankInputField extends StatelessWidget {
     this.keyboardType,
     this.inputFormatters,
     this.obscureText = false,
+    this.onChanged,
     this.validator,
   });
 
@@ -129,6 +131,7 @@ class BankInputField extends StatelessWidget {
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           obscureText: obscureText,
+          onChanged: onChanged,
           decoration: InputDecoration(
             hintText: hint,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

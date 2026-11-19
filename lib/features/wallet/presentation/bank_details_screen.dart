@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'bank_setup_screen.dart';
+import 'providers/bank_details_controller.dart';
 import 'widgets/bank_details_widgets.dart';
 
 export 'widgets/bank_details_widgets.dart';
 
-class BankDetailsScreen extends StatefulWidget {
+class BankDetailsScreen extends ConsumerStatefulWidget {
   const BankDetailsScreen({super.key});
 
   @override
-  State<BankDetailsScreen> createState() => _BankDetailsScreenState();
+  ConsumerState<BankDetailsScreen> createState() => _BankDetailsScreenState();
 }
 
-class _BankDetailsScreenState extends State<BankDetailsScreen> {
+class _BankDetailsScreenState extends ConsumerState<BankDetailsScreen> {
   final _form = GlobalKey<FormState>();
   final holder = TextEditingController();
   final ifsc = TextEditingController();
@@ -34,28 +36,46 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     super.dispose();
   }
 
-  void _next() {
+  Future<void> _next() async {
     if (!_form.currentState!.validate()) return;
     final a = account.text.trim();
-    if (a != confirm.text.trim()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Account numbers do not match')),
-      );
+    final c = confirm.text.trim();
+    if (a != c) {
+      context.showWarningSnackBar('Account numbers do not match');
       return;
     }
-    AppNavigator.toPaymentVerification(
-      context,
-      bankName: 'Bank account',
-      accountLast4: a.substring(a.length - 4),
-      accountType: accountType,
-      accountHolder: holder.text.trim(),
-      ifsc: ifsc.text.toUpperCase().trim(),
-    );
+
+    final notifier = ref.read(bankDetailsControllerProvider.notifier);
+    notifier.setAccountHolder(holder.text.trim());
+    await notifier.setIfsc(ifsc.text.trim());
+    notifier.setAccountNumber(a);
+    notifier.setConfirmAccountNumber(c);
+    notifier.setAccountType(accountType);
+
+    final verified = await notifier.submit();
+    if (!mounted) return;
+
+    if (verified != null) {
+      AppNavigator.toPaymentVerification(
+        context,
+        bankName: verified.bankName,
+        accountLast4: verified.accountLast4,
+        accountType: verified.accountType,
+        accountHolder: verified.accountHolder,
+        ifsc: verified.ifsc,
+      );
+    } else {
+      final error = ref.read(bankDetailsControllerProvider).errorMessage;
+      if (error != null) {
+        context.showErrorSnackBar(error);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final formState = ref.watch(bankDetailsControllerProvider);
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
@@ -91,12 +111,18 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                     label: 'Account Holder Name',
                     controller: holder,
                     hint: 'e.g. Alex Reader',
+                    onChanged: (val) => ref
+                        .read(bankDetailsControllerProvider.notifier)
+                        .setAccountHolder(val),
                   ),
                   const SizedBox(height: 18),
                   BankInputField(
                     label: 'IFSC Code',
                     controller: ifsc,
                     hint: 'e.g. SBIN0012345',
+                    onChanged: (val) => ref
+                        .read(bankDetailsControllerProvider.notifier)
+                        .setIfsc(val),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
                       LengthLimitingTextInputFormatter(11),
@@ -115,6 +141,9 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                     controller: account,
                     hint: 'Enter account number',
                     keyboardType: TextInputType.number,
+                    onChanged: (val) => ref
+                        .read(bankDetailsControllerProvider.notifier)
+                        .setAccountNumber(val),
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(18),
@@ -136,6 +165,9 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                     controller: confirm,
                     hint: 'Re-enter account number',
                     keyboardType: TextInputType.number,
+                    onChanged: (val) => ref
+                        .read(bankDetailsControllerProvider.notifier)
+                        .setConfirmAccountNumber(val),
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(18),
@@ -157,8 +189,12 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                             child: Padding(
                               padding: const EdgeInsets.only(right: 8),
                               child: OutlinedButton(
-                                onPressed: () =>
-                                    setState(() => accountType = type),
+                                onPressed: () {
+                                  setState(() => accountType = type);
+                                  ref
+                                      .read(bankDetailsControllerProvider.notifier)
+                                      .setAccountType(type);
+                                },
                                 style: OutlinedButton.styleFrom(
                                   backgroundColor: accountType == type
                                       ? colors.secondaryContainer
@@ -189,9 +225,16 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Will be retrieved from an IFSC lookup service once connected.',
+                    formState.inferredBankName != null
+                        ? '${formState.inferredBankName} (IFSC Verified)'
+                        : 'Will be retrieved from an IFSC lookup service once connected.',
                     style: TextStyle(
-                      color: colors.onSurfaceVariant,
+                      color: formState.inferredBankName != null
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
+                      fontWeight: formState.inferredBankName != null
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                       fontSize: 12,
                     ),
                   ),
@@ -207,9 +250,13 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                   const BankChequeUploadPlaceholder(),
                   const SizedBox(height: 20),
                   BankActionButton(
-                    text: 'Verify Account',
-                    icon: Icons.verified_outlined,
-                    onPressed: _next,
+                    text: formState.isSubmitting
+                        ? 'Verifying...'
+                        : 'Verify Account',
+                    icon: formState.isSubmitting
+                        ? null
+                        : Icons.verified_outlined,
+                    onPressed: formState.isSubmitting ? null : _next,
                   ),
                 ],
               ),

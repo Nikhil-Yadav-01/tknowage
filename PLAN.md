@@ -224,6 +224,17 @@ flowchart TD
   - `test/features/wallet/payout_methods_screen_test.dart` (6 widget tests covering loading skeleton, full layout render, empty view, setting primary method via bottom sheet, removing method via bottom sheet with snackbar, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (243/243 tests pass across all features).
 
+### [x] Screen 15: Bank Details Screen Riverpod Migration (Done)
+- Migrated `lib/features/wallet/` (Bank Details) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`BankAccountDetails`) and abstract `WalletRepository` contract extension (`lookupBankNameByIfsc`, `validateAndSaveBankDetails`).
+  - **Data**: `MockWalletRepository` with `MockScenario` simulation (`normal`, `randomSimulation`, `forceError`, latency), dynamic IFSC lookup resolving major bank names, and automatic persistence of verified bank accounts into payout methods.
+  - **Presentation**: `BankDetailsController` (`AutoDisposeNotifier<BankDetailsFormState>`), and `BankDetailsScreen` refactored into `ConsumerStatefulWidget` with real-time IFSC bank detection, account number mismatch validation, obscure text toggle, button loading state, and decoupled navigation to `PaymentVerification` via `AppNavigator`.
+- Comprehensive test coverage:
+  - `test/features/wallet/mock_wallet_repository_test.dart` (extended with 3 unit tests covering IFSC lookup, bank details validation/saving, and forceError; 19 total).
+  - `test/features/wallet/bank_details_controller_test.dart` (6 unit tests covering initial state, field mutations, IFSC lookup trigger, account mismatch validation, successful submission, and repository error handling).
+  - `test/features/wallet/bank_details_screen_test.dart` (5 widget tests covering form fields & notice render, validation errors on empty fields, mismatch warning, obscure toggle, and verified submission navigating to `PaymentVerification`).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (257/257 tests pass across all features).
+
 
 
 
