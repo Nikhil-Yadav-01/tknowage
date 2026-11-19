@@ -136,6 +136,18 @@ flowchart TD
   - `test/features/books/book_cart_screen_test.dart` (6 widget tests covering loading skeleton, full cart render with items & summary, quantity increment, item removal with snackbar, error recovery via 'Try Again', and empty cart view).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (135/135 tests pass).
 
+### [x] Screen 7: Book Checkout Screen Riverpod Migration (Done)
+- Migrated `lib/features/books/` (Book Checkout) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`CheckoutOrder`) and abstract `CheckoutRepository`.
+  - **Data**: `MockCheckoutRepository` with `MockScenario` (`normal`, `randomSimulation` with 900ms delay, ~25% error, ~60% success, `forceError`), plus `checkoutRepositoryProvider`.
+  - **Presentation**: `CheckoutController` (`AutoDisposeAsyncNotifier<CheckoutOrder?>`) and `BookCheckoutScreen` refactored into `ConsumerStatefulWidget` with form validation, button loading state, order confirmation dialog, and home navigation.
+- Comprehensive test coverage:
+  - `test/features/books/mock_checkout_repository_test.dart` (3 unit tests covering order placement, last order retrieval, and error injection).
+  - `test/features/books/checkout_controller_test.dart` (4 unit tests covering initial state, order placement mutation, reset, and error transitions).
+  - `test/features/books/book_checkout_screen_test.dart` (4 widget tests covering form fields & summary render, validation errors, dialog confirmation on success, and failure snackbar).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (146/146 tests pass).
+
+
 
 
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)

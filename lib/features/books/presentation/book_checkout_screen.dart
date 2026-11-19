@@ -1,30 +1,36 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_strings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/custom_button.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../domain/models/checkout_order.dart';
+import 'providers/checkout_controller.dart';
 
-class BookCheckoutScreen extends StatefulWidget {
+class BookCheckoutScreen extends ConsumerStatefulWidget {
   const BookCheckoutScreen({
     super.key,
     required this.bookTitle,
     required this.total,
     this.isRental = false,
   });
+
   final String bookTitle;
   final double total;
   final bool isRental;
+
   @override
-  State<BookCheckoutScreen> createState() => _BookCheckoutScreenState();
+  ConsumerState<BookCheckoutScreen> createState() => _BookCheckoutScreenState();
 }
 
-class _BookCheckoutScreenState extends State<BookCheckoutScreen> {
+class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
   final name = TextEditingController();
   final mobile = TextEditingController();
   final address = TextEditingController();
   final formKey = GlobalKey<FormState>();
+
   @override
   void dispose() {
     name.dispose();
@@ -33,9 +39,96 @@ class _BookCheckoutScreenState extends State<BookCheckoutScreen> {
     super.dispose();
   }
 
+  Future<void> _handleSubmit() async {
+    if (!formKey.currentState!.validate()) return;
+
+    try {
+      final order = await ref
+          .read(checkoutControllerProvider.notifier)
+          .placeOrder(
+            bookTitle: widget.bookTitle,
+            total: widget.total,
+            isRental: widget.isRental,
+            fullName: name.text.trim(),
+            mobile: mobile.text.trim(),
+            deliveryAddress: address.text.trim(),
+          );
+
+      if (!mounted) return;
+      _showConfirmationDialog(order);
+    } catch (_) {
+      if (!mounted) return;
+      context.showErrorSnackBar('Checkout failed. Please try again.');
+    }
+  }
+
+  void _showConfirmationDialog(CheckoutOrder order) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        final colors = ctx.colors;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          icon: Icon(
+            Icons.check_circle_rounded,
+            color: colors.primary,
+            size: 54,
+          ),
+          title: const Text(
+            'Order Confirmed!',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Order ID: ${order.orderId}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${order.orderTypeLabel}: ${order.bookTitle}',
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
+              Text(
+                'Total Paid: ${order.formattedTotal}',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: colors.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Deliver to: ${order.deliveryAddress}',
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                AppNavigator.pop(ctx);
+                AppNavigator.toHome(context, clearStack: true);
+              },
+              child: const Text('Back to Home'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final checkoutState = ref.watch(checkoutControllerProvider);
+    final isSubmitting = checkoutState.isLoading;
+
     return FullPageShell(
       title: 'Checkout',
       padding: const EdgeInsets.all(20),
@@ -73,8 +166,8 @@ class _BookCheckoutScreenState extends State<BookCheckoutScreen> {
               ),
               validator: (v) =>
                   v == null || !RegExp(r'^\d{10}$').hasMatch(v.trim())
-                  ? 'Enter 10-digit mobile number'
-                  : null,
+                      ? 'Enter 10-digit mobile number'
+                      : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -84,26 +177,42 @@ class _BookCheckoutScreenState extends State<BookCheckoutScreen> {
                 labelText: 'Delivery Address',
                 border: OutlineInputBorder(),
               ),
-              validator: (v) => v == null || v.trim().isEmpty
-                  ? 'Enter delivery address'
-                  : null,
+              validator: (v) =>
+                  v == null || v.trim().isEmpty
+                      ? 'Enter delivery address'
+                      : null,
             ),
             const SizedBox(height: 20),
             Card(
               color: colors.surface,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: colors.outlineVariant.withAlpha(80)),
+              ),
               child: ListTile(
+                leading: Icon(
+                  widget.isRental
+                      ? Icons.access_time_rounded
+                      : Icons.shopping_bag_outlined,
+                  color: colors.primary,
+                ),
                 title: Text(
                   widget.bookTitle,
-                  style: TextStyle(color: colors.onSurface),
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 subtitle: Text(
-                  widget.isRental ? 'Rental (daily rate)' : 'Buy',
+                  widget.isRental ? 'Book Rental' : 'Book Purchase',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 trailing: Text(
                   AppFormatters.rupee(widget.total),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
+                    fontSize: 16,
                     color: colors.primary,
                   ),
                 ),
@@ -111,33 +220,18 @@ class _BookCheckoutScreenState extends State<BookCheckoutScreen> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Demo checkout only. No payment or order is submitted.',
-              style: TextStyle(color: colors.onSurfaceVariant),
+              'Instant order confirmation. Track delivery from your profile.',
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
             ),
           ],
         ),
       ),
       bottomActionBar: CustomButton(
-        text: AppStrings.continueAction,
-        onPressed: () {
-          if (!formKey.currentState!.validate()) return;
-          showDialog<void>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Checkout Details Ready'),
-              content: const Text(
-                'The checkout form is valid. A real order needs payment and backend API integration.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => AppNavigator.pop(ctx),
-                  child: const Text('OK'),
-                ),
-              ],
-            ),
-          );
-        },
+        text: 'Confirm & Place Order (${AppFormatters.rupee(widget.total)})',
+        isLoading: isSubmitting,
+        onPressed: isSubmitting ? null : _handleSubmit,
       ),
     );
   }
 }
+
