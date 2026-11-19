@@ -87,5 +87,26 @@ void main() {
       );
       expect(noMatch.filteredRentals, isEmpty);
     });
+
+    test('getActiveRentalDetails returns default details', () async {
+      const repo = MockRentalsRepository();
+      final details = await repo.getActiveRentalDetails(rentalId: 'atomic-habits');
+
+      expect(details.bookTitle, 'Atomic Habits');
+      expect(details.author, 'James Clear');
+      expect(details.cafeName, 'The Coffee Cup Cafe');
+      expect(details.totalPaid, '\u00A340.50');
+      expect(details.categories, contains('Self-Help'));
+    });
+
+    test('getActiveRentalDetails throws ServerFailure on forceError', () async {
+      const errorRepo = MockRentalsRepository(
+        scenario: MockScenario.forceError,
+      );
+      expect(
+        () => errorRepo.getActiveRentalDetails(rentalId: 'atomic-habits'),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
   });
 }

@@ -1,3 +1,4 @@
+import '../models/active_rental_details.dart';
 import '../models/rental_history_feed_data.dart';
 import '../models/rental_history_item.dart';
 
@@ -11,4 +12,7 @@ abstract class RentalsRepository {
 
   /// Fetches the list of rentals.
   Future<List<RentalHistoryItem>> getRentals();
+
+  /// Fetches the full details of an active rental order.
+  Future<ActiveRentalDetails> getActiveRentalDetails({String? rentalId});
 }

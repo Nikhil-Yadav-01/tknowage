@@ -169,6 +169,17 @@ flowchart TD
   - `test/features/rentals/rental_history_screen_test.dart` (5 widget tests covering loading skeleton, full rental history card list render, empty state, filter chip selection, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (176/176 tests pass).
 
+### [x] Screen 10: Active Rental Details Screen Riverpod Migration (Done)
+- Migrated `lib/features/rentals/` (Active Rental Details) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`ActiveRentalDetails`) with detailed book, progress, destination cafe, logistics, and payment breakdown fields, plus `RentalsRepository.getActiveRentalDetails` contract extension.
+  - **Data**: `MockRentalsRepository` enhanced with `getActiveRentalDetails({String? rentalId})` supporting full `MockScenario` simulation (delays, errors, random state).
+  - **Presentation**: `ActiveRentalController` (`AutoDisposeFamilyAsyncNotifier<ActiveRentalDetails, String>`), 5-section shimmering `ActiveRentalLoadingSkeleton`, and `ActiveRentalDetailsScreen` refactored into `ConsumerWidget` with `AsyncStateView`, pull-to-refresh, and dynamic clipboard copying with designed feedback snackbar.
+- Comprehensive test coverage:
+  - `test/features/rentals/mock_rentals_repository_test.dart` (extended with 2 unit tests covering active rental details retrieval and error injection; 7 total).
+  - `test/features/rentals/active_rental_controller_test.dart` (3 unit tests covering initial load, refresh, and error transitions).
+  - `test/features/rentals/active_rental_details_screen_test.dart` (4 widget tests covering loading skeleton, full active rental card layout render, error view & retry recovery, and clipboard copy action).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (185/185 tests pass across all features).
+
 
 
 

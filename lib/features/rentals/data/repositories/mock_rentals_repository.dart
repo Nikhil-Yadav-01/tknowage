@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../domain/models/active_rental_details.dart';
 import '../../domain/models/rental_history_feed_data.dart';
 import '../../domain/models/rental_history_item.dart';
 import '../../domain/repositories/rentals_repository.dart';
@@ -21,6 +22,34 @@ class MockRentalsRepository implements RentalsRepository {
     this.shouldThrow = false,
     this.returnEmpty = false,
   });
+
+  static const ActiveRentalDetails defaultActiveRentalDetails =
+      ActiveRentalDetails(
+    rentalId: 'atomic-habits',
+    bookTitle: 'Atomic Habits',
+    author: 'James Clear',
+    bookImage:
+        'https://lh3.googleusercontent.com/aida/AP1WRLtiE9fJj3GEGM3PLx80rCFLuphgX0dDISm6TDEn6r9yIzGLkujqEs0mVpf9gBnAEjXqojsu0VOc-lK8VWQ3TOEHu84klgbBZ1D1l4Ls1n7_sgIu0qeg9wQmxXdmtfrCRpBMK1uAi26UMpuoW44xO6dRd4vkswhxjcRQ2GkgAICkzy_I7Spnb9hY844MNotTPN1_1xUgTAFBDUD9cumNZ9gfQ8t_LzmvG7NPrQTaywPJY4vChR-SPiCv3M3b',
+    categories: ['Self-Help', 'Productivity'],
+    statusText: 'In Progress',
+    dueInText: 'Due in 3 days',
+    progress: 0.7,
+    progressPercentage: '70% Complete',
+    startDate: 'Started Oct 12',
+    dueDate: 'Due Oct 26',
+    cafeName: 'The Coffee Cup Cafe',
+    cafeAddress: '123 Brew St, London, UK',
+    cafeImage:
+        'https://lh3.googleusercontent.com/aida-public/AB6AXuDF212r7r7b8q8sD9rT8lZ8sH8wY9kQ2mE5rT8yU0iO3pA5sD8fG1hJ3kL5mN7bV9cX1zQ3wE5rT7yU9iO',
+    collectionPointName: 'The Coffee Cup (Collection Point)',
+    pickupDate: 'Oct 12, 2023 \u2022 10:30 AM',
+    returnDueDate: 'Oct 26, 2023 \u2022 06:00 PM',
+    verifiedUserName: 'Alex Reed (Verified)',
+    rentalFee: '\u00A314.00',
+    securityDeposit: '\u00A325.00',
+    serviceCharge: '\u00A31.50',
+    totalPaid: '\u00A340.50',
+  );
 
   static const List<RentalHistoryItem> defaultRentals = [
     RentalHistoryItem(
@@ -114,5 +143,29 @@ class MockRentalsRepository implements RentalsRepository {
   Future<List<RentalHistoryItem>> getRentals() async {
     final feed = await getRentalHistory();
     return feed.rentals;
+  }
+
+  @override
+  Future<ActiveRentalDetails> getActiveRentalDetails({String? rentalId}) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to load active rental details. Please try again.',
+      );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection timeout while fetching rental details.',
+        );
+      }
+    }
+
+    return defaultActiveRentalDetails;
   }
 }

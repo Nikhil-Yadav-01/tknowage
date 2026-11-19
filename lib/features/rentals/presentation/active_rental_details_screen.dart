@@ -1,103 +1,130 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_network_images.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import 'providers/active_rental_controller.dart';
 import 'widgets/active_rental_book_header.dart';
 import 'widgets/active_rental_destination_card.dart';
+import 'widgets/active_rental_loading_skeleton.dart';
 import 'widgets/active_rental_logistics_card.dart';
 import 'widgets/active_rental_payment_card.dart';
 import 'widgets/active_rental_status_card.dart';
 
-class ActiveRentalDetailsScreen extends StatelessWidget {
-  const ActiveRentalDetailsScreen({super.key});
+export 'providers/active_rental_controller.dart';
 
-  static const String bookImage = AppNetworkImages.bookAtomicHabitsAlt;
-  static const String cafeImage = AppNetworkImages.cafeBlueTokai;
+class ActiveRentalDetailsScreen extends ConsumerWidget {
+  final String rentalId;
+
+  const ActiveRentalDetailsScreen({
+    super.key,
+    this.rentalId = 'atomic-habits',
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final asyncDetails = ref.watch(activeRentalControllerProvider(rentalId));
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       title: 'Rental Details',
+      hasOwnScroll: true,
       actions: [
         IconButton(
           tooltip: 'Copy rental details',
           icon: Icon(Icons.share_outlined, color: colors.onSurfaceVariant),
           onPressed: () async {
+            final details = asyncDetails.valueOrNull;
+            final title = details?.bookTitle ?? 'Atomic Habits';
+            final author = details?.author ?? 'James Clear';
+            final cafeName = details?.cafeName ?? 'The Coffee Cup Cafe';
+            final totalPaid = details?.totalPaid ?? '\u00A340.50';
+
             await Clipboard.setData(
-              const ClipboardData(
-                text:
-                    'Atomic Habits by James Clear\n'
-                    'Return: The Coffee Cup Cafe\n'
-                    'Total Paid: \u00A340.50',
+              ClipboardData(
+                text: '$title by $author\n'
+                    'Return: $cafeName\n'
+                    'Total Paid: $totalPaid',
               ),
             );
 
             if (!context.mounted) return;
 
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Rental details copied'),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
+            context.showSuccessSnackBar('Rental details copied');
           },
         ),
         const SizedBox(width: 8),
       ],
-      maxWidth: 850,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
-      body: const Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ActiveRentalBookHeader(
-            bookImage: bookImage,
-            title: 'Atomic Habits',
-            author: 'James Clear',
-            categories: ['Self-Help', 'Productivity'],
+      body: AsyncStateView<ActiveRentalDetails>(
+        value: asyncDetails,
+        loading: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 850),
+              child: const ActiveRentalLoadingSkeleton(),
+            ),
           ),
-
-          SizedBox(height: 28),
-
-          ActiveRentalStatusCard(
-            statusText: 'In Progress',
-            dueInText: 'Due in 3 days',
-            progress: 0.7,
-            progressPercentage: '70% Complete',
-            startDate: 'Started Oct 12',
-            dueDate: 'Due Oct 26',
+        ),
+        onRetry: () =>
+            ref.read(activeRentalControllerProvider(rentalId).notifier).refresh(),
+        builder: (details) => RefreshIndicator(
+          onRefresh: () =>
+              ref.read(activeRentalControllerProvider(rentalId).notifier).refresh(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 850),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ActiveRentalBookHeader(
+                      bookImage: details.bookImage,
+                      title: details.bookTitle,
+                      author: details.author,
+                      categories: details.categories,
+                    ),
+                    const SizedBox(height: 28),
+                    ActiveRentalStatusCard(
+                      statusText: details.statusText,
+                      dueInText: details.dueInText,
+                      progress: details.progress,
+                      progressPercentage: details.progressPercentage,
+                      startDate: details.startDate,
+                      dueDate: details.dueDate,
+                    ),
+                    const SizedBox(height: 16),
+                    ActiveRentalDestinationCard(
+                      cafeName: details.cafeName,
+                      address: details.cafeAddress,
+                    ),
+                    const SizedBox(height: 24),
+                    ActiveRentalLogisticsCard(
+                      cafeImage: details.cafeImage,
+                      collectionPointName: details.collectionPointName,
+                      pickupDate: details.pickupDate,
+                      returnDueDate: details.returnDueDate,
+                      verifiedUserName: details.verifiedUserName,
+                    ),
+                    const SizedBox(height: 24),
+                    ActiveRentalPaymentCard(
+                      rentalFee: details.rentalFee,
+                      securityDeposit: details.securityDeposit,
+                      serviceCharge: details.serviceCharge,
+                      totalPaid: details.totalPaid,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-
-          SizedBox(height: 16),
-
-          ActiveRentalDestinationCard(
-            cafeName: 'The Coffee Cup Cafe',
-            address: '123 Brew St, London, UK',
-          ),
-
-          SizedBox(height: 24),
-
-          ActiveRentalLogisticsCard(
-            cafeImage: cafeImage,
-            collectionPointName: 'The Coffee Cup (Collection Point)',
-            pickupDate: 'Oct 12, 2023 \u2022 10:30 AM',
-            returnDueDate: 'Oct 26, 2023 \u2022 06:00 PM',
-            verifiedUserName: 'Alex Reed (Verified)',
-          ),
-
-          SizedBox(height: 24),
-
-          ActiveRentalPaymentCard(
-            rentalFee: '\u00A314.00',
-            securityDeposit: '\u00A325.00',
-            serviceCharge: '\u00A31.50',
-            totalPaid: '\u00A340.50',
-          ),
-        ],
+        ),
       ),
     );
   }
