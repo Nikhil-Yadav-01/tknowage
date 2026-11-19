@@ -210,5 +210,21 @@ void main() {
         throwsA(isA<ServerFailure>()),
       );
     });
+
+    test('getBankSetupContent returns default onboarding benefits and title', () async {
+      final content = await repository.getBankSetupContent();
+      expect(content.title, 'Receive Your Book Earnings Automatically');
+      expect(content.benefits.length, 2);
+      expect(content.benefits.first.title, 'Instant Withdrawals');
+      expect(content.benefits.last.title, 'Bank-Grade Protection');
+    });
+
+    test('getBankSetupContent throws ServerFailure on forceError', () async {
+      final errorRepo = MockWalletRepository(scenario: MockScenario.forceError);
+      expect(
+        () => errorRepo.getBankSetupContent(),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
   });
 }

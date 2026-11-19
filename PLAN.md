@@ -235,6 +235,17 @@ flowchart TD
   - `test/features/wallet/bank_details_screen_test.dart` (5 widget tests covering form fields & notice render, validation errors on empty fields, mismatch warning, obscure toggle, and verified submission navigating to `PaymentVerification`).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (257/257 tests pass across all features).
 
+### [x] Screen 16: Bank Setup Screen Riverpod Migration (Done)
+- Migrated `lib/features/wallet/` (Bank Setup) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`BankSetupContent`, `BankBenefitItem`) and abstract `WalletRepository` contract extension (`getBankSetupContent`).
+  - **Data**: `MockWalletRepository` with `MockScenario` simulation (`normal`, `randomSimulation`, `forceError`, latency) and default benefits content.
+  - **Presentation**: `BankSetupController` (`AutoDisposeAsyncNotifier<BankSetupContent>`), shimmering `BankSetupLoadingSkeleton`, and `BankSetupScreen` refactored into `ConsumerWidget` with `AsyncStateView`, pull-to-refresh, dynamic benefit card mapping, and decoupled navigation to `BankDetails` via `AppNavigator`.
+- Comprehensive test coverage:
+  - `test/features/wallet/mock_wallet_repository_test.dart` (extended with 2 unit tests covering getBankSetupContent and forceError; 21 total).
+  - `test/features/wallet/bank_setup_controller_test.dart` (3 unit tests covering initial load, refresh, and error transitions).
+  - `test/features/wallet/bank_setup_screen_test.dart` (4 widget tests covering loading skeleton, full layout render with benefit cards, navigation to bank details via AppNavigator, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (266/266 tests pass across all features).
+
 
 
 

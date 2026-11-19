@@ -1,80 +1,112 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import 'providers/bank_setup_controller.dart';
+import 'widgets/bank_setup_loading_skeleton.dart';
 import 'widgets/bank_setup_widgets.dart';
 
 export 'widgets/bank_setup_widgets.dart';
 
-class BankSetupScreen extends StatelessWidget {
+/// Introductory/onboarding screen for connecting a bank account for royalty payouts.
+class BankSetupScreen extends ConsumerWidget {
   const BankSetupScreen({super.key});
 
   void _openBankDetails(BuildContext context) {
     AppNavigator.toBankDetails(context);
   }
 
+  IconData _iconForBenefit(String key) {
+    switch (key) {
+      case 'security':
+        return Icons.security_outlined;
+      case 'payments':
+      default:
+        return Icons.payments_outlined;
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final asyncContent = ref.watch(bankSetupControllerProvider);
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       title: 'Bank Setup',
       maxWidth: 520,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-      body: Column(
-        children: [
-          const SizedBox(height: 20),
-          const BankFloatingIllustration(),
-          const SizedBox(height: 25),
-          const BankSecurityBadge(),
-          const SizedBox(height: 22),
-          Text(
-            'Receive Your Book Earnings Automatically',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: colors.onSurface,
-              height: 1.2,
+      body: AsyncStateView<BankSetupContent>(
+        value: asyncContent,
+        loading: const BankSetupLoadingSkeleton(),
+        onRetry: () =>
+            ref.read(bankSetupControllerProvider.notifier).refresh(),
+        builder: (content) {
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.read(bankSetupControllerProvider.notifier).refresh(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                children: [
+                  const SizedBox(height: 20),
+                  const BankFloatingIllustration(),
+                  const SizedBox(height: 25),
+                  const BankSecurityBadge(),
+                  const SizedBox(height: 22),
+                  Text(
+                    content.title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: colors.onSurface,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    content.subtitle,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      height: 1.6,
+                    ),
+                  ),
+                  const SizedBox(height: 25),
+                  ...content.benefits.map((benefit) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: BankBenefitCard(
+                        icon: _iconForBenefit(benefit.iconKey),
+                        title: benefit.title,
+                        description: benefit.description,
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 20),
+                  BankActionButton(
+                    text: 'Setup Bank Account',
+                    icon: Icons.chevron_right,
+                    onPressed: () => _openBankDetails(context),
+                  ),
+                  const SizedBox(height: 13),
+                  Text(
+                    content.termsNotice,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Connect your bank account to seamlessly '
-            'withdraw royalties from your café book sales '
-            'and community contributions.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: colors.onSurfaceVariant, height: 1.6),
-          ),
-          const SizedBox(height: 25),
-          const BankBenefitCard(
-            icon: Icons.payments_outlined,
-            title: 'Instant Withdrawals',
-            description:
-                'Transfer earnings to your bank account after payout processing.',
-          ),
-          const SizedBox(height: 12),
-          const BankBenefitCard(
-            icon: Icons.security_outlined,
-            title: 'Bank-Grade Protection',
-            description:
-                'Bank information must be encrypted and transmitted securely.',
-          ),
-          const SizedBox(height: 32),
-          BankActionButton(
-            text: 'Setup Bank Account',
-            icon: Icons.chevron_right,
-            onPressed: () => _openBankDetails(context),
-          ),
-          const SizedBox(height: 13),
-          Text(
-            'By continuing, you agree to our Financial Terms',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

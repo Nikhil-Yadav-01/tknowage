@@ -1,4 +1,5 @@
 import '../models/bank_account_details.dart';
+import '../models/bank_setup_content.dart';
 import '../models/payout_methods_data.dart';
 import '../models/wallet_feed_data.dart';
 import '../models/wallet_payouts_data.dart';
@@ -34,6 +35,9 @@ abstract class WalletRepository {
   Future<BankAccountDetails> validateAndSaveBankDetails(
     BankAccountDetails details,
   );
+
+  /// Fetches the onboarding content and benefits for setting up a bank account.
+  Future<BankSetupContent> getBankSetupContent();
 
   /// Submits a withdrawal request to the user's primary bank account.
   Future<void> withdrawFunds(double amount);

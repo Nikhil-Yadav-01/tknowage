@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/bank_account_details.dart';
+import '../../domain/models/bank_setup_content.dart';
 import '../../domain/models/payout_methods_data.dart';
 import '../../domain/models/wallet_feed_data.dart';
 import '../../domain/models/wallet_payouts_data.dart';
@@ -440,5 +441,36 @@ class MockWalletRepository implements WalletRepository {
     _payoutMethods.add(newMethod);
 
     return verified;
+  }
+
+  @override
+  Future<BankSetupContent> getBankSetupContent() async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to load bank setup information. Please try again.',
+      );
+    }
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return const BankSetupContent(
+        title: '',
+        subtitle: '',
+        benefits: [],
+        termsNotice: '',
+      );
+    }
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection error while fetching bank setup details.',
+        );
+      }
+    }
+    return BankSetupContent(
+      isBankAlreadyLinked: _payoutMethods.any((m) => m.isBank),
+    );
   }
 }
