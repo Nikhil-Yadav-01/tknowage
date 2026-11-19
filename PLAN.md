@@ -125,6 +125,18 @@ flowchart TD
   - `test/features/books/book_details_screen_test.dart` (4 widget tests covering loading skeleton, full book details render, error recovery via try again, and empty state).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (114/114 tests pass).
 
+### [x] Screen 6: Book Cart Screen Riverpod Migration (Done)
+- Migrated `lib/features/books/` (Book Cart) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`CartItem`, `CartFeedData`) and abstract `CartRepository`.
+  - **Data**: `MockCartRepository` with `MockScenario` (`normal`, `randomSimulation` with 900ms delay, ~25% error, ~15% empty, ~60% success, `forceError`, `forceEmpty`), plus `cartRepositoryProvider`.
+  - **Presentation**: `CartController` (`AutoDisposeFamilyAsyncNotifier<CartFeedData, CartInitialQuery>`), `CartLoadingSkeleton`, and `BookCartScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, quantity/duration updates, remove item, and checkout navigation.
+- Comprehensive test coverage:
+  - `test/features/books/mock_cart_repository_test.dart` (7 unit tests covering initial catalog, seeded items, quantity updates, rental duration changes, item removal, cart clearing, error throwing, and empty state).
+  - `test/features/books/cart_controller_test.dart` (7 unit tests covering initial build, quantity update, duration update, item removal, cart clearing, refresh, and error transitions).
+  - `test/features/books/book_cart_screen_test.dart` (6 widget tests covering loading skeleton, full cart render with items & summary, quantity increment, item removal with snackbar, error recovery via 'Try Again', and empty cart view).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (135/135 tests pass).
+
+
 
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
