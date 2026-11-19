@@ -158,6 +158,15 @@ class MockExploreRepository implements ExploreRepository {
     ),
   ];
 
+  static final List<SearchBookItem> _dynamicSearchBooks =
+      List.of(allSearchBooks);
+
+  /// Resets dynamic in-memory modifications (such as favorites) back to defaults.
+  static void resetDynamicBooks() {
+    _dynamicSearchBooks.clear();
+    _dynamicSearchBooks.addAll(allSearchBooks);
+  }
+
   @override
   Future<ExploreFeedData> getExploreFeed({
     String? category,
@@ -281,24 +290,54 @@ class MockExploreRepository implements ExploreRepository {
     if (simulatedDelay > Duration.zero) {
       await Future.delayed(simulatedDelay);
     }
-    if (shouldThrow) {
+    if (shouldThrow || scenario == MockScenario.forceError) {
       throw const NetworkFailure(
         'Could not search books. Check connection.',
       );
     }
-    if (returnEmpty) return [];
+    if (returnEmpty || scenario == MockScenario.forceEmpty) return [];
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated network timeout. Tap Try Again to reconnect.',
+        );
+      } else if (randomVal < 0.40) {
+        return [];
+      }
+    }
 
     if (query == null || query.isEmpty) {
-      return allSearchBooks;
+      return List.unmodifiable(_dynamicSearchBooks);
     }
 
     final lowerQuery = query.toLowerCase();
-    return allSearchBooks
+    return _dynamicSearchBooks
         .where(
           (b) =>
               b.title.toLowerCase().contains(lowerQuery) ||
               b.author.toLowerCase().contains(lowerQuery),
         )
         .toList();
+  }
+
+  @override
+  Future<SearchBookItem> toggleSearchFavorite(String bookId) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const NetworkFailure('Failed to update favorite status.');
+    }
+    final index = _dynamicSearchBooks.indexWhere((b) => b.id == bookId);
+    if (index == -1) {
+      throw const ServerFailure('Book not found in search catalog.');
+    }
+    final updated = _dynamicSearchBooks[index].copyWith(
+      isFavorite: !_dynamicSearchBooks[index].isFavorite,
+    );
+    _dynamicSearchBooks[index] = updated;
+    return updated;
   }
 }

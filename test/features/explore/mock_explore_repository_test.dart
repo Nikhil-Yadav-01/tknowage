@@ -96,5 +96,42 @@ void main() {
         throwsA(isA<NetworkFailure>()),
       );
     });
+
+    test('getSearchBooks respects MockScenario forceError and forceEmpty',
+        () async {
+      const errorRepo = MockExploreRepository(
+        scenario: MockScenario.forceError,
+      );
+      expect(
+        () => errorRepo.getSearchBooks(),
+        throwsA(isA<NetworkFailure>()),
+      );
+
+      const emptyRepo = MockExploreRepository(
+        scenario: MockScenario.forceEmpty,
+      );
+      final emptyResults = await emptyRepo.getSearchBooks();
+      expect(emptyResults, isEmpty);
+    });
+
+    test('toggleSearchFavorite flips favorite flag on matching book', () async {
+      MockExploreRepository.resetDynamicBooks();
+      const repo = MockExploreRepository();
+
+      final updated = await repo.toggleSearchFavorite('psychology-money');
+      expect(updated.isFavorite, true);
+
+      final flippedBack = await repo.toggleSearchFavorite('psychology-money');
+      expect(flippedBack.isFavorite, false);
+    });
+
+    test('toggleSearchFavorite throws ServerFailure for unknown book id',
+        () async {
+      const repo = MockExploreRepository();
+      expect(
+        () => repo.toggleSearchFavorite('non-existent-id'),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
   });
 }

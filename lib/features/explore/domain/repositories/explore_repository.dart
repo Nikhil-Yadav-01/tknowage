@@ -31,4 +31,7 @@ abstract class ExploreRepository {
     String? query,
     ExploreFilter? filter,
   });
+
+  /// Toggles favorite status for a search book item.
+  Future<SearchBookItem> toggleSearchFavorite(String bookId);
 }

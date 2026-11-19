@@ -147,6 +147,17 @@ flowchart TD
   - `test/features/books/book_checkout_screen_test.dart` (4 widget tests covering form fields & summary render, validation errors, dialog confirmation on success, and failure snackbar).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (146/146 tests pass).
 
+### [x] Screen 8: Search Results Screen Riverpod Migration (Done)
+- Migrated `lib/features/explore/` (Search Results) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`SearchResultsFeedData`, `SearchFilterChipData`, `SearchBookItem`) and abstract `ExploreRepository` contract extension (`toggleSearchFavorite`).
+  - **Data**: `MockExploreRepository` enhanced with `MockScenario` (`normal`, `randomSimulation` with 900ms delay, ~25% error, `forceError`, `forceEmpty`), dynamic in-memory catalog, and `toggleSearchFavorite`.
+  - **Presentation**: `SearchResultsController` (`AutoDisposeFamilyAsyncNotifier<SearchResultsFeedData, SearchResultsQuery>`), `SearchLoadingSkeleton`, and `SearchResultsScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, search query update & debouncing, filter removal, optimistic favorite toggle, and pull-to-refresh.
+- Comprehensive test coverage:
+  - `test/features/explore/mock_explore_repository_test.dart` (10 unit tests covering feed queries, categories, search matching, error injection, empty state, and favorite toggles).
+  - `test/features/explore/search_results_controller_test.dart` (7 unit tests covering initial build, custom initial books, query updates, query clearing, filter chip removal, optimistic favorite toggling, and error transitions).
+  - `test/features/explore/search_results_screen_test.dart` (5 widget tests covering loading skeleton, full search results render, empty search state, error retry recovery, and active filter chip rendering).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (161/161 tests pass).
+
 
 
 

@@ -48,6 +48,10 @@ class DelayedExploreRepository implements ExploreRepository {
     String? query,
     ExploreFilter? filter,
   }) async => [];
+
+  @override
+  Future<SearchBookItem> toggleSearchFavorite(String bookId) async =>
+      throw UnimplementedError();
 }
 
 class FailingExploreRepository implements ExploreRepository {
@@ -84,6 +88,10 @@ class FailingExploreRepository implements ExploreRepository {
     String? query,
     ExploreFilter? filter,
   }) async => [];
+
+  @override
+  Future<SearchBookItem> toggleSearchFavorite(String bookId) async =>
+      throw UnimplementedError();
 }
 
 Widget createExploreScreenTestApp({

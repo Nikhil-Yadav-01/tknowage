@@ -43,6 +43,11 @@ class FailingExploreRepository implements ExploreRepository {
   }) async {
     throw const ServerFailure('Service unavailable', 503);
   }
+
+  @override
+  Future<SearchBookItem> toggleSearchFavorite(String bookId) async {
+    throw const ServerFailure('Service unavailable', 503);
+  }
 }
 
 void main() {
