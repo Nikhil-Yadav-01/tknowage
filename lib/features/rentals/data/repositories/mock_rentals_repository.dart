@@ -1,0 +1,118 @@
+import 'dart:math';
+
+import '../../../../core/constants/mock_scenario.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../domain/models/rental_history_feed_data.dart';
+import '../../domain/models/rental_history_item.dart';
+import '../../domain/repositories/rentals_repository.dart';
+
+export '../../../../core/constants/mock_scenario.dart';
+
+/// Concrete mock implementation of [RentalsRepository] for preview and automated tests.
+class MockRentalsRepository implements RentalsRepository {
+  final Duration simulatedDelay;
+  final MockScenario scenario;
+  final bool shouldThrow;
+  final bool returnEmpty;
+
+  const MockRentalsRepository({
+    this.simulatedDelay = Duration.zero,
+    this.scenario = MockScenario.normal,
+    this.shouldThrow = false,
+    this.returnEmpty = false,
+  });
+
+  static const List<RentalHistoryItem> defaultRentals = [
+    RentalHistoryItem(
+      id: 'rental-1',
+      title: 'Atomic Habits',
+      author: 'James Clear',
+      status: 'Active',
+      description: 'Active - 4 days left',
+      cost: '\$4.50',
+      image:
+          'https://lh3.googleusercontent.com/aida/AP1WRLtiE9fJj3GEGM3PLx80rCFLuphgX0dDISm6TDEn6r9yIzGLkujqEs0mVpf9gBnAEjXqojsu0VOc-lK8VWQ3TOEHu84klgbBZ1D1l4Ls1n7_sgIu0qeg9wQmxXdmtfrCRpBMK1uAi26UMpuoW44xO6dRd4vkswhxjcRQ2GkgAICkzy_I7Spnb9hY844MNotTPN1_1xUgTAFBDUD9cumNZ9gfQ8t_LzmvG7NPrQTaywPJY4vChR-SPiCv3M3b',
+    ),
+    RentalHistoryItem(
+      id: 'rental-2',
+      title: 'The Great Gatsby',
+      author: 'F. Scott Fitzgerald',
+      status: 'Completed',
+      description: 'Returned on Oct 20',
+      cost: '\$3.00',
+      image:
+          'https://lh3.googleusercontent.com/aida-public/AB6AXuCUUyRIYCIHvRXDaORZqM1o9g6I8k6BeTa7T7Rt0c3yfd_Y76d25X5yKlMfjxUpxTxlO_fCVudxVwt8ztyPFroQrxEj00i7DaleONvTZHQD1PgC4GEDZ1yal-wpyV8kGvRqBer6rLyNw1zyVMlVNaEa58aFrRaK7j-sVU2xe_YrZLp3ZzYPRxS5-_9r0HAgh42xkC8U56-ouOortAC7pnPF1Jzsr2BGYNwoqAlDX4Adncr71PoQzRjhNg',
+    ),
+    RentalHistoryItem(
+      id: 'rental-3',
+      title: 'Dune',
+      author: 'Frank Herbert',
+      status: 'Late',
+      description: 'Overdue - 2 days late',
+      cost: '\$8.25',
+      image:
+          'https://lh3.googleusercontent.com/aida-public/AB6AXuDKa7UKkFCeZfTzZTlZBWQdAJc_PKpiKu6vh00Lq_rH_57HYWWJJBbcQMRCbafB3WvZAX7n3vA4DaAOtbhpSCEpc6DWjnnNU7mjIWM-aLcNhlZNqEzLntE30aKFtm-zrLHCesJfE4HomZ-kktlH5625gTq8hf94RPbs-ArE8OUPTAzkLy1nVVWNlPbEU0eAxloBRTAfca2Wiu8Iy7-SIODiE3n3HWQp0ZSA4kmWAV_0kYkkpw1cLtKlmw',
+    ),
+    RentalHistoryItem(
+      id: 'rental-4',
+      title: 'Meditations',
+      author: 'Marcus Aurelius',
+      status: 'Completed',
+      description: 'Returned on Sep 12',
+      cost: '\$2.50',
+      image:
+          'https://lh3.googleusercontent.com/aida-public/AB6AXuAdJQDuk9n5j09aZubgJy8hQAiYklWZ8V9wotkFfjtzS2xl8VXScbibnH-4XLJ2q495Xguw1lCsP-DoZpFZPAYR1dxYdE-87C7v75IrLNDDj7X-xpNFfBe5rAsY2322gfJMRJD8OeinBwUqrfRbDAAMsgMslFSGat52C85aYjNl5zxcy8TP0jskv-qeGeoZqyZYgByWRJyCPxda03V5SFAMylrbDhcL5wOqYkEHZAG6o7j2ZHgQwhIuZw',
+    ),
+  ];
+
+  @override
+  Future<RentalHistoryFeedData> getRentalHistory({
+    String? filter,
+    String? query,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to load rental history. Please check your network and try again.',
+      );
+    }
+
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return RentalHistoryFeedData(
+        rentals: const [],
+        selectedFilter: filter ?? 'All',
+        searchQuery: query ?? '',
+      );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection timeout while fetching rentals. Tap Try Again to retry.',
+        );
+      } else if (randomVal < 0.40) {
+        return RentalHistoryFeedData(
+          rentals: const [],
+          selectedFilter: filter ?? 'All',
+          searchQuery: query ?? '',
+        );
+      }
+    }
+
+    return RentalHistoryFeedData(
+      rentals: defaultRentals,
+      selectedFilter: filter ?? 'All',
+      searchQuery: query ?? '',
+    );
+  }
+
+  @override
+  Future<List<RentalHistoryItem>> getRentals() async {
+    final feed = await getRentalHistory();
+    return feed.rentals;
+  }
+}

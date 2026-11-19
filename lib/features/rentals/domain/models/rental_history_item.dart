@@ -1,0 +1,85 @@
+/// Pure Dart domain model representing an individual rental item in the user's rental history.
+class RentalHistoryItem {
+  final String id;
+  final String title;
+  final String author;
+  final String status;
+  final String description;
+  final String cost;
+  final String image;
+
+  const RentalHistoryItem({
+    this.id = '',
+    required this.title,
+    required this.author,
+    required this.status,
+    required this.description,
+    required this.cost,
+    required this.image,
+  });
+
+  RentalHistoryItem copyWith({
+    String? id,
+    String? title,
+    String? author,
+    String? status,
+    String? description,
+    String? cost,
+    String? image,
+  }) {
+    return RentalHistoryItem(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      status: status ?? this.status,
+      description: description ?? this.description,
+      cost: cost ?? this.cost,
+      image: image ?? this.image,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'author': author,
+        'status': status,
+        'description': description,
+        'cost': cost,
+        'image': image,
+      };
+
+  factory RentalHistoryItem.fromJson(Map<String, dynamic> json) =>
+      RentalHistoryItem(
+        id: json['id'] as String? ?? '',
+        title: json['title'] as String? ?? '',
+        author: json['author'] as String? ?? '',
+        status: json['status'] as String? ?? 'Active',
+        description: json['description'] as String? ?? '',
+        cost: json['cost'] as String? ?? '',
+        image: json['image'] as String? ?? '',
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RentalHistoryItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          author == other.author &&
+          status == other.status &&
+          description == other.description &&
+          cost == other.cost &&
+          image == other.image;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        title,
+        author,
+        status,
+        description,
+        cost,
+        image,
+      );
+}

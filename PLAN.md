@@ -158,6 +158,17 @@ flowchart TD
   - `test/features/explore/search_results_screen_test.dart` (5 widget tests covering loading skeleton, full search results render, empty search state, error retry recovery, and active filter chip rendering).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (161/161 tests pass).
 
+### [x] Screen 9: Rental History Screen Riverpod Migration (Done)
+- Migrated `lib/features/rentals/` (Rental History) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`RentalHistoryItem`, `RentalHistoryFeedData`) and abstract `RentalsRepository` contract.
+  - **Data**: `MockRentalsRepository` with `MockScenario` simulation (`normal`, `randomSimulation` with 900ms delay, ~25% error, ~15% empty, `forceError`, `forceEmpty`), plus `rentalsRepositoryProvider`.
+  - **Presentation**: `RentalHistoryController` (`AutoDisposeAsyncNotifier<RentalHistoryFeedData>`), `RentalLoadingSkeleton`, and `RentalHistoryScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, tab filters (`All`, `Active`, `Completed`, `Late`), real-time search, pull-to-refresh, and typed navigation to Active and Past Rental details.
+- Comprehensive test coverage:
+  - `test/features/rentals/mock_rentals_repository_test.dart` (5 unit tests covering feed queries, list retrieval, error injection, empty state, and composite status/search filtering).
+  - `test/features/rentals/rental_history_controller_test.dart` (5 unit tests covering initial load, filter tab switching, search query updates, refresh, and error transitions).
+  - `test/features/rentals/rental_history_screen_test.dart` (5 widget tests covering loading skeleton, full rental history card list render, empty state, filter chip selection, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (176/176 tests pass).
+
 
 
 
