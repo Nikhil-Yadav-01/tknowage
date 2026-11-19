@@ -1,0 +1,79 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/repositories/returns_repository_provider.dart';
+import '../../domain/models/return_book_order.dart';
+import '../../domain/repositories/returns_repository.dart';
+
+export '../../domain/models/return_book_order.dart';
+
+/// Immutable query parameter for family provider lookup.
+class ReturnBookQuery {
+  final String rentalId;
+  final String bookTitle;
+
+  const ReturnBookQuery({
+    this.rentalId = '',
+    this.bookTitle = '',
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReturnBookQuery &&
+          runtimeType == other.runtimeType &&
+          rentalId == other.rentalId &&
+          bookTitle == other.bookTitle;
+
+  @override
+  int get hashCode => Object.hash(rentalId, bookTitle);
+}
+
+/// Family AsyncNotifier managing return book order state.
+class ReturnBookController
+    extends AutoDisposeFamilyAsyncNotifier<ReturnBookOrder, ReturnBookQuery> {
+  ReturnsRepository get _repository => ref.read(returnsRepositoryProvider);
+
+  @override
+  Future<ReturnBookOrder> build(ReturnBookQuery arg) async {
+    return _repository.getReturnOrderDetails(
+      rentalId: arg.rentalId.isNotEmpty ? arg.rentalId : null,
+      bookTitle: arg.bookTitle.isNotEmpty ? arg.bookTitle : null,
+    );
+  }
+
+  /// Refreshes return order details.
+  Future<void> refresh() async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(
+      () => _repository.getReturnOrderDetails(
+        rentalId: arg.rentalId.isNotEmpty ? arg.rentalId : null,
+        bookTitle: arg.bookTitle.isNotEmpty ? arg.bookTitle : null,
+      ),
+    );
+  }
+
+  /// Updates the user's selected return method (Café drop or Home pickup).
+  void selectMethod(ReturnMethod method) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(selectedMethod: method));
+  }
+
+  /// Confirms returning the book with the currently selected method.
+  Future<void> confirmReturn() async {
+    final current = state.valueOrNull;
+    final id = current?.rentalId ?? arg.rentalId;
+    final method = current?.selectedMethod ?? ReturnMethod.cafeDrop;
+
+    await _repository.confirmReturn(
+      rentalId: id,
+      method: method,
+    );
+  }
+}
+
+/// Provider exposing [ReturnBookController] family.
+final returnBookControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<ReturnBookController, ReturnBookOrder, ReturnBookQuery>(
+  ReturnBookController.new,
+);

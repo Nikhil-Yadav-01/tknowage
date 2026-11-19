@@ -191,6 +191,17 @@ flowchart TD
   - `test/features/rentals/past_rental_details_screen_test.dart` (5 widget tests covering loading skeleton, full past rental cards render, review dialog with rating selection and submission, rent again button action with feedback snackbar, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (198/198 tests pass across all features).
 
+### [x] Screen 12: Return Book Screen Riverpod Migration (Done)
+- Migrated `lib/features/returns/` (Return Book) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`ReturnBookOrder`, `ReturnMethod` enum) and abstract `ReturnsRepository` contract (`getReturnOrderDetails`, `confirmReturn`).
+  - **Data**: `MockReturnsRepository` with full `MockScenario` simulation (`normal`, `randomSimulation` with 900ms delay, ~25% error, ~60% success, `forceError`, `forceEmpty`), plus `returnsRepositoryProvider`.
+  - **Presentation**: `ReturnBookController` (`AutoDisposeFamilyAsyncNotifier<ReturnBookOrder, ReturnBookQuery>`), 5-section shimmering `ReturnBookLoadingSkeleton`, and `ReturnBookScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, interactive return method selection, and return confirmation with button loading state.
+- Comprehensive test coverage:
+  - `test/features/returns/mock_returns_repository_test.dart` (5 unit tests covering default order retrieval, custom title matching, confirmReturn action, error and empty scenarios).
+  - `test/features/returns/return_book_controller_test.dart` (5 unit tests covering initial build, selectMethod mutation, confirmReturn mutation, refresh, and error transitions).
+  - `test/features/returns/return_book_screen_test.dart` (5 widget tests covering loading skeleton, full return layout render, method toggling between Café Drop and Home Pickup, confirmation button action with feedback snackbar, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (213/213 tests pass across all features).
+
 
 
 
