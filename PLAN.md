@@ -213,6 +213,17 @@ flowchart TD
   - `test/features/wallet/wallet_payouts_screen_test.dart` (4 widget tests covering loading skeleton, full wallet payouts layout render, error view & retry recovery, and bottom sheet withdrawal flow with success snackbar).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (225/225 tests pass across all features).
 
+### [x] Screen 14: Payout Methods Screen Riverpod Migration (Done)
+- Migrated `lib/features/wallet/` (Payout Methods) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`PayoutMethodItem`, `PayoutMethodsData`) and abstract `WalletRepository` contract extension (`getPayoutMethods`, `setPrimaryPayoutMethod`, `removePayoutMethod`, `addPayoutMethod`).
+  - **Data**: `MockWalletRepository` with `MockScenario` simulation (`normal`, `randomSimulation` with 25% errors, 15% empty, latency, `forceError`, `forceEmpty`), in-memory method mutations, and support for initial query seeds.
+  - **Presentation**: `PayoutMethodsController` (`AutoDisposeFamilyAsyncNotifier<PayoutMethodsData, PayoutMethodsQuery>`), shimmering `PayoutMethodsLoadingSkeleton`, and `PayoutMethodsScreen` refactored into `ConsumerWidget` with `AsyncStateView`, pull-to-refresh, bottom sheet actions ("Set as Primary", "Remove Method") with designed feedback snackbars, and navigation via `AppNavigator`.
+- Comprehensive test coverage:
+  - `test/features/wallet/mock_wallet_repository_test.dart` (extended with 6 unit tests covering getPayoutMethods defaults, initial seed queries, setPrimaryPayoutMethod, removePayoutMethod, forceError, and forceEmpty; 16 total).
+  - `test/features/wallet/payout_methods_controller_test.dart` (6 unit tests covering initial query build, custom seed handling, setPrimary mutation, removeMethod mutation, refresh, and error transitions).
+  - `test/features/wallet/payout_methods_screen_test.dart` (6 widget tests covering loading skeleton, full layout render, empty view, setting primary method via bottom sheet, removing method via bottom sheet with snackbar, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (243/243 tests pass across all features).
+
 
 
 

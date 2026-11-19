@@ -1,18 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../domain/models/payout_method_item.dart';
 import 'bank_setup_widgets.dart';
 
-class PayoutMethodItem {
-  final String title;
-  final String subtitle;
-  final bool isBank;
-
-  const PayoutMethodItem({
-    required this.title,
-    required this.subtitle,
-    required this.isBank,
-  });
-}
+export '../../domain/models/payout_method_item.dart';
 
 class PayoutMethodTile extends StatelessWidget {
   final PayoutMethodItem item;

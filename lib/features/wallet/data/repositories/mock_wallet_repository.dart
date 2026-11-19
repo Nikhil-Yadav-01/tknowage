@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../domain/models/payout_methods_data.dart';
 import '../../domain/models/wallet_feed_data.dart';
 import '../../domain/models/wallet_payouts_data.dart';
 import '../../domain/repositories/wallet_repository.dart';
@@ -120,6 +121,26 @@ class MockWalletRepository implements WalletRepository {
   final double _totalEarned = 12890.00;
   late final List<WalletTransactionItem> _transactions =
       List.of(defaultTransactions);
+
+  static const List<PayoutMethodItem> defaultPayoutMethods = [
+    PayoutMethodItem(
+      id: 'method-bank-1',
+      title: 'HDFC Bank •••• 4242',
+      subtitle: 'Checking account • Primary',
+      isBank: true,
+      isPrimary: true,
+    ),
+    PayoutMethodItem(
+      id: 'method-upi-1',
+      title: 'alex@okaxis',
+      subtitle: 'UPI ID • Verified',
+      isBank: false,
+      isPrimary: false,
+    ),
+  ];
+
+  bool _hasCustomInitialized = false;
+  late List<PayoutMethodItem> _payoutMethods = List.of(defaultPayoutMethods);
 
   @override
   Future<WalletFeedData> getWalletFeed() async {
@@ -257,5 +278,112 @@ class MockWalletRepository implements WalletRepository {
   @override
   Future<void> requestPayout(double amount) async {
     await withdrawFunds(amount);
+  }
+
+  @override
+  Future<PayoutMethodsData> getPayoutMethods({
+    PayoutMethodItem? initialBank,
+    String? initialUpi,
+    bool defaultToUpi = false,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to load payout methods. Please try again.',
+      );
+    }
+
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return const PayoutMethodsData(
+        methods: [],
+        scheduleNotice: 'No payout methods configured.',
+      );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection error while fetching payout methods.',
+        );
+      } else if (randomVal < 0.40) {
+        return const PayoutMethodsData(
+          methods: [],
+          scheduleNotice: 'No payout methods configured.',
+        );
+      }
+    }
+
+    if (!_hasCustomInitialized && (initialBank != null || initialUpi != null)) {
+      _payoutMethods = [
+        ?initialBank,
+        if (initialUpi != null)
+          PayoutMethodItem(
+            id: 'method-upi-seed',
+            title: initialUpi,
+            subtitle: 'UPI ID • Verification pending',
+            isBank: false,
+          ),
+      ];
+      if (defaultToUpi) {
+        final upiIndex = _payoutMethods.indexWhere((m) => !m.isBank);
+        if (upiIndex >= 0) {
+          _payoutMethods = _payoutMethods.asMap().entries.map((e) {
+            return e.value.copyWith(isPrimary: e.key == upiIndex);
+          }).toList();
+        }
+      }
+      _hasCustomInitialized = true;
+    }
+
+    return PayoutMethodsData(
+      methods: List.unmodifiable(_payoutMethods),
+      primaryId: _payoutMethods.where((m) => m.isPrimary).firstOrNull?.id,
+    );
+  }
+
+  @override
+  Future<void> setPrimaryPayoutMethod(String methodId) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to set primary method.');
+    }
+    _payoutMethods = _payoutMethods.map((m) {
+      return m.copyWith(isPrimary: m.id == methodId);
+    }).toList();
+  }
+
+  @override
+  Future<void> removePayoutMethod(String methodId) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to remove payout method.');
+    }
+    final index = _payoutMethods.indexWhere((m) => m.id == methodId);
+    if (index >= 0) {
+      final wasPrimary = _payoutMethods[index].isPrimary;
+      _payoutMethods.removeAt(index);
+      if (wasPrimary && _payoutMethods.isNotEmpty) {
+        _payoutMethods[0] = _payoutMethods[0].copyWith(isPrimary: true);
+      }
+    }
+  }
+
+  @override
+  Future<void> addPayoutMethod(PayoutMethodItem method) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to add payout method.');
+    }
+    _payoutMethods.add(method);
   }
 }

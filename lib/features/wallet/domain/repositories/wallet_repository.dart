@@ -1,3 +1,4 @@
+import '../models/payout_methods_data.dart';
 import '../models/wallet_feed_data.dart';
 import '../models/wallet_payouts_data.dart';
 
@@ -8,6 +9,22 @@ abstract class WalletRepository {
 
   /// Fetches the aggregated wallet & payouts dashboard state.
   Future<WalletPayoutsData> getPayoutsData();
+
+  /// Fetches the list of configured payout methods and schedule.
+  Future<PayoutMethodsData> getPayoutMethods({
+    PayoutMethodItem? initialBank,
+    String? initialUpi,
+    bool defaultToUpi = false,
+  });
+
+  /// Designates a payout method as the primary disbursement target.
+  Future<void> setPrimaryPayoutMethod(String methodId);
+
+  /// Removes a payout method from the user's account.
+  Future<void> removePayoutMethod(String methodId);
+
+  /// Adds a new payout method.
+  Future<void> addPayoutMethod(PayoutMethodItem method);
 
   /// Submits a withdrawal request to the user's primary bank account.
   Future<void> withdrawFunds(double amount);

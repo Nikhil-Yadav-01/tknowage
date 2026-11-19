@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
+import 'package:tknowage/features/wallet/domain/models/payout_methods_data.dart';
 import 'package:tknowage/features/wallet/domain/models/wallet_transaction_item.dart';
 
 void main() {
@@ -103,6 +104,66 @@ void main() {
       await repository.requestPayout(450.00);
       final payouts = await repository.getPayoutsData();
       expect(payouts.balance, 2000.00);
+    });
+
+    test('getPayoutMethods returns default methods with bank as primary', () async {
+      final data = await repository.getPayoutMethods();
+      expect(data.methods.length, 2);
+      expect(data.isEmpty, false);
+      expect(data.primaryMethod?.isBank, true);
+    });
+
+    test('getPayoutMethods seeds custom bank and upi with defaultToUpi', () async {
+      final customRepo = MockWalletRepository();
+      final data = await customRepo.getPayoutMethods(
+        initialBank: const PayoutMethodItem(
+          id: 'b1',
+          title: 'SBI •••• 9999',
+          subtitle: 'Savings',
+          isBank: true,
+        ),
+        initialUpi: 'user@paytm',
+        defaultToUpi: true,
+      );
+      expect(data.methods.length, 2);
+      expect(data.methods.first.title, 'SBI •••• 9999');
+      expect(data.methods.last.title, 'user@paytm');
+      expect(data.methods.last.isPrimary, true);
+    });
+
+    test('setPrimaryPayoutMethod updates primary method', () async {
+      final customRepo = MockWalletRepository();
+      final initial = await customRepo.getPayoutMethods();
+      final secondId = initial.methods[1].id;
+
+      await customRepo.setPrimaryPayoutMethod(secondId);
+      final updated = await customRepo.getPayoutMethods();
+      expect(updated.methods.firstWhere((m) => m.id == secondId).isPrimary, true);
+    });
+
+    test('removePayoutMethod deletes method from list', () async {
+      final customRepo = MockWalletRepository();
+      final initial = await customRepo.getPayoutMethods();
+      final targetId = initial.methods.first.id;
+
+      await customRepo.removePayoutMethod(targetId);
+      final updated = await customRepo.getPayoutMethods();
+      expect(updated.methods.any((m) => m.id == targetId), false);
+    });
+
+    test('getPayoutMethods throws ServerFailure on forceError', () async {
+      final errorRepo = MockWalletRepository(scenario: MockScenario.forceError);
+      expect(
+        () => errorRepo.getPayoutMethods(),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test('getPayoutMethods returns empty data on forceEmpty', () async {
+      final emptyRepo = MockWalletRepository(scenario: MockScenario.forceEmpty);
+      final data = await emptyRepo.getPayoutMethods();
+      expect(data.isEmpty, true);
+      expect(data.methods, isEmpty);
     });
   });
 }
