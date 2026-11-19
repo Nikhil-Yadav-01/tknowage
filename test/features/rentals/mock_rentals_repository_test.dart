@@ -108,5 +108,57 @@ void main() {
         throwsA(isA<ServerFailure>()),
       );
     });
+
+    test('getPastRentalDetails returns default details', () async {
+      const repo = MockRentalsRepository();
+      final details = await repo.getPastRentalDetails();
+
+      expect(details.bookTitle, 'The Psychology of Money');
+      expect(details.author, 'Morgan Housel');
+      expect(details.cafeName, 'Blue Tokai Coffee Roasters');
+      expect(details.totalPaid, '\u20B9249');
+      expect(details.timeline.length, 3);
+    });
+
+    test('getPastRentalDetails matches title from catalog', () async {
+      const repo = MockRentalsRepository();
+      final details = await repo.getPastRentalDetails(
+        bookTitle: 'The Great Gatsby',
+      );
+
+      expect(details.bookTitle, 'The Great Gatsby');
+      expect(details.author, 'F. Scott Fitzgerald');
+      expect(details.totalPaid, '\$3.00');
+    });
+
+    test('getPastRentalDetails throws ServerFailure on forceError', () async {
+      const errorRepo = MockRentalsRepository(
+        scenario: MockScenario.forceError,
+      );
+      expect(
+        () => errorRepo.getPastRentalDetails(),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test('submitRentalReview and rentAgain complete successfully', () async {
+      const repo = MockRentalsRepository();
+      await expectLater(
+        repo.submitRentalReview(
+          rentalId: 'rental-1',
+          rating: 5,
+          review: 'Great book!',
+        ),
+        completes,
+      );
+
+      await expectLater(
+        repo.rentAgain(
+          rentalId: 'rental-1',
+          bookTitle: 'Atomic Habits',
+        ),
+        completes,
+      );
+    });
   });
 }

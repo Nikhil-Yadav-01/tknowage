@@ -9,8 +9,6 @@ import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
 import 'package:tknowage/features/rentals/data/repositories/mock_rentals_repository.dart';
 import 'package:tknowage/features/rentals/data/repositories/rentals_repository_provider.dart';
-import 'package:tknowage/features/rentals/domain/models/rental_history_feed_data.dart';
-import 'package:tknowage/features/rentals/domain/models/rental_history_item.dart';
 import 'package:tknowage/features/rentals/domain/repositories/rentals_repository.dart';
 import 'package:tknowage/features/rentals/presentation/active_rental_details_screen.dart';
 import 'package:tknowage/features/rentals/presentation/widgets/active_rental_book_header.dart';
@@ -21,26 +19,16 @@ import 'package:tknowage/features/rentals/presentation/widgets/active_rental_pay
 import 'package:tknowage/features/rentals/presentation/widgets/active_rental_status_card.dart';
 import 'package:tknowage/shared/presentation/components/error_view.dart';
 
-class DelayedActiveRentalsRepository implements RentalsRepository {
+class DelayedActiveRentalsRepository extends MockRentalsRepository {
   final Completer<ActiveRentalDetails> completer =
       Completer<ActiveRentalDetails>();
 
   @override
   Future<ActiveRentalDetails> getActiveRentalDetails({String? rentalId}) =>
       completer.future;
-
-  @override
-  Future<RentalHistoryFeedData> getRentalHistory({
-    String? filter,
-    String? query,
-  }) async =>
-      const RentalHistoryFeedData(rentals: []);
-
-  @override
-  Future<List<RentalHistoryItem>> getRentals() async => [];
 }
 
-class FailingActiveRentalsRepository implements RentalsRepository {
+class FailingActiveRentalsRepository extends MockRentalsRepository {
   bool shouldSucceed = false;
 
   @override
@@ -48,20 +36,10 @@ class FailingActiveRentalsRepository implements RentalsRepository {
     if (!shouldSucceed) {
       throw const ServerFailure('Could not load rental details.');
     }
-    return const MockRentalsRepository().getActiveRentalDetails(
+    return super.getActiveRentalDetails(
       rentalId: rentalId,
     );
   }
-
-  @override
-  Future<RentalHistoryFeedData> getRentalHistory({
-    String? filter,
-    String? query,
-  }) async =>
-      const RentalHistoryFeedData(rentals: []);
-
-  @override
-  Future<List<RentalHistoryItem>> getRentals() async => [];
 }
 
 Widget createActiveRentalDetailsScreenTestApp({

@@ -1,19 +1,24 @@
 // lib/RentalDetailsScreen/screens/rental_details_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import 'providers/past_rental_controller.dart';
 import 'widgets/past_rental_book_hero.dart';
 import 'widgets/past_rental_bottom_actions.dart';
 import 'widgets/past_rental_cafe_details.dart';
+import 'widgets/past_rental_loading_skeleton.dart';
 import 'widgets/past_rental_payment_summary.dart';
 import 'widgets/past_rental_review_dialog.dart';
 import 'widgets/past_rental_timeline_card.dart';
-import 'widgets/rental_timeline_models.dart';
 
-class PastRentalDetailsScreen extends StatefulWidget {
+export 'providers/past_rental_controller.dart';
+
+class PastRentalDetailsScreen extends ConsumerStatefulWidget {
   final String bookTitle;
   final String author;
   final String imageUrl;
@@ -25,6 +30,7 @@ class PastRentalDetailsScreen extends StatefulWidget {
   final String cafeName;
   final String cafeAddress;
   final String cafeCity;
+  final String rentalId;
 
   const PastRentalDetailsScreen({
     super.key,
@@ -40,53 +46,37 @@ class PastRentalDetailsScreen extends StatefulWidget {
     this.cafeName = 'Blue Tokai Coffee Roasters',
     this.cafeAddress = 'Galleria Market, DLF Phase 4',
     this.cafeCity = 'Gurugram, Haryana 122002',
+    this.rentalId = '',
   });
 
   @override
-  State<PastRentalDetailsScreen> createState() =>
+  ConsumerState<PastRentalDetailsScreen> createState() =>
       _PastRentalDetailsScreenState();
 }
 
-class _PastRentalDetailsScreenState extends State<PastRentalDetailsScreen> {
+class _PastRentalDetailsScreenState
+    extends ConsumerState<PastRentalDetailsScreen> {
   bool _isRentingAgain = false;
 
-  final List<RentalTimelineItem> _timelineItems = const [
-    RentalTimelineItem(
-      title: 'Order Placed',
-      subtitle: 'Sep 28, 2023 \u2022 10:45 AM',
-      completed: true,
-    ),
-    RentalTimelineItem(
-      title: 'Picked up from Blue Tokai Caf\u00E9',
-      subtitle: 'Sep 30, 2023 \u2022 04:12 PM',
-      completed: true,
-    ),
-    RentalTimelineItem(
-      title: 'Returned on Oct 12, 2023',
-      subtitle: 'Verified at Blue Tokai Caf\u00E9 \u2022 11:30 AM',
-      completed: true,
-      finalStep: true,
-    ),
-  ];
+  PastRentalQuery get _query => PastRentalQuery(
+        rentalId: widget.rentalId,
+        bookTitle: widget.bookTitle,
+      );
 
   void _handleBack() {
     AppNavigator.maybePop(context);
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
   }
 
   void _openReviewDialog() {
     showPastRentalReviewDialog(
       context,
       bookTitle: widget.bookTitle,
-      onSubmit: (rating, review) {
-        _showMessage('Thank you for your review');
+      onSubmit: (rating, review) async {
+        await ref
+            .read(pastRentalControllerProvider(_query).notifier)
+            .submitReview(rating, review);
+        if (!mounted) return;
+        context.showSuccessSnackBar('Thank you for your review');
       },
     );
   }
@@ -98,57 +88,117 @@ class _PastRentalDetailsScreenState extends State<PastRentalDetailsScreen> {
       _isRentingAgain = true;
     });
 
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-
-    if (!mounted) return;
-
-    setState(() {
-      _isRentingAgain = false;
-    });
-
-    _showMessage('${widget.bookTitle} selected for rent again');
+    try {
+      await ref
+          .read(pastRentalControllerProvider(_query).notifier)
+          .rentAgain();
+      if (!mounted) return;
+      context.showSuccessSnackBar('${widget.bookTitle} selected for rent again');
+    } catch (_) {
+      if (!mounted) return;
+      context.showErrorSnackBar('Failed to process rent again request');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRentingAgain = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final asyncDetails = ref.watch(pastRentalControllerProvider(_query));
+
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       title: 'Rental Details',
       onBack: _handleBack,
       maxWidth: 700,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      hasOwnScroll: true,
       bottomActionBar: PastRentalBottomActions(
         onReview: _openReviewDialog,
         onRentAgain: _rentAgain,
         isRentingAgain: _isRentingAgain,
       ),
-      body: Column(
-        children: [
-          PastRentalBookHero(
-            imageUrl: widget.imageUrl,
-            title: widget.bookTitle,
-            author: widget.author,
-            returnedDate: widget.returnedDate,
+      body: AsyncStateView<PastRentalDetails>(
+        value: asyncDetails,
+        loading: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 700),
+              child: const PastRentalLoadingSkeleton(),
+            ),
           ),
-          const SizedBox(height: 16),
-          PastRentalTimelineCard(items: _timelineItems),
-          const SizedBox(height: 16),
-          PastRentalPaymentSummary(
-            rentalFee: widget.rentalFee,
-            securityDeposit: widget.securityDeposit,
-            refundedDeposit: widget.refundedDeposit,
-            totalPaid: widget.totalPaid,
+        ),
+        onRetry: () =>
+            ref.read(pastRentalControllerProvider(_query).notifier).refresh(),
+        builder: (details) => RefreshIndicator(
+          onRefresh: () =>
+              ref.read(pastRentalControllerProvider(_query).notifier).refresh(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 700),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PastRentalBookHero(
+                      imageUrl: details.imageUrl.isNotEmpty
+                          ? details.imageUrl
+                          : widget.imageUrl,
+                      title: details.bookTitle.isNotEmpty
+                          ? details.bookTitle
+                          : widget.bookTitle,
+                      author: details.author.isNotEmpty
+                          ? details.author
+                          : widget.author,
+                      returnedDate: details.returnedDate.isNotEmpty
+                          ? details.returnedDate
+                          : widget.returnedDate,
+                    ),
+                    const SizedBox(height: 16),
+                    PastRentalTimelineCard(items: details.timeline),
+                    const SizedBox(height: 16),
+                    PastRentalPaymentSummary(
+                      rentalFee: details.rentalFee.isNotEmpty
+                          ? details.rentalFee
+                          : widget.rentalFee,
+                      securityDeposit: details.securityDeposit.isNotEmpty
+                          ? details.securityDeposit
+                          : widget.securityDeposit,
+                      refundedDeposit: details.refundedDeposit.isNotEmpty
+                          ? details.refundedDeposit
+                          : widget.refundedDeposit,
+                      totalPaid: details.totalPaid.isNotEmpty
+                          ? details.totalPaid
+                          : widget.totalPaid,
+                    ),
+                    const SizedBox(height: 16),
+                    PastRentalCafeDetails(
+                      cafeName: details.cafeName.isNotEmpty
+                          ? details.cafeName
+                          : widget.cafeName,
+                      cafeAddress: details.cafeAddress.isNotEmpty
+                          ? details.cafeAddress
+                          : widget.cafeAddress,
+                      cafeCity: details.cafeCity.isNotEmpty
+                          ? details.cafeCity
+                          : widget.cafeCity,
+                      onOpenMap: () {
+                        context.showInfoSnackBar('Opening caf\u00E9 location');
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 16),
-          PastRentalCafeDetails(
-            cafeName: widget.cafeName,
-            cafeAddress: widget.cafeAddress,
-            cafeCity: widget.cafeCity,
-            onOpenMap: () {
-              _showMessage('Opening caf\u00E9 location');
-            },
-          ),
-        ],
+        ),
       ),
     );
   }

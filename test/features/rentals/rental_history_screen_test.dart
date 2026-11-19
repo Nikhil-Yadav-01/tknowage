@@ -8,7 +8,6 @@ import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
 import 'package:tknowage/features/rentals/data/repositories/mock_rentals_repository.dart';
 import 'package:tknowage/features/rentals/data/repositories/rentals_repository_provider.dart';
-import 'package:tknowage/features/rentals/domain/models/active_rental_details.dart';
 import 'package:tknowage/features/rentals/domain/repositories/rentals_repository.dart';
 import 'package:tknowage/features/rentals/presentation/rental_history_screen.dart';
 import 'package:tknowage/features/rentals/presentation/widgets/rental_history_card.dart';
@@ -16,7 +15,7 @@ import 'package:tknowage/features/rentals/presentation/widgets/rental_loading_sk
 import 'package:tknowage/shared/presentation/components/empty_view.dart';
 import 'package:tknowage/shared/presentation/components/error_view.dart';
 
-class DelayedRentalsRepository implements RentalsRepository {
+class DelayedRentalsRepository extends MockRentalsRepository {
   final Completer<RentalHistoryFeedData> completer =
       Completer<RentalHistoryFeedData>();
 
@@ -26,21 +25,10 @@ class DelayedRentalsRepository implements RentalsRepository {
     String? query,
   }) =>
       completer.future;
-
-  @override
-  Future<List<RentalHistoryItem>> getRentals() async => [];
-
-  @override
-  Future<ActiveRentalDetails> getActiveRentalDetails({String? rentalId}) async =>
-      const MockRentalsRepository().getActiveRentalDetails();
 }
 
-class FailingRentalsRepository implements RentalsRepository {
+class FailingRentalsRepository extends MockRentalsRepository {
   bool shouldSucceed = false;
-
-  @override
-  Future<ActiveRentalDetails> getActiveRentalDetails({String? rentalId}) async =>
-      const MockRentalsRepository().getActiveRentalDetails();
 
   @override
   Future<RentalHistoryFeedData> getRentalHistory({
@@ -50,14 +38,11 @@ class FailingRentalsRepository implements RentalsRepository {
     if (!shouldSucceed) {
       throw const ServerFailure('Service temporarily unavailable.');
     }
-    return const MockRentalsRepository().getRentalHistory(
+    return super.getRentalHistory(
       filter: filter,
       query: query,
     );
   }
-
-  @override
-  Future<List<RentalHistoryItem>> getRentals() async => [];
 }
 
 Widget createRentalHistoryScreenTestApp({

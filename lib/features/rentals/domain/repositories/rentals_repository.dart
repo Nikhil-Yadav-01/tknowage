@@ -1,4 +1,5 @@
 import '../models/active_rental_details.dart';
+import '../models/past_rental_details.dart';
 import '../models/rental_history_feed_data.dart';
 import '../models/rental_history_item.dart';
 
@@ -15,4 +16,23 @@ abstract class RentalsRepository {
 
   /// Fetches the full details of an active rental order.
   Future<ActiveRentalDetails> getActiveRentalDetails({String? rentalId});
+
+  /// Fetches the full details of a completed past rental order.
+  Future<PastRentalDetails> getPastRentalDetails({
+    String? rentalId,
+    String? bookTitle,
+  });
+
+  /// Submits a rating and review for a past rental.
+  Future<void> submitRentalReview({
+    required String rentalId,
+    required int rating,
+    required String review,
+  });
+
+  /// Re-rents a previously rented book.
+  Future<void> rentAgain({
+    required String rentalId,
+    required String bookTitle,
+  });
 }

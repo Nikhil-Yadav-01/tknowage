@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/active_rental_details.dart';
+import '../../domain/models/past_rental_details.dart';
 import '../../domain/models/rental_history_feed_data.dart';
 import '../../domain/models/rental_history_item.dart';
 import '../../domain/repositories/rentals_repository.dart';
@@ -49,6 +50,40 @@ class MockRentalsRepository implements RentalsRepository {
     securityDeposit: '\u00A325.00',
     serviceCharge: '\u00A31.50',
     totalPaid: '\u00A340.50',
+  );
+
+  static const PastRentalDetails defaultPastRentalDetails = PastRentalDetails(
+    rentalId: 'past-psychology-of-money',
+    bookTitle: 'The Psychology of Money',
+    author: 'Morgan Housel',
+    imageUrl:
+        'https://lh3.googleusercontent.com/aida-public/AB6AXuDcNaOOtEtL4OapvxcsmLACQHqKYf9N20J4v3spYYSdKcIv-dhnlIwHGAbfgkaMCZwaM-FPJi_84pKJa-GQdY1Q80Wz3qX0SVbn3WLI3HwR-JDFS_19CKGutH5QpKogmu5bprs5tZLjUXHVhdIwNgYEGYlA15ziUJDtRyzzzk2Kr9PXp5yFZhNevXdK6nM8V1Oh4aHBffBKUAcMAUYNBhkqjbBX46C1MWQhFkxmYi2WA2FSJleMyT32nA',
+    returnedDate: 'Returned Oct 12, 2023',
+    rentalFee: '\u20B9249',
+    securityDeposit: '\u20B9500',
+    refundedDeposit: '-\u20B9500',
+    totalPaid: '\u20B9249',
+    cafeName: 'Blue Tokai Coffee Roasters',
+    cafeAddress: 'Galleria Market, DLF Phase 4',
+    cafeCity: 'Gurugram, Haryana 122002',
+    timeline: [
+      RentalTimelineItem(
+        title: 'Order Placed',
+        subtitle: 'Sep 28, 2023 \u2022 10:45 AM',
+        completed: true,
+      ),
+      RentalTimelineItem(
+        title: 'Picked up from Blue Tokai Caf\u00E9',
+        subtitle: 'Sep 30, 2023 \u2022 04:12 PM',
+        completed: true,
+      ),
+      RentalTimelineItem(
+        title: 'Returned on Oct 12, 2023',
+        subtitle: 'Verified at Blue Tokai Caf\u00E9 \u2022 11:30 AM',
+        completed: true,
+        finalStep: true,
+      ),
+    ],
   );
 
   static const List<RentalHistoryItem> defaultRentals = [
@@ -167,5 +202,94 @@ class MockRentalsRepository implements RentalsRepository {
     }
 
     return defaultActiveRentalDetails;
+  }
+
+  @override
+  Future<PastRentalDetails> getPastRentalDetails({
+    String? rentalId,
+    String? bookTitle,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to load past rental details. Please try again.',
+      );
+    }
+
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return const PastRentalDetails(
+        rentalId: '',
+        bookTitle: '',
+        author: '',
+        imageUrl: '',
+        returnedDate: '',
+        rentalFee: '',
+        securityDeposit: '',
+        refundedDeposit: '',
+        totalPaid: '',
+        cafeName: '',
+        cafeAddress: '',
+        cafeCity: '',
+      );
+    }
+
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection timeout while fetching past rental details.',
+        );
+      }
+    }
+
+    if (bookTitle != null && bookTitle.isNotEmpty) {
+      final match = defaultRentals.cast<RentalHistoryItem?>().firstWhere(
+            (r) => r?.title.toLowerCase() == bookTitle.toLowerCase(),
+            orElse: () => null,
+          );
+      if (match != null) {
+        return defaultPastRentalDetails.copyWith(
+          rentalId: match.id,
+          bookTitle: match.title,
+          author: match.author,
+          imageUrl: match.image,
+          returnedDate: match.description,
+          totalPaid: match.cost,
+        );
+      }
+      return defaultPastRentalDetails.copyWith(bookTitle: bookTitle);
+    }
+
+    return defaultPastRentalDetails;
+  }
+
+  @override
+  Future<void> submitRentalReview({
+    required String rentalId,
+    required int rating,
+    required String review,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure('Failed to submit review.');
+    }
+  }
+
+  @override
+  Future<void> rentAgain({
+    required String rentalId,
+    required String bookTitle,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure('Failed to process rent again request.');
+    }
   }
 }

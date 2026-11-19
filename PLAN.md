@@ -180,6 +180,17 @@ flowchart TD
   - `test/features/rentals/active_rental_details_screen_test.dart` (4 widget tests covering loading skeleton, full active rental card layout render, error view & retry recovery, and clipboard copy action).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (185/185 tests pass across all features).
 
+### [x] Screen 11: Past Rental Details Screen Riverpod Migration (Done)
+- Migrated `lib/features/rentals/` (Past Rental Details) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`PastRentalDetails`) with `timeline`, cafe details, payment summary, plus `RentalsRepository.getPastRentalDetails`, `submitRentalReview`, and `rentAgain` contract extensions.
+  - **Data**: `MockRentalsRepository` enhanced with `getPastRentalDetails({String? rentalId, String? bookTitle})`, `submitRentalReview`, and `rentAgain` supporting full `MockScenario` simulation (delays, errors, random state).
+  - **Presentation**: `PastRentalController` (`AutoDisposeFamilyAsyncNotifier<PastRentalDetails, PastRentalQuery>`), 4-section shimmering `PastRentalLoadingSkeleton`, and `PastRentalDetailsScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, review dialog integration, and re-rent button with loading state.
+- Comprehensive test coverage:
+  - `test/features/rentals/mock_rentals_repository_test.dart` (extended with 4 unit tests covering past rental details retrieval, title matching, review submission, rent again action, and error injection; 11 total).
+  - `test/features/rentals/past_rental_controller_test.dart` (4 unit tests covering initial load for query, refresh, rentAgain/submitReview mutations, and error transitions).
+  - `test/features/rentals/past_rental_details_screen_test.dart` (5 widget tests covering loading skeleton, full past rental cards render, review dialog with rating selection and submission, rent again button action with feedback snackbar, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (198/198 tests pass across all features).
+
 
 
 
