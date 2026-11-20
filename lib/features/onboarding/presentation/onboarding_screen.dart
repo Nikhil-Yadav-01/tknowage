@@ -1,28 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/app_durations.dart';
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/primary_button.dart';
-import '../../../core/navigation/app_navigator.dart';
 import '../domain/models/onboarding_model.dart';
+import 'providers/onboarding_controller.dart';
 import 'widgets/onboarding_bottom_caption.dart';
 import 'widgets/onboarding_header.dart';
 import 'widgets/onboarding_page_content.dart';
 import 'widgets/onboarding_secondary_button.dart';
 import 'widgets/page_indicator.dart';
 
-class OnboardingScreen extends StatefulWidget {
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  late final PageController _pageController;
 
-  bool get _isLastPage => _currentPage == onboardingPages.length - 1;
+  @override
+  void initState() {
+    super.initState();
+    final initialPage = ref.read(onboardingControllerProvider).currentPage;
+    _pageController = PageController(initialPage: initialPage);
+  }
 
   @override
   void dispose() {
@@ -31,17 +37,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _onPageChanged(int index) {
-    setState(() {
-      _currentPage = index;
-    });
+    ref.read(onboardingControllerProvider.notifier).setPage(index);
   }
 
   Future<void> _handleNext() async {
-    if (_isLastPage) {
+    final state = ref.read(onboardingControllerProvider);
+    if (state.isLastPage) {
       _openLoginScreen();
       return;
     }
 
+    ref.read(onboardingControllerProvider.notifier).nextPage();
     await _pageController.nextPage(
       duration: AppDurations.pageTransition,
       curve: AppDurations.defaultCurve,
@@ -49,8 +55,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _handleSkip() async {
+    final state = ref.read(onboardingControllerProvider);
+    ref.read(onboardingControllerProvider.notifier).skipToLast();
     await _pageController.animateToPage(
-      onboardingPages.length - 1,
+      state.totalPages - 1,
       duration: AppDurations.pageTransition,
       curve: AppDurations.defaultCurve,
     );
@@ -62,7 +70,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final OnboardingModel currentPage = onboardingPages[_currentPage];
+    final state = ref.watch(onboardingControllerProvider);
+    final OnboardingModel currentPage = state.currentModel;
 
     return Scaffold(
       backgroundColor: context.theme.scaffoldBackgroundColor,
@@ -81,18 +90,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: Column(
                     children: [
                       OnboardingHeader(
-                        isLastPage: _isLastPage,
+                        isLastPage: state.isLastPage,
                         onSkip: _handleSkip,
                       ),
                       Expanded(
                         child: PageView.builder(
                           controller: _pageController,
-                          itemCount: onboardingPages.length,
+                          itemCount: state.totalPages,
                           onPageChanged: _onPageChanged,
                           physics: const BouncingScrollPhysics(),
                           itemBuilder: (context, index) {
                             return OnboardingPageContent(
-                              model: onboardingPages[index],
+                              model: state.pages[index],
                               pageIndex: index,
                               isTablet: isTablet,
                             );
@@ -100,8 +109,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ),
                       PageIndicator(
-                        currentPage: _currentPage,
-                        pageCount: onboardingPages.length,
+                        currentPage: state.currentPage,
+                        pageCount: state.totalPages,
                       ),
                       const SizedBox(height: 28),
                       PrimaryButton(
@@ -118,7 +127,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 300),
                         child: OnboardingBottomCaption(
-                          currentPage: _currentPage,
+                          currentPage: state.currentPage,
                         ),
                       ),
                       const SizedBox(height: 20),

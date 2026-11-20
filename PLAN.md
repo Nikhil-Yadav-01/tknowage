@@ -377,6 +377,30 @@ flowchart TD
   - `test/features/auth/signup_screen_test.dart` (5 widget tests covering Step 1 layout rendering, form validation errors on empty fields, login navigation via maybePop, advancing from Step 1 to Step 2, and Step 5 completed screen actions navigating to Home and KYC).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (447/447 tests pass across all features).
 
+### [x] Screen 29: Splash Screen (Verified & Lean Presentation) (Done)
+- Maintained lean presentation architecture for `SplashScreen` (`lib/features/splash/presentation/splash_screen.dart`):
+  - No redundant provider layer needed per design requirements (pure presentation splash animation).
+  - Uses `AppNavigator.toOnboarding(context, replace: true)` for decoupled navigation.
+  - Animated branding, loading bar, and floating book components.
+- Comprehensive test coverage:
+  - `test/features/splash/splash_screen_test.dart` (2 widget tests covering component rendering and timer-based navigation to Onboarding via `AppNavigator`).
+
+### [x] Screen 30: Onboarding Screen Riverpod Migration (Done)
+- Migrated `lib/features/onboarding/` to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`OnboardingModel`, `OnboardingState` with `currentPage`, `totalPages`, `isLastPage`, `currentModel`).
+  - **Presentation**: `OnboardingController` (`AutoDisposeNotifier<OnboardingState>`), and `OnboardingScreen` refactored into `ConsumerStatefulWidget` with page indicator synchronization, slide transitions, Skip action, and decoupled navigation to Login via `AppNavigator.toLogin(context, clearStack: true)`.
+- Comprehensive test coverage:
+  - `test/features/onboarding/onboarding_controller_test.dart` (4 unit tests covering initial state, bounds-checked page mutations, slide progression, and skip to last slide).
+  - `test/features/onboarding/onboarding_screen_test.dart` (5 widget tests covering initial slide rendering, skip button navigation to last slide, Next slide advancement, Get Started navigation to Login, and secondary button navigation to Login).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (458/458 tests pass across all features).
+
+### [x] Phase 4: Full App Riverpod 3-Layer Architecture Migration (COMPLETE!)
+- All 30 active destination screens across all features migrated to strict Riverpod 3-layer Clean Architecture.
+- Standalone 5-tab shell (`NavigationScreen`) kept 100% untouched.
+- Decoupled router-agnostic navigation via `AppNavigator` / `context.nav` across all screens.
+- Zero static analysis issues (`dart analyze`).
+- 458/458 automated tests passing across domain, data, controllers, widgets, and navigation.
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Replace static dummy state in screens with Riverpod `AsyncNotifier` and `Notifier` controllers in `presentation/providers/`.
 - [ ] Implement reactive UI states (`data`, `loading`, `error`) using `AsyncValue.when()`.
