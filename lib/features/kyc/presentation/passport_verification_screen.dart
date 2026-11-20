@@ -1,32 +1,31 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import 'providers/passport_verification_controller.dart';
 import 'widgets/passport_form_section.dart';
 import 'widgets/passport_next_step_card.dart';
 import 'widgets/passport_progress_header.dart';
 import 'widgets/passport_upload_section.dart';
 
-class PassportVerificationScreen extends StatefulWidget {
+/// Screen for verifying passport details and uploading the data page document.
+class PassportVerificationScreen extends ConsumerStatefulWidget {
   const PassportVerificationScreen({super.key});
 
   @override
-  State<PassportVerificationScreen> createState() =>
+  ConsumerState<PassportVerificationScreen> createState() =>
       _PassportVerificationScreenState();
 }
 
 class _PassportVerificationScreenState
-    extends State<PassportVerificationScreen> {
+    extends ConsumerState<PassportVerificationScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _passportController = TextEditingController();
-
-  DateTime? _issueDate;
-  DateTime? _expiryDate;
   PlatformFile? _selectedFile;
-
-  bool _isPicking = false;
 
   @override
   void dispose() {
@@ -34,22 +33,15 @@ class _PassportVerificationScreenState
     super.dispose();
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
-  }
-
   Future<void> _pickDate({required bool isIssueDate}) async {
     final now = DateTime.now();
+    final state = ref.read(passportVerificationControllerProvider);
 
     final picked = await showDatePicker(
       context: context,
       initialDate: isIssueDate
-          ? (_issueDate ?? now)
-          : (_expiryDate ?? DateTime(now.year + 5)),
+          ? (state.issueDate ?? now)
+          : (state.expiryDate ?? DateTime(now.year + 5)),
       firstDate: DateTime(1950),
       lastDate: DateTime(2100),
       helpText: isIssueDate ? 'Select Date of Issue' : 'Select Date of Expiry',
@@ -57,21 +49,22 @@ class _PassportVerificationScreenState
 
     if (picked == null || !mounted) return;
 
-    setState(() {
-      if (isIssueDate) {
-        _issueDate = picked;
-      } else {
-        _expiryDate = picked;
-      }
-    });
+    final controller =
+        ref.read(passportVerificationControllerProvider.notifier);
+    if (isIssueDate) {
+      controller.setIssueDate(picked);
+    } else {
+      controller.setExpiryDate(picked);
+    }
   }
 
   Future<void> _pickDocument() async {
-    if (_isPicking) return;
+    final state = ref.read(passportVerificationControllerProvider);
+    if (state.isPickingFile) return;
 
-    setState(() {
-      _isPicking = true;
-    });
+    final controller =
+        ref.read(passportVerificationControllerProvider.notifier);
+    controller.setPickingFile(true);
 
     try {
       final PlatformFile? file = await FilePicker.pickFile(
@@ -82,71 +75,65 @@ class _PassportVerificationScreenState
       if (file == null || !mounted) return;
 
       final int? fileSize = file.lengthSync() ?? await file.length();
+      if (!mounted) return;
 
       if (fileSize == null) {
-        _showMessage('Unable to determine file size');
+        context.showErrorSnackBar('Unable to determine file size');
         return;
       }
 
       if (fileSize > 5 * 1024 * 1024) {
-        _showMessage('Maximum file size is 5 MB');
+        context.showErrorSnackBar('Maximum file size is 5 MB');
         return;
       }
 
       setState(() {
         _selectedFile = file;
       });
-      _showMessage('Document selected successfully');
+      controller.setUploadedFile(
+        name: file.name,
+        size: fileSize,
+        path: file.path,
+      );
+      context.showSuccessSnackBar('Document selected successfully');
     } catch (_) {
-      _showMessage('Unable to select file');
+      if (mounted) {
+        context.showErrorSnackBar('Unable to select file');
+      }
     } finally {
       if (mounted) {
-        setState(() {
-          _isPicking = false;
-        });
+        controller.setPickingFile(false);
       }
     }
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_issueDate == null) {
-      _showMessage('Please select date of issue');
-      return;
-    }
+    final controller =
+        ref.read(passportVerificationControllerProvider.notifier);
+    controller.updatePassportNumber(_passportController.text);
 
-    if (_expiryDate == null) {
-      _showMessage('Please select date of expiry');
-      return;
+    try {
+      final success = await controller.submitVerification();
+      if (!mounted) return;
+      if (success) {
+        context.showSuccessSnackBar('Passport verified successfully');
+        AppNavigator.toKycSelfie(context);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is AppFailure
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
+      context.showErrorSnackBar(msg);
     }
-
-    if (_issueDate!.isAfter(DateTime.now())) {
-      _showMessage('Issue date cannot be in the future');
-      return;
-    }
-
-    if (!_expiryDate!.isAfter(DateTime.now())) {
-      _showMessage('Passport has expired');
-      return;
-    }
-
-    if (!_expiryDate!.isAfter(_issueDate!)) {
-      _showMessage('Expiry date must be after issue date');
-      return;
-    }
-
-    if (_selectedFile == null) {
-      _showMessage('Please upload your passport front page');
-      return;
-    }
-
-    AppNavigator.toKycSelfie(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final state = ref.watch(passportVerificationControllerProvider);
 
     return KycStepShell(
       title: 'T9A',
@@ -171,21 +158,21 @@ class _PassportVerificationScreenState
             const SizedBox(height: 30),
             PassportFormSection(
               passportController: _passportController,
-              issueDate: _issueDate,
-              expiryDate: _expiryDate,
+              issueDate: state.issueDate,
+              expiryDate: state.expiryDate,
               onPickIssueDate: () => _pickDate(isIssueDate: true),
               onPickExpiryDate: () => _pickDate(isIssueDate: false),
             ),
             const SizedBox(height: 30),
             PassportUploadSection(
               selectedFile: _selectedFile,
-              isPicking: _isPicking,
+              isPicking: state.isPickingFile,
               onPickDocument: _pickDocument,
             ),
             const SizedBox(height: 26),
             const PassportNextStepCard(),
             const SizedBox(height: 28),
-            _buildContinueButton(colors),
+            _buildContinueButton(colors, state.isSubmitting),
             const SizedBox(height: 12),
             Center(
               child: TextButton(
@@ -206,7 +193,7 @@ class _PassportVerificationScreenState
     );
   }
 
-  Widget _buildContinueButton(ColorScheme colors) {
+  Widget _buildContinueButton(ColorScheme colors, bool isSubmitting) {
     return Container(
       width: double.infinity,
       height: 56,
@@ -227,20 +214,31 @@ class _PassportVerificationScreenState
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(30),
-          onTap: _continue,
-          child: const Row(
+          onTap: isSubmitting ? null : _continue,
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'Continue',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
+              if (isSubmitting)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              else ...[
+                const Text(
+                  'Continue',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              SizedBox(width: 12),
-              Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                const SizedBox(width: 12),
+                const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+              ],
             ],
           ),
         ),

@@ -26,4 +26,14 @@ abstract class KycRepository {
     String? frontImagePath,
     String? backImagePath,
   });
+
+  /// Verifies the provided passport information and uploaded document image/pdf.
+  Future<bool> verifyPassport({
+    required String passportNumber,
+    required DateTime issueDate,
+    required DateTime expiryDate,
+    required String documentPath,
+    String? documentName,
+    int? fileSizeBytes,
+  });
 }

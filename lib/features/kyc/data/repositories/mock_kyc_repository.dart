@@ -211,4 +211,44 @@ class MockKycRepository implements KycRepository {
     );
     return true;
   }
+
+  @override
+  Future<bool> verifyPassport({
+    required String passportNumber,
+    required DateTime issueDate,
+    required DateTime expiryDate,
+    required String documentPath,
+    String? documentName,
+    int? fileSizeBytes,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Passport verification failed. Connect an authorized KYC provider.',
+      );
+    }
+    final sanitized = passportNumber.trim().toUpperCase();
+    if (sanitized.length < 6) {
+      throw const ServerFailure('Enter a valid passport number');
+    }
+    if (issueDate.isAfter(DateTime.now())) {
+      throw const ServerFailure('Issue date cannot be in the future');
+    }
+    if (!expiryDate.isAfter(DateTime.now())) {
+      throw const ServerFailure('Passport has expired');
+    }
+    if (!expiryDate.isAfter(issueDate)) {
+      throw const ServerFailure('Expiry date must be after issue date');
+    }
+    if (documentPath.isEmpty) {
+      throw const ServerFailure('Please upload your passport front page');
+    }
+
+    _currentStatusData = _currentStatusData.copyWith(
+      status: KycReviewStatus.underReview,
+    );
+    return true;
+  }
 }

@@ -311,16 +311,19 @@ flowchart TD
   - `test/features/kyc/aadhaar_verification_controller_test.dart` (6 unit tests covering initial state, mutations, OTP request, prerequisite validations, verification submission, and failure resets).
   - `test/features/kyc/aadhaar_verification_screen_test.dart` (7 widget tests covering layout render, invalid Aadhaar snackbar, OTP card reveal, obscure toggle, physical scan dialogs, prerequisite validation errors, and complete flow navigating to selfie screen).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (372/372 tests pass across all features).
-- [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
-  - `Book`, `Author`, `Category`
-  - `User`, `AuthToken`
-  - `RentalOrder`, `ReturnReceipt`
-  - `WalletBalance`, `PayoutMethod`, `Transaction`
-  - `SavedAddress`
-- [ ] Define abstract repository contracts in `lib/features/<feature>/domain/repositories/`.
-- [ ] Provide mock/fake repository implementations in `lib/features/<feature>/data/repositories/` for standalone preview and offline capability.
 
-### [ ] Phase 5: Controller & Screen State Migration
+### [x] Screen 23: Passport Verification Screen Riverpod Migration (Done)
+- Migrated `lib/features/kyc/` (Passport Verification) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`PassportVerificationState`) with validation getters (`isPassportNumberValid`, `isIssueDateValid`, `isExpiryDateValid`, `isFileUploaded`, `canSubmit`, `validationError`), plus `KycRepository` contract extension (`verifyPassport`).
+  - **Data**: `MockKycRepository` enhanced with `verifyPassport` supporting `MockScenario` simulation (latency, validation rules, status mutation to `underReview`).
+  - **Presentation**: `PassportVerificationController` (`AutoDisposeNotifier<PassportVerificationState>`), and `PassportVerificationScreen` refactored into `ConsumerStatefulWidget` with date pickers, document file picking, button loading state, designed feedback snackbars, and decoupled navigation to selfie verification via `AppNavigator.toKycSelfie`.
+- Comprehensive test coverage:
+  - `test/features/kyc/mock_kyc_repository_test.dart` (extended with 2 unit tests covering successful passport verification and input/forceError validations; 13 total).
+  - `test/features/kyc/passport_verification_controller_test.dart` (4 unit tests covering initial state, field mutations, prerequisite validations, verification submission, and failure resets).
+  - `test/features/kyc/passport_verification_screen_test.dart` (4 widget tests covering layout render, complete later maybePop, empty form validation, and valid flow with date/file picking navigating to selfie screen).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (382/382 tests pass across all features).
+
+### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Replace static dummy state in screens with Riverpod `AsyncNotifier` and `Notifier` controllers in `presentation/providers/`.
 - [ ] Implement reactive UI states (`data`, `loading`, `error`) using `AsyncValue.when()`.
 - [ ] Connect form inputs, searches, and button actions to controller methods.

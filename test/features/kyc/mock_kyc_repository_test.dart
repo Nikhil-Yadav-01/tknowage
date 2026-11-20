@@ -166,5 +166,81 @@ void main() {
         throwsA(isA<ServerFailure>()),
       );
     });
+
+    test('verifyPassport succeeds and updates status to underReview', () async {
+      final now = DateTime.now();
+      final success = await repository.verifyPassport(
+        passportNumber: 'Z1234567',
+        issueDate: DateTime(now.year - 2, 1, 1),
+        expiryDate: DateTime(now.year + 8, 1, 1),
+        documentPath: 'test_passport_front.jpg',
+        documentName: 'test_passport_front.jpg',
+        fileSizeBytes: 1024 * 500,
+      );
+
+      expect(success, true);
+      final status = await repository.getKycStatus();
+      expect(status.status, KycReviewStatus.underReview);
+    });
+
+    test('verifyPassport validates inputs and handles forceError', () async {
+      final now = DateTime.now();
+
+      // Short passport number
+      expect(
+        () => repository.verifyPassport(
+          passportNumber: 'A12',
+          issueDate: DateTime(now.year - 2),
+          expiryDate: DateTime(now.year + 5),
+          documentPath: 'file.jpg',
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // Future issue date
+      expect(
+        () => repository.verifyPassport(
+          passportNumber: 'A1234567',
+          issueDate: DateTime(now.year + 1),
+          expiryDate: DateTime(now.year + 5),
+          documentPath: 'file.jpg',
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // Expired passport
+      expect(
+        () => repository.verifyPassport(
+          passportNumber: 'A1234567',
+          issueDate: DateTime(now.year - 10),
+          expiryDate: DateTime(now.year - 1),
+          documentPath: 'file.jpg',
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // Empty document path
+      expect(
+        () => repository.verifyPassport(
+          passportNumber: 'A1234567',
+          issueDate: DateTime(now.year - 2),
+          expiryDate: DateTime(now.year + 5),
+          documentPath: '',
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // Force error
+      final failing = MockKycRepository(scenario: MockScenario.forceError);
+      expect(
+        () => failing.verifyPassport(
+          passportNumber: 'A1234567',
+          issueDate: DateTime(now.year - 2),
+          expiryDate: DateTime(now.year + 5),
+          documentPath: 'file.jpg',
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
   });
 }
