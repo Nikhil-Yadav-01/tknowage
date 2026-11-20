@@ -301,10 +301,16 @@ flowchart TD
   - `test/features/kyc/verification_document_screen_test.dart` (6 widget tests covering loading skeleton, full 5-card list render, Aadhaar navigation via AppNavigator, Passport navigation via AppNavigator, unintegrated document feedback snackbar, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (355/355 tests pass across all features).
 
-
-
-
-### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
+### [x] Screen 22: Aadhaar Verification Screen Riverpod Migration (Done)
+- Migrated `lib/features/kyc/` (Aadhaar Verification) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`AadhaarVerificationState`) with sanitized Aadhaar/OTP getters, validation flags (`isAadhaarValid`, `isOtpValid`, `areDocumentsCaptured`, `canVerify`), plus `KycRepository` contract extensions (`sendAadhaarOtp`, `verifyAadhaar`).
+  - **Data**: `MockKycRepository` enhanced with `sendAadhaarOtp` and `verifyAadhaar` supporting `MockScenario` simulation (latency, validation checks, status mutation to `underReview`).
+  - **Presentation**: `AadhaarVerificationController` (`AutoDisposeNotifier<AadhaarVerificationState>`), and `AadhaarVerificationScreen` refactored into `ConsumerStatefulWidget` with real-time Aadhaar masking toggle, UIDAI OTP requests, physical card scan simulation dialogs, consent toggle, button loading state, designed feedback snackbars, and decoupled navigation to selfie verification via `AppNavigator.toKycSelfie`.
+- Comprehensive test coverage:
+  - `test/features/kyc/mock_kyc_repository_test.dart` (extended with 4 unit tests covering valid OTP request, invalid OTP request, successful verification, and invalid inputs/forceError; 11 total).
+  - `test/features/kyc/aadhaar_verification_controller_test.dart` (6 unit tests covering initial state, mutations, OTP request, prerequisite validations, verification submission, and failure resets).
+  - `test/features/kyc/aadhaar_verification_screen_test.dart` (7 widget tests covering layout render, invalid Aadhaar snackbar, OTP card reveal, obscure toggle, physical scan dialogs, prerequisite validation errors, and complete flow navigating to selfie screen).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (372/372 tests pass across all features).
 - [ ] Move / create domain models in `lib/features/<feature>/domain/models/`:
   - `Book`, `Author`, `Category`
   - `User`, `AuthToken`

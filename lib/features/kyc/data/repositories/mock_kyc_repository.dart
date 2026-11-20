@@ -159,4 +159,56 @@ class MockKycRepository implements KycRepository {
     }
     _selectedDocumentId = documentId;
   }
+
+  @override
+  Future<bool> sendAadhaarOtp(String aadhaarNumber) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Failed to request OTP. Please try again later.',
+      );
+    }
+    final sanitized = aadhaarNumber.replaceAll(RegExp(r'\D'), '');
+    if (sanitized.length != 12) {
+      throw const ServerFailure('Enter a valid 12-digit Aadhaar number');
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> verifyAadhaar({
+    required String aadhaarNumber,
+    required String otp,
+    required bool consent,
+    String? frontImagePath,
+    String? backImagePath,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Aadhaar verification failed. Connect an authorized KYC provider.',
+      );
+    }
+    final sanitizedAadhaar = aadhaarNumber.replaceAll(RegExp(r'\D'), '');
+    final sanitizedOtp = otp.replaceAll(RegExp(r'\D'), '');
+
+    if (sanitizedAadhaar.length != 12) {
+      throw const ServerFailure('Enter your 12-digit Aadhaar number');
+    }
+    if (sanitizedOtp.length != 6) {
+      throw const ServerFailure('Enter the 6-digit OTP');
+    }
+    if (!consent) {
+      throw const ServerFailure('Consent is required to continue');
+    }
+
+    _currentStatusData = _currentStatusData.copyWith(
+      status: KycReviewStatus.underReview,
+    );
+    return true;
+  }
 }

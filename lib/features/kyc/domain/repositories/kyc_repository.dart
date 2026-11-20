@@ -14,4 +14,16 @@ abstract class KycRepository {
 
   /// Updates the currently selected verification document.
   Future<void> selectVerificationDocument(String documentId);
+
+  /// Requests an OTP for the given 12-digit Aadhaar number.
+  Future<bool> sendAadhaarOtp(String aadhaarNumber);
+
+  /// Verifies the provided Aadhaar number, OTP, voluntary consent, and scanned images.
+  Future<bool> verifyAadhaar({
+    required String aadhaarNumber,
+    required String otp,
+    required bool consent,
+    String? frontImagePath,
+    String? backImagePath,
+  });
 }

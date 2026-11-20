@@ -69,6 +69,11 @@ class DataParsingFailure extends AppFailure {
   const DataParsingFailure(super.message, [super.cause]);
 }
 
+/// Client-side or form validation failure.
+class ValidationFailure extends AppFailure {
+  const ValidationFailure(super.message, [super.cause]);
+}
+
 /// Unspecified / generic fallback failure.
 class UnknownFailure extends AppFailure {
   const UnknownFailure([super.message = 'An unexpected error occurred.', super.cause]);

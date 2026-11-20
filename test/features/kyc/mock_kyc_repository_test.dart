@@ -90,5 +90,81 @@ void main() {
       final docs = await empty.getVerificationDocuments();
       expect(docs, isEmpty);
     });
+
+    test('sendAadhaarOtp sends OTP for valid 12-digit number', () async {
+      final success = await repository.sendAadhaarOtp('1234 5678 9012');
+      expect(success, true);
+    });
+
+    test('sendAadhaarOtp throws on invalid length or forceError', () async {
+      expect(
+        () => repository.sendAadhaarOtp('12345'),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      final failing = MockKycRepository(scenario: MockScenario.forceError);
+      expect(
+        () => failing.sendAadhaarOtp('123456789012'),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test('verifyAadhaar succeeds and transitions status to underReview',
+        () async {
+      final result = await repository.verifyAadhaar(
+        aadhaarNumber: '1234 5678 9012',
+        otp: '123456',
+        consent: true,
+        frontImagePath: 'front.jpg',
+        backImagePath: 'back.jpg',
+      );
+
+      expect(result, true);
+      final status = await repository.getKycStatus();
+      expect(status.status, KycReviewStatus.underReview);
+    });
+
+    test('verifyAadhaar throws on invalid inputs or forceError', () async {
+      // Invalid Aadhaar length
+      expect(
+        () => repository.verifyAadhaar(
+          aadhaarNumber: '12345',
+          otp: '123456',
+          consent: true,
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // Invalid OTP length
+      expect(
+        () => repository.verifyAadhaar(
+          aadhaarNumber: '123456789012',
+          otp: '123',
+          consent: true,
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // Missing consent
+      expect(
+        () => repository.verifyAadhaar(
+          aadhaarNumber: '123456789012',
+          otp: '123456',
+          consent: false,
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // Force error
+      final failing = MockKycRepository(scenario: MockScenario.forceError);
+      expect(
+        () => failing.verifyAadhaar(
+          aadhaarNumber: '123456789012',
+          otp: '123456',
+          consent: true,
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
   });
 }
