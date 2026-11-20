@@ -279,6 +279,17 @@ flowchart TD
   - `test/features/address/confirm_location_screen_test.dart` (7 widget tests covering loading skeleton, full layout render, search bar address updates, label chip selection, satellite switch notification, form field validation & result pop via AppNavigator, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (329/329 tests pass across all features).
 
+### [x] Screen 20: KYC Status Screen Riverpod Migration (Done)
+- Migrated `lib/features/kyc/` (KYC Status) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`KycStatusData`, `KycRequirementItem`, `KycBenefitItem`, `KycReviewStatus`) and abstract `KycRepository` contract (`getKycStatus`, `updateKycStatus`).
+  - **Data**: `MockKycRepository` with `MockScenario` simulation (`normal`, `randomSimulation` with latency/errors/empty state, `forceError`, `forceEmpty`), in-memory status mutation, and `kycRepositoryProvider`.
+  - **Presentation**: `KycStatusController` (`AutoDisposeAsyncNotifier<KycStatusData>`), tailored shimmering `KycStatusLoadingSkeleton`, and `KycStatusScreen` refactored into `ConsumerWidget` with `AsyncStateView`, pull-to-refresh, dynamic hero section with verified/under-review states, requirement and benefit cards, privacy policy modal sheet, and decoupled navigation to document verification via `AppNavigator.toKycDocument`.
+- Comprehensive test coverage:
+  - `test/features/kyc/mock_kyc_repository_test.dart` (4 unit tests covering default seed data, in-place status updates, forceError, and forceEmpty).
+  - `test/features/kyc/kyc_status_controller_test.dart` (3 unit tests covering initial load, status refresh, and error transitions).
+  - `test/features/kyc/kyc_status_screen_test.dart` (6 widget tests covering loading skeleton, full layout render, privacy policy bottom sheet, navigation to document screen via AppNavigator, verified status badge render, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (342/342 tests pass across all features).
+
 
 
 

@@ -1,13 +1,30 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
 
+import '../../domain/models/kyc_status_data.dart';
+
 class KycBenefitsCard extends StatelessWidget {
-  const KycBenefitsCard({super.key});
+  final List<KycBenefitItem>? benefits;
+
+  const KycBenefitsCard({super.key, this.benefits});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final appThemeColors = context.appThemeColors;
+
+    final defaultBenefits = const [
+      KycBenefitItem(
+        id: 'trusted-community',
+        title: 'Trusted Community',
+      ),
+      KycBenefitItem(
+        id: 'data-protection',
+        title: 'Data Protection',
+      ),
+    ];
+
+    final displayItems = benefits ?? defaultBenefits;
 
     return Container(
       width: double.infinity,
@@ -43,23 +60,20 @@ class KycBenefitsCard extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Row(
-            children: [
-              Expanded(
-                child: _benefitItem(
-                  context,
-                  Icons.groups_rounded,
-                  'Trusted Community',
+            children: displayItems.map((item) {
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: _benefitItem(
+                    context,
+                    item.id == 'trusted-community'
+                        ? Icons.groups_rounded
+                        : Icons.lock_rounded,
+                    item.title,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _benefitItem(
-                  context,
-                  Icons.lock_rounded,
-                  'Data Protection',
-                ),
-              ),
-            ],
+              );
+            }).toList(),
           ),
         ],
       ),

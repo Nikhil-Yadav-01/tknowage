@@ -4,16 +4,40 @@ import '../../../../core/utils/context_extensions.dart';
 class KycSecurityFooter extends StatelessWidget {
   final VoidCallback onStartVerification;
   final VoidCallback onShowPrivacyPolicy;
+  final int estimatedMinutes;
+  final bool isGdprCompliant;
+  final bool canStartVerification;
+  final bool isVerified;
 
   const KycSecurityFooter({
     super.key,
     required this.onStartVerification,
     required this.onShowPrivacyPolicy,
+    this.estimatedMinutes = 2,
+    this.isGdprCompliant = true,
+    this.canStartVerification = true,
+    this.isVerified = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+
+    final buttonText = isVerified
+        ? 'Identity Verified'
+        : (!canStartVerification
+            ? 'Verification Under Review'
+            : 'Start Identity Verification');
+
+    final buttonIcon = isVerified
+        ? Icons.verified_rounded
+        : (!canStartVerification
+            ? Icons.hourglass_top_rounded
+            : Icons.arrow_forward_rounded);
+
+    final buttonColors = isVerified
+        ? [const Color(0xFF34D399), const Color(0xFF059669)]
+        : [colors.primaryContainer, colors.primary];
 
     return Column(
       children: [
@@ -33,7 +57,7 @@ class KycSecurityFooter extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'Est. 2 mins',
+                  'Est. $estimatedMinutes mins',
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 12,
@@ -41,24 +65,25 @@ class KycSecurityFooter extends StatelessWidget {
                 ),
               ],
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.lock_person_outlined,
-                  color: colors.onSurfaceVariant,
-                  size: 17,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'GDPR Compliant',
-                  style: TextStyle(
+            if (isGdprCompliant)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.lock_person_outlined,
                     color: colors.onSurfaceVariant,
-                    fontSize: 12,
+                    size: 17,
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'GDPR Compliant',
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
         const SizedBox(height: 30),
@@ -69,14 +94,16 @@ class KycSecurityFooter extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [colors.primaryContainer, colors.primary],
+              colors: buttonColors,
             ),
             borderRadius: BorderRadius.circular(30),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x3300658E),
+                color: isVerified
+                    ? const Color(0x33059669)
+                    : const Color(0x3300658E),
                 blurRadius: 16,
-                offset: Offset(0, 7),
+                offset: const Offset(0, 7),
               ),
             ],
           ),
@@ -84,26 +111,26 @@ class KycSecurityFooter extends StatelessWidget {
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(30),
-              onTap: onStartVerification,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
+              onTap: canStartVerification ? onStartVerification : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(
                       child: Text(
-                        'Start Identity Verification',
+                        buttonText,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Icon(
-                      Icons.arrow_forward_rounded,
+                      buttonIcon,
                       color: Colors.white,
                       size: 21,
                     ),

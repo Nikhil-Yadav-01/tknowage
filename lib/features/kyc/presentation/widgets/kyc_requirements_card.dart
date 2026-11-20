@@ -1,13 +1,34 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
 
+import '../../domain/models/kyc_status_data.dart';
+
 class KycRequirementsCard extends StatelessWidget {
-  const KycRequirementsCard({super.key});
+  final List<KycRequirementItem>? requirements;
+
+  const KycRequirementsCard({super.key, this.requirements});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final appThemeColors = context.appThemeColors;
+
+    final defaultRequirements = const [
+      KycRequirementItem(
+        id: 'secure-renting',
+        title: 'Secure Renting & Listing',
+        description:
+            'Prevent fraud and ensure all transactions are legally protected.',
+      ),
+      KycRequirementItem(
+        id: 'guaranteed-payouts',
+        title: 'Fast & Guaranteed Payouts',
+        description:
+            'KYC verification is essential for smooth financial withdrawals.',
+      ),
+    ];
+
+    final displayItems = requirements ?? defaultRequirements;
 
     return Container(
       width: double.infinity,
@@ -42,21 +63,22 @@ class KycRequirementsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
-          _informationRow(
-            context,
-            Icons.real_estate_agent_outlined,
-            'Secure Renting & Listing',
-            'Prevent fraud and ensure all transactions '
-                'are legally protected.',
-          ),
-          const SizedBox(height: 24),
-          _informationRow(
-            context,
-            Icons.payments_outlined,
-            'Fast & Guaranteed Payouts',
-            'KYC verification is essential for '
-                'smooth financial withdrawals.',
-          ),
+          ...displayItems.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final isLast = index == displayItems.length - 1;
+            return Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 24),
+              child: _informationRow(
+                context,
+                item.id == 'secure-renting'
+                    ? Icons.real_estate_agent_outlined
+                    : Icons.payments_outlined,
+                item.title,
+                item.description,
+              ),
+            );
+          }),
         ],
       ),
     );

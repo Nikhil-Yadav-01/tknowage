@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../domain/models/kyc_status_data.dart';
+import 'providers/kyc_status_controller.dart';
 import 'widgets/kyc_benefits_card.dart';
 import 'widgets/kyc_hero_section.dart';
 import 'widgets/kyc_requirements_card.dart';
 import 'widgets/kyc_security_footer.dart';
+import 'widgets/kyc_status_loading_skeleton.dart';
 
-class KycStatusScreen extends StatelessWidget {
+class KycStatusScreen extends ConsumerWidget {
   const KycStatusScreen({super.key});
 
-  void _startVerification(BuildContext context) {
-    AppNavigator.toKycDocument(context);
+  void _startVerification(BuildContext context, KycStatusData data) {
+    if (data.canStartVerification) {
+      AppNavigator.toKycDocument(context);
+    }
   }
 
-  void _showPrivacyPolicy(BuildContext context) {
+  void _showPrivacyPolicy(BuildContext context, String terms) {
     final colors = context.colors;
 
     showModalBottomSheet<void>(
@@ -41,9 +48,7 @@ class KycStatusScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'The official privacy policy and identity '
-                  'processing terms will be available here '
-                  'after integration.',
+                  terms,
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 14,
@@ -71,7 +76,8 @@ class KycStatusScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(kycStatusControllerProvider);
     final colors = context.colors;
 
     return KycStepShell(
@@ -102,20 +108,36 @@ class KycStatusScreen extends StatelessWidget {
           color: colors.outlineVariant.withValues(alpha: 0.35),
         ),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const KycHeroSection(),
-          const SizedBox(height: 32),
-          const KycRequirementsCard(),
-          const SizedBox(height: 16),
-          const KycBenefitsCard(),
-          const SizedBox(height: 28),
-          KycSecurityFooter(
-            onStartVerification: () => _startVerification(context),
-            onShowPrivacyPolicy: () => _showPrivacyPolicy(context),
-          ),
-        ],
+      body: AsyncStateView<KycStatusData>(
+        value: state,
+        onRetry: () => ref.read(kycStatusControllerProvider.notifier).refresh(),
+        loading: const KycStatusLoadingSkeleton(),
+        builder: (data) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              KycHeroSection(
+                title: data.heroTitle,
+                subtitle: data.heroSubtitle,
+                status: data.status,
+              ),
+              const SizedBox(height: 32),
+              KycRequirementsCard(requirements: data.requirements),
+              const SizedBox(height: 16),
+              KycBenefitsCard(benefits: data.benefits),
+              const SizedBox(height: 28),
+              KycSecurityFooter(
+                estimatedMinutes: data.estimatedMinutes,
+                isGdprCompliant: data.isGdprCompliant,
+                canStartVerification: data.canStartVerification,
+                isVerified: data.isVerified,
+                onStartVerification: () => _startVerification(context, data),
+                onShowPrivacyPolicy: () =>
+                    _showPrivacyPolicy(context, data.privacyPolicyTerms),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

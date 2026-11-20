@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../domain/models/kyc_status_data.dart';
 import 'widgets/status_activity_card.dart';
 import 'widgets/status_illustration.dart';
 import 'widgets/status_roadmap_section.dart';
 
-enum KycReviewStatus { underReview, verified, rejected }
+export '../domain/models/kyc_status_data.dart' show KycReviewStatus;
 
 /// UI screen only. `submissionConfirmed` should become true only after
 /// a successful KYC API submission, not merely after capturing a selfie.
@@ -27,6 +28,8 @@ class VerificationStatusScreen extends StatelessWidget {
   String get _title {
     if (!submissionConfirmed) return 'Selfie Captured';
     switch (status) {
+      case KycReviewStatus.notStarted:
+        return 'Not Started';
       case KycReviewStatus.underReview:
         return 'Under Review';
       case KycReviewStatus.verified:
@@ -42,6 +45,8 @@ class VerificationStatusScreen extends StatelessWidget {
           'KYC submission and verification are not connected yet.';
     }
     switch (status) {
+      case KycReviewStatus.notStarted:
+        return 'Identity verification has not been started yet.';
       case KycReviewStatus.underReview:
         return 'Your documents are being verified. '
             'We will notify you when the review is complete.';

@@ -1,12 +1,25 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
 
+import '../../domain/models/kyc_status_data.dart';
+
 class KycHeroSection extends StatelessWidget {
-  const KycHeroSection({super.key});
+  final String title;
+  final String subtitle;
+  final KycReviewStatus? status;
+
+  const KycHeroSection({
+    super.key,
+    this.title = 'Verify Your Identity',
+    this.subtitle =
+        'Help us keep the T9A community safe and secure for everyone.',
+    this.status,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isVerified = status == KycReviewStatus.verified;
 
     return Column(
       children: [
@@ -16,7 +29,8 @@ class KycHeroSection extends StatelessWidget {
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: colors.primary.withValues(alpha: 0.1),
+            color: (isVerified ? Colors.green : colors.primary)
+                .withValues(alpha: 0.1),
           ),
           child: Container(
             decoration: BoxDecoration(
@@ -24,18 +38,24 @@ class KycHeroSection extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [colors.primaryContainer, colors.primary],
+                colors: isVerified
+                    ? [const Color(0xFF34D399), const Color(0xFF059669)]
+                    : [colors.primaryContainer, colors.primary],
               ),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x3300658E),
+                  color: (isVerified
+                          ? const Color(0x33059669)
+                          : const Color(0x3300658E)),
                   blurRadius: 24,
-                  offset: Offset(0, 8),
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
-            child: const Icon(
-              Icons.verified_user_rounded,
+            child: Icon(
+              isVerified
+                  ? Icons.check_circle_rounded
+                  : Icons.verified_user_rounded,
               color: Colors.white,
               size: 52,
             ),
@@ -43,7 +63,7 @@ class KycHeroSection extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         Text(
-          'Verify Your Identity',
+          title,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: colors.onSurface,
@@ -56,8 +76,7 @@ class KycHeroSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            'Help us keep the T9A community safe '
-            'and secure for everyone.',
+            subtitle,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: colors.onSurfaceVariant,
