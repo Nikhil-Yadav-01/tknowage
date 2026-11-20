@@ -242,5 +242,34 @@ void main() {
         throwsA(isA<ServerFailure>()),
       );
     });
+
+    test('submitSelfieVerification succeeds and transitions to underReview',
+        () async {
+      final success = await repository.submitSelfieVerification(
+        selfiePath: 'captured_selfie.jpg',
+      );
+
+      expect(success, true);
+      final status = await repository.getKycStatus();
+      expect(status.status, KycReviewStatus.underReview);
+    });
+
+    test('submitSelfieVerification validates inputs and handles forceError',
+        () async {
+      // Empty path
+      expect(
+        () => repository.submitSelfieVerification(selfiePath: '  '),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // Force error
+      final failing = MockKycRepository(scenario: MockScenario.forceError);
+      expect(
+        () => failing.submitSelfieVerification(
+          selfiePath: 'captured_selfie.jpg',
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
   });
 }

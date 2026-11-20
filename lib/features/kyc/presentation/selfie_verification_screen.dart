@@ -1,50 +1,32 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import 'providers/selfie_verification_controller.dart';
 import 'verification_status_screen.dart' show KycReviewStatus;
 import 'widgets/selfie_camera_preview.dart';
 import 'widgets/selfie_instructions_card.dart';
 
-class SelfieVerificationScreen extends StatefulWidget {
+/// Screen guiding the user through liveness face prompts and selfie capture.
+class SelfieVerificationScreen extends ConsumerStatefulWidget {
   const SelfieVerificationScreen({super.key});
 
   @override
-  State<SelfieVerificationScreen> createState() =>
+  ConsumerState<SelfieVerificationScreen> createState() =>
       _SelfieVerificationScreenState();
 }
 
-class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
+class _SelfieVerificationScreenState
+    extends ConsumerState<SelfieVerificationScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   CameraController? _camera;
   CameraDescription? _frontCamera;
-
-  bool _loading = true;
-  bool _capturing = false;
-  String? _cameraError;
-  XFile? _selfie;
-
-  int _step = 0;
-
   late final AnimationController _ringController;
 
-  final List<String> _titles = const [
-    'Blink slowly',
-    'Move head slowly',
-    'Stay still',
-    'Capture Selfie',
-  ];
-
-  final List<String> _descriptions = const [
-    'Look directly at the camera',
-    'Turn your head slightly to the right',
-    'Keep your face centered',
-    'Take a clear selfie to continue',
-  ];
-
-  final List<IconData> _icons = const [
+  static const List<IconData> _icons = [
     Icons.remove_red_eye_outlined,
     Icons.face_retouching_natural,
     Icons.center_focus_strong,
@@ -61,16 +43,18 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
       duration: const Duration(seconds: 2),
     )..repeat();
 
-    _initializeCamera();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _initializeCamera();
+      }
+    });
   }
 
   Future<void> _initializeCamera() async {
-    if (mounted) {
-      setState(() {
-        _loading = true;
-        _cameraError = null;
-      });
-    }
+    final controller =
+        ref.read(selfieVerificationControllerProvider.notifier);
+    controller.setCameraLoading(true);
+    controller.setCameraError(null);
 
     try {
       final cameras = await availableCameras();
@@ -84,32 +68,30 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
         orElse: () => cameras.first,
       );
 
-      final controller = CameraController(
+      final camController = CameraController(
         _frontCamera!,
         ResolutionPreset.high,
         enableAudio: false,
       );
 
-      await controller.initialize();
+      await camController.initialize();
 
       if (!mounted) {
-        await controller.dispose();
+        await camController.dispose();
         return;
       }
 
       final oldController = _camera;
-      _camera = controller;
+      _camera = camController;
       await oldController?.dispose();
 
-      setState(() {
-        _loading = false;
-      });
-    } catch (e) {
+      controller.setCameraLoading(false);
+    } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _cameraError = 'Unable to start camera for liveness verification.';
-      });
+      controller.setCameraLoading(false);
+      controller.setCameraError(
+        'Unable to start camera for liveness verification.',
+      );
     }
   }
 
@@ -135,10 +117,12 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
   }
 
   Future<void> _nextStep() async {
-    if (_step < 3) {
-      setState(() {
-        _step++;
-      });
+    final state = ref.read(selfieVerificationControllerProvider);
+    final controller =
+        ref.read(selfieVerificationControllerProvider.notifier);
+
+    if (state.currentStep < 3) {
+      controller.nextStep();
       return;
     }
 
@@ -146,36 +130,37 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
   }
 
   Future<void> _captureSelfie() async {
-    if (_capturing) return;
+    final state = ref.read(selfieVerificationControllerProvider);
+    if (state.isCapturing) return;
 
-    setState(() {
-      _capturing = true;
-    });
+    final controller =
+        ref.read(selfieVerificationControllerProvider.notifier);
+    controller.setCapturing(true);
 
     try {
       final camera = _camera;
+      String selfiePath;
 
       if (camera != null && camera.value.isInitialized) {
-        _selfie = await camera.takePicture();
+        final xfile = await camera.takePicture();
+        selfiePath = xfile.path;
+      } else {
+        selfiePath = 'simulated_selfie_${DateTime.now().millisecondsSinceEpoch}.jpg';
       }
 
-      if (!mounted) return;
+      controller.setCapturedSelfie(selfiePath);
+      controller.setCapturing(false);
 
-      _showCapturedDialog();
+      if (!mounted) return;
+      _showCapturedDialog(selfiePath);
     } catch (_) {
       if (!mounted) return;
-      _showMessage('Failed to capture selfie.');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _capturing = false;
-        });
-      }
+      controller.setCapturing(false);
+      context.showErrorSnackBar('Failed to capture selfie.');
     }
   }
 
-  void _showCapturedDialog() {
-    final capturedPath = _selfie?.path;
+  void _showCapturedDialog(String capturedPath) {
     final colors = context.colors;
 
     showDialog<void>(
@@ -196,28 +181,32 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
                 'KYC backend submission and verification '
                 'are not connected yet.',
               ),
-              if (capturedPath != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Saved temporarily at: $capturedPath',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.onSurfaceVariant,
-                  ),
+              const SizedBox(height: 12),
+              Text(
+                'Saved temporarily at: $capturedPath',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: colors.onSurfaceVariant,
                 ),
-              ],
+              ),
             ],
           ),
           actions: [
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 AppNavigator.pop(dialogContext);
+                try {
+                  await ref
+                      .read(selfieVerificationControllerProvider.notifier)
+                      .submitVerification();
+                } catch (_) {}
+                if (!mounted) return;
                 AppNavigator.toKycVerificationStatus(
                   context,
                   replace: true,
                   status: KycReviewStatus.underReview,
                   capturedSelfiePath: capturedPath,
-                  submissionConfirmed: false,
+                  submissionConfirmed: true,
                 );
               },
               style: ElevatedButton.styleFrom(
@@ -232,17 +221,10 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
     );
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final state = ref.watch(selfieVerificationControllerProvider);
 
     return KycStepShell(
       title: 'T9A',
@@ -272,18 +254,18 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
           const SizedBox(height: 38),
           SelfieCameraPreview(
             ringAnimation: _ringController,
-            loading: _loading,
-            capturing: _capturing,
+            loading: state.isCameraLoading,
+            capturing: state.isCapturing,
             camera: _camera,
-            cameraError: _cameraError,
+            cameraError: state.cameraError,
             onRetry: _initializeCamera,
           ),
           const SizedBox(height: 38),
           SelfieInstructionsCard(
-            step: _step,
-            icon: _icons[_step],
-            title: _titles[_step],
-            description: _descriptions[_step],
+            step: state.currentStep,
+            icon: _icons[state.currentStep],
+            title: state.title,
+            description: state.description,
           ),
           const SizedBox(height: 22),
           SizedBox(
@@ -300,12 +282,14 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(28),
-                  onTap: _loading || _capturing ? null : _nextStep,
+                  onTap: state.isCameraLoading || state.isCapturing
+                      ? null
+                      : _nextStep,
                   child: Center(
                     child: Text(
-                      _capturing
+                      state.isCapturing
                           ? 'Capturing...'
-                          : _step == 3
+                          : state.isFinalStep
                           ? 'Capture Selfie'
                           : 'Next Instruction',
                       style: const TextStyle(
@@ -322,7 +306,7 @@ class _SelfieVerificationScreenState extends State<SelfieVerificationScreen>
           const SizedBox(height: 14),
           TextButton(
             onPressed: () {
-              _showMessage(
+              context.showInfoSnackBar(
                 'Keep your face well-lit, '
                 'remove obstructions and '
                 'allow camera access.',

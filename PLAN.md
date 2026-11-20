@@ -323,6 +323,17 @@ flowchart TD
   - `test/features/kyc/passport_verification_screen_test.dart` (4 widget tests covering layout render, complete later maybePop, empty form validation, and valid flow with date/file picking navigating to selfie screen).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (382/382 tests pass across all features).
 
+### [x] Screen 24: Selfie Verification Screen Riverpod Migration (Done)
+- Migrated `lib/features/kyc/` (Selfie Verification) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`SelfieVerificationState`) with step title/descriptions, progress calculations (`progress`), step completion checks (`isFinalStep`, `canCapture`), plus `KycRepository` contract extension (`submitSelfieVerification`).
+  - **Data**: `MockKycRepository` enhanced with `submitSelfieVerification` supporting `MockScenario` simulation (latency, validation rules, status mutation to `underReview`).
+  - **Presentation**: `SelfieVerificationController` (`AutoDisposeNotifier<SelfieVerificationState>`), and `SelfieVerificationScreen` refactored into `ConsumerStatefulWidget` with post-frame camera setup, step progression, capture dialog, designed feedback snackbars, and decoupled navigation to verification status via `AppNavigator.toKycVerificationStatus`.
+- Comprehensive test coverage:
+  - `test/features/kyc/mock_kyc_repository_test.dart` (extended with 2 unit tests covering successful selfie submission and input/forceError validations; 15 total).
+  - `test/features/kyc/selfie_verification_controller_test.dart` (5 unit tests covering initial state, step progression, camera mutations, submission validation, and failure resets).
+  - `test/features/kyc/selfie_verification_screen_test.dart` (3 widget tests covering layout render, informative help snackbar, and liveness instructions progression with dialog confirmation navigating to verification status).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (392/392 tests pass across all features).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Replace static dummy state in screens with Riverpod `AsyncNotifier` and `Notifier` controllers in `presentation/providers/`.
 - [ ] Implement reactive UI states (`data`, `loading`, `error`) using `AsyncValue.when()`.

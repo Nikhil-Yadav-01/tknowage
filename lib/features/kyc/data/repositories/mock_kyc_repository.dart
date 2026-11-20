@@ -251,4 +251,27 @@ class MockKycRepository implements KycRepository {
     );
     return true;
   }
+
+  @override
+  Future<bool> submitSelfieVerification({
+    required String selfiePath,
+    int completedLivenessSteps = 4,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Selfie verification failed. Please try capturing again.',
+      );
+    }
+    if (selfiePath.trim().isEmpty) {
+      throw const ServerFailure('No selfie file provided');
+    }
+
+    _currentStatusData = _currentStatusData.copyWith(
+      status: KycReviewStatus.underReview,
+    );
+    return true;
+  }
 }

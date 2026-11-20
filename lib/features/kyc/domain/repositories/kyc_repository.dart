@@ -36,4 +36,10 @@ abstract class KycRepository {
     String? documentName,
     int? fileSizeBytes,
   });
+
+  /// Submits the captured selfie file and liveness progression for verification.
+  Future<bool> submitSelfieVerification({
+    required String selfiePath,
+    int completedLivenessSteps = 4,
+  });
 }
