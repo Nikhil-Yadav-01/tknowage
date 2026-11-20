@@ -356,6 +356,16 @@ flowchart TD
   - `test/features/auth/login_screen_test.dart` (5 widget tests covering layout rendering, obscure password toggle, signup navigation, failed login snackbar, and valid login OTP navigation).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (421/421 tests pass across all features).
 
+### [x] Screen 27: OTP Verification Screen Riverpod Migration (Done)
+- Migrated `lib/features/auth/` (OTP Verification) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`OtpVerificationState`) with getters (`isComplete`, `canResend`, `timerText`), countdown timer state, error handling, and serialization.
+  - **Data**: `MockAuthRepository` enhanced with realistic code verification (`otp == '123456'`) and validation failures on mismatched codes.
+  - **Presentation**: `OtpVerificationController` (`AutoDisposeFamilyNotifier<OtpVerificationState, String>`), and `OtpVerificationScreen` refactored into `ConsumerStatefulWidget` with automated periodic timer lifecycle, OTP digit input updates, resend triggers, success animation overlay, and decoupled navigation to Home via `AppNavigator.toHome`.
+- Comprehensive test coverage:
+  - `test/features/auth/otp_verification_controller_test.dart` (7 unit tests covering initial state, digit updates, completion checks, resend countdown rules, valid verification, and error handling).
+  - `test/features/auth/otp_verification_screen_test.dart` (5 widget tests covering initial layout, back navigation via maybePop, custom onBack/onChangeMobileNumber callbacks, invalid code snackbar, and valid code completion with success overlay navigating to home).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (433/433 tests pass across all features).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Replace static dummy state in screens with Riverpod `AsyncNotifier` and `Notifier` controllers in `presentation/providers/`.
 - [ ] Implement reactive UI states (`data`, `loading`, `error`) using `AsyncValue.when()`.

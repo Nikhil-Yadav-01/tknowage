@@ -1,19 +1,19 @@
-// lib/screens/otp_verification_screen.dart
-
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/auth_shell.dart';
+import 'providers/otp_verification_controller.dart';
 import 'widgets/otp_header.dart';
 import 'widgets/otp_heading_section.dart';
 import 'widgets/otp_security_illustration.dart';
 import 'widgets/otp_success_overlay.dart';
 import 'widgets/otp_verification_card.dart';
 
-class OtpVerificationScreen extends StatefulWidget {
+class OtpVerificationScreen extends ConsumerStatefulWidget {
   final String maskedMobileNumber;
   final VoidCallback? onBack;
   final VoidCallback? onChangeMobileNumber;
@@ -28,13 +28,13 @@ class OtpVerificationScreen extends StatefulWidget {
   });
 
   @override
-  State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
+  ConsumerState<OtpVerificationScreen> createState() =>
+      _OtpVerificationScreenState();
 }
 
-class _OtpVerificationScreenState extends State<OtpVerificationScreen>
+class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
     with SingleTickerProviderStateMixin {
   static const int _otpLength = 6;
-  static const int _initialSeconds = 45;
 
   final List<TextEditingController> _controllers = List.generate(
     _otpLength,
@@ -49,26 +49,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   late final AnimationController _successController;
   late final Animation<double> _successScale;
 
-  Timer? _timer;
-  int _secondsRemaining = _initialSeconds;
-  bool _isVerifying = false;
   bool _showSuccessOverlay = false;
-
-  bool get _isOtpComplete {
-    return _controllers.every((controller) => controller.text.isNotEmpty);
-  }
-
-  String get _timerText {
-    final int minutes = _secondsRemaining ~/ 60;
-    final int seconds = _secondsRemaining % 60;
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
-  }
 
   @override
   void initState() {
     super.initState();
     _initializeSuccessAnimation();
-    _startTimer();
   }
 
   void _initializeSuccessAnimation() {
@@ -83,30 +69,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     );
   }
 
-  void _startTimer() {
-    _timer?.cancel();
-
-    setState(() {
-      _secondsRemaining = _initialSeconds;
-    });
-
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_secondsRemaining <= 1) {
-        timer.cancel();
-        setState(() => _secondsRemaining = 0);
-        return;
-      }
-
-      setState(() => _secondsRemaining--);
-    });
-  }
-
   void _handleOtpChanged(String value, int index) {
     if (value.isNotEmpty && index < _otpLength - 1) {
       _focusNodes[index + 1].requestFocus();
     }
 
-    setState(() {});
+    final fullOtp = _controllers.map((c) => c.text).join();
+    ref
+        .read(otpVerificationControllerProvider(widget.maskedMobileNumber).notifier)
+        .updateOtp(fullOtp);
   }
 
   void _handleBackspace(int index, KeyEvent event) {
@@ -117,44 +88,59 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   }
 
   Future<void> _verifyOtp() async {
-    if (!_isOtpComplete || _isVerifying) return;
-
     FocusScope.of(context).unfocus();
 
-    setState(() {
-      _isVerifying = true;
-    });
+    final controller = ref.read(
+      otpVerificationControllerProvider(widget.maskedMobileNumber).notifier,
+    );
 
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    try {
+      final isSuccess = await controller.verifyOtp();
+      if (!mounted || !isSuccess) return;
 
-    if (!mounted) return;
+      setState(() {
+        _showSuccessOverlay = true;
+      });
 
-    setState(() {
-      _isVerifying = false;
-      _showSuccessOverlay = true;
-    });
+      _successController.forward(from: 0);
 
-    _successController.forward(from: 0);
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
 
-    await Future<void>.delayed(const Duration(seconds: 2));
-
-    if (!mounted) return;
-    if (widget.onVerificationSuccess != null) {
-      widget.onVerificationSuccess!.call();
-    } else {
-      AppNavigator.toHome(context, clearStack: true);
+      if (!mounted) return;
+      if (widget.onVerificationSuccess != null) {
+        widget.onVerificationSuccess!.call();
+      } else {
+        AppNavigator.toHome(context, clearStack: true);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is AppFailure
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
+      context.showErrorSnackBar(msg);
     }
   }
 
-  void _resendOtp() {
-    if (_secondsRemaining > 0) return;
+  Future<void> _resendOtp() async {
+    final controller = ref.read(
+      otpVerificationControllerProvider(widget.maskedMobileNumber).notifier,
+    );
 
-    for (final TextEditingController controller in _controllers) {
-      controller.clear();
+    try {
+      await controller.resendOtp();
+      for (final controller in _controllers) {
+        controller.clear();
+      }
+      _focusNodes.first.requestFocus();
+      if (!mounted) return;
+      context.showSuccessSnackBar('A new verification code has been sent.');
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is AppFailure
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
+      context.showErrorSnackBar(msg);
     }
-
-    _focusNodes.first.requestFocus();
-    _startTimer();
   }
 
   void _handleBack() {
@@ -168,7 +154,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
 
   @override
   void dispose() {
-    _timer?.cancel();
     _successController.dispose();
 
     for (final TextEditingController controller in _controllers) {
@@ -184,6 +169,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(
+      otpVerificationControllerProvider(widget.maskedMobileNumber),
+    );
+
     return AuthShell(
       header: OtpHeader(onBack: _handleBack),
       overlay: _showSuccessOverlay
@@ -202,10 +191,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
             focusNodes: _focusNodes,
             onOtpChanged: _handleOtpChanged,
             onBackspace: _handleBackspace,
-            secondsRemaining: _secondsRemaining,
-            timerText: _timerText,
+            secondsRemaining: state.secondsRemaining,
+            timerText: state.timerText,
             onResend: _resendOtp,
-            isVerifying: _isVerifying,
+            isVerifying: state.isVerifying,
             onVerify: _verifyOtp,
             onChangeMobileNumber: widget.onChangeMobileNumber,
           ),

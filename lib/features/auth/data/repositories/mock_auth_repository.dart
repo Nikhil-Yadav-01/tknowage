@@ -80,6 +80,9 @@ class MockAuthRepository implements AuthRepository {
     if (cleanOtp.length != 6) {
       throw const ValidationFailure('Enter a valid 6-digit OTP');
     }
+    if (cleanOtp != '123456') {
+      throw const ValidationFailure('Invalid OTP code. Please try again.');
+    }
 
     return defaultUser.copyWith(phoneNumber: phoneNumber);
   }
