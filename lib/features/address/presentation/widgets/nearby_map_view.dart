@@ -25,20 +25,28 @@ class NearbyMapView extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              mapImage,
-              fit: BoxFit.cover,
-              color: colors.surface.withAlpha(115),
-              colorBlendMode: BlendMode.lighten,
-              errorBuilder: (_, _, _) {
-                return ColoredBox(
-                  color: colors.surfaceContainer,
-                  child: Center(
-                    child: Icon(Icons.map_outlined, color: primary, size: 52),
-                  ),
-                );
-              },
-            ),
+            if (mapImage.isNotEmpty)
+              Image.network(
+                mapImage,
+                fit: BoxFit.cover,
+                color: colors.surface.withAlpha(115),
+                colorBlendMode: BlendMode.lighten,
+                errorBuilder: (_, _, _) {
+                  return ColoredBox(
+                    color: colors.surfaceContainer,
+                    child: Center(
+                      child: Icon(Icons.map_outlined, color: primary, size: 52),
+                    ),
+                  );
+                },
+              )
+            else
+              ColoredBox(
+                color: colors.surfaceContainer,
+                child: Center(
+                  child: Icon(Icons.map_outlined, color: primary, size: 52),
+                ),
+              ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

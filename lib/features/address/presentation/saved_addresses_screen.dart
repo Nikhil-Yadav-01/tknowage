@@ -1,59 +1,29 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_network_images.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import '../domain/saved_address.dart';
+import 'providers/saved_addresses_controller.dart';
 import 'widgets/address_bottom_nav.dart';
 import 'widgets/address_card.dart';
 import 'widgets/address_form_sheet.dart';
 import 'widgets/address_search_bar.dart';
 import 'widgets/nearby_map_view.dart';
+import 'widgets/saved_addresses_loading_skeleton.dart';
 
-class SavedAddressesScreen extends StatefulWidget {
+class SavedAddressesScreen extends ConsumerStatefulWidget {
   const SavedAddressesScreen({super.key});
 
   @override
-  State<SavedAddressesScreen> createState() => _SavedAddressesScreenState();
+  ConsumerState<SavedAddressesScreen> createState() =>
+      _SavedAddressesScreenState();
 }
 
-class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
-  static const String mapImage = AppNetworkImages.mapSavedAddress;
-
+class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
   final TextEditingController _searchController = TextEditingController();
-
-  final List<SavedAddress> _addresses = [
-    SavedAddress(
-      title: 'Home',
-      address: '242 Blue Horizon Avenue, Apt 4B, Cloud District, Metropolis',
-      distance: '0.8 km away',
-      icon: Icons.home_rounded,
-    ),
-    SavedAddress(
-      title: 'Work',
-      address: 'Tech Plaza, Building 7, Floor 12, Innovation Way, SV',
-      distance: '12.4 km away',
-      icon: Icons.work_rounded,
-    ),
-    SavedAddress(
-      title: "Luna's Cafe",
-      address: '108 Espresso Street, Corner of Latte Blvd, Riverside',
-      distance: '3.2 km away',
-      icon: Icons.favorite_rounded,
-    ),
-  ];
-
-  String _query = '';
   int _selectedTab = 3;
-
-  List<SavedAddress> get _filteredAddresses {
-    final query = _query.toLowerCase();
-
-    return _addresses.where((item) {
-      return item.title.toLowerCase().contains(query) ||
-          item.address.toLowerCase().contains(query);
-    }).toList();
-  }
 
   @override
   void dispose() {
@@ -61,15 +31,9 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     super.dispose();
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
-  }
-
   Future<void> _openAddressForm({SavedAddress? address}) async {
+    final controller = ref.read(savedAddressesControllerProvider.notifier);
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -77,24 +41,32 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       builder: (sheetContext) {
         return AddressFormSheet(
           address: address,
-          onSave: (title, fullAddress) {
-            setState(() {
-              if (address != null) {
-                address.title = title;
-                address.address = fullAddress;
-              } else {
-                _addresses.add(
-                  SavedAddress(
-                    title: title,
-                    address: fullAddress,
-                    distance: 'Distance unavailable',
-                    icon: Icons.location_on_rounded,
-                  ),
-                );
-              }
-            });
+          onSave: (title, fullAddress) async {
             AppNavigator.pop(sheetContext);
-            _showMessage(address != null ? 'Address updated' : 'Address added');
+            if (address != null) {
+              final updated = await controller.updateAddress(
+                id: address.id,
+                title: title,
+                address: fullAddress,
+              );
+              if (!mounted) return;
+              if (updated != null) {
+                context.showSuccessSnackBar('Address updated');
+              } else {
+                context.showErrorSnackBar('Failed to update address');
+              }
+            } else {
+              final added = await controller.addAddress(
+                title: title,
+                address: fullAddress,
+              );
+              if (!mounted) return;
+              if (added != null) {
+                context.showSuccessSnackBar('Address added');
+              } else {
+                context.showErrorSnackBar('Failed to add address');
+              }
+            }
           },
         );
       },
@@ -127,44 +99,39 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
     if (!mounted || shouldDelete != true) return;
 
-    setState(() {
-      _addresses.remove(address);
-    });
+    final success = await ref
+        .read(savedAddressesControllerProvider.notifier)
+        .deleteAddress(address.id);
+    if (!mounted) return;
 
-    _showMessage('Address deleted');
+    if (success) {
+      context.showSuccessSnackBar('Address deleted');
+    } else {
+      context.showErrorSnackBar('Failed to delete address');
+    }
   }
 
-  void _addFromMap(Map<String, String> result) {
-    setState(() {
-      _addresses.add(
-        SavedAddress(
-          title: result['label'] ?? 'Other',
-          address:
-              [
-                    result['flat'],
-                    result['floor'],
-                    result['address'],
-                    result['landmark'],
-                  ]
-                  .whereType<String>()
-                  .where((value) => value.trim().isNotEmpty)
-                  .join(', '),
-          distance: 'Distance unavailable',
-          icon: result['label'] == 'Home'
-              ? Icons.home_rounded
-              : result['label'] == 'Work'
-              ? Icons.work_rounded
-              : Icons.location_on_rounded,
-        ),
-      );
-    });
+  Future<void> _addFromMap() async {
+    final result = await AppNavigator.toConfirmLocation(context);
+    if (!mounted || result == null) return;
 
-    _showMessage('Address saved successfully');
+    final added = await ref
+        .read(savedAddressesControllerProvider.notifier)
+        .addFromMap(result);
+    if (!mounted) return;
+
+    if (added != null) {
+      context.showSuccessSnackBar('Address saved successfully');
+    } else {
+      context.showErrorSnackBar('Failed to save address');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final state = ref.watch(savedAddressesControllerProvider);
+    final controller = ref.read(savedAddressesControllerProvider.notifier);
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
@@ -173,12 +140,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
         IconButton(
           tooltip: 'Add address',
           icon: Icon(Icons.add_location_alt_outlined, color: colors.primary),
-          onPressed: () async {
-            final result = await AppNavigator.toConfirmLocation(context);
-
-            if (!mounted || result == null) return;
-            _addFromMap(result);
-          },
+          onPressed: _addFromMap,
         ),
         const SizedBox(width: 8),
       ],
@@ -191,65 +153,65 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
             _selectedTab = index;
           });
           if (index != 3) {
-            _showMessage(
-              '${['Library', 'Rentals', 'Saved', 'Account'][index]} navigation not connected',
-            );
+            final tabName =
+                ['Library', 'Rentals', 'Saved', 'Account'][index];
+            context.showInfoSnackBar('$tabName navigation not connected');
           }
         },
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AddressSearchBar(
-            controller: _searchController,
-            onChanged: (value) {
-              setState(() {
-                _query = value.trim();
-              });
-            },
-          ),
-          const SizedBox(height: 28),
-          if (_filteredAddresses.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 50),
-              child: Center(
-                child: Text(
-                  'No saved addresses found',
-                  style: TextStyle(color: colors.onSurfaceVariant),
+      body: AsyncStateView<SavedAddressesFeedData>(
+        value: state,
+        loading: const SavedAddressesLoadingSkeleton(),
+        onRetry: () => controller.refresh(),
+        builder: (data) {
+          final filtered = data.filteredAddresses;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AddressSearchBar(
+                controller: _searchController,
+                onChanged: (value) => controller.setSearchQuery(value),
+              ),
+              const SizedBox(height: 28),
+              if (filtered.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 50),
+                  child: Center(
+                    child: Text(
+                      'No saved addresses found',
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+              ...filtered.map(
+                (address) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: AddressCard(
+                    address: address,
+                    onEdit: () => _openAddressForm(address: address),
+                    onDelete: () => _deleteAddress(address),
+                  ),
                 ),
               ),
-            ),
-          ..._filteredAddresses.map(
-            (address) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: AddressCard(
-                address: address,
-                onEdit: () => _openAddressForm(address: address),
-                onDelete: () => _deleteAddress(address),
+              const SizedBox(height: 24),
+              Text(
+                'NEARBY VIEW',
+                style: TextStyle(
+                  color: colors.outline,
+                  fontSize: 13,
+                  letterSpacing: 1,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'NEARBY VIEW',
-            style: TextStyle(
-              color: colors.outline,
-              fontSize: 13,
-              letterSpacing: 1,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 12),
-          NearbyMapView(
-            mapImage: mapImage,
-            onTap: () async {
-              final result = await AppNavigator.toConfirmLocation(context);
-
-              if (!mounted || result == null) return;
-              _addFromMap(result);
-            },
-          ),
-        ],
+              const SizedBox(height: 12),
+              NearbyMapView(
+                mapImage: data.mapImageUrl,
+                onTap: _addFromMap,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

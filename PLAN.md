@@ -257,6 +257,17 @@ flowchart TD
   - `test/features/wallet/payment_verification_screen_test.dart` (7 widget tests covering loading skeleton, full layout render, UPI verification with success snackbar, unverified preferred UPI warning snackbar, navigation to payout methods via AppNavigator, back to bank details pop, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (286/286 tests pass across all features).
 
+### [x] Screen 18: Saved Addresses Screen Riverpod Migration (Done)
+- Migrated `lib/features/address/` (Saved Addresses) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`SavedAddress`, `AddressType`, `SavedAddressesFeedData`) and abstract `AddressRepository` contract (`getSavedAddresses`, `addAddress`, `updateAddress`, `deleteAddress`).
+  - **Data**: `MockAddressRepository` with `MockScenario` simulation (`normal`, `randomSimulation` with latency/errors/empty state, `forceError`, `forceEmpty`), in-memory CRUD operations, and `addressRepositoryProvider`.
+  - **Presentation**: `SavedAddressesController` (`AutoDisposeAsyncNotifier<SavedAddressesFeedData>`), shimmering `SavedAddressesLoadingSkeleton`, and `SavedAddressesScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, real-time search filtering, add/edit modal bottom sheets (`AddressFormSheet`), delete confirmation dialog, interactive map navigation via `AppNavigator.toConfirmLocation`, and designed feedback snackbars.
+- Comprehensive test coverage:
+  - `test/features/address/mock_address_repository_test.dart` (6 unit tests covering initial catalog, address insertion, updating, deletion, forceError, and forceEmpty).
+  - `test/features/address/saved_addresses_controller_test.dart` (8 unit tests covering initial build, search query filtering, add/update/delete mutations, map payload integration, refresh, and error transitions).
+  - `test/features/address/saved_addresses_screen_test.dart` (7 widget tests covering loading skeleton, full layout render, real-time search filtering, delete confirmation dialog, address addition via modal sheet, map/icon navigation via AppNavigator, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (307/307 tests pass across all features).
+
 
 
 
