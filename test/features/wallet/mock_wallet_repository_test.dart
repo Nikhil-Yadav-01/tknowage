@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
 import 'package:tknowage/features/wallet/domain/models/bank_account_details.dart';
+import 'package:tknowage/features/wallet/domain/models/payment_verification_data.dart';
 import 'package:tknowage/features/wallet/domain/models/payout_methods_data.dart';
 import 'package:tknowage/features/wallet/domain/models/wallet_transaction_item.dart';
 
@@ -223,6 +224,79 @@ void main() {
       final errorRepo = MockWalletRepository(scenario: MockScenario.forceError);
       expect(
         () => errorRepo.getBankSetupContent(),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test('getPaymentVerificationData returns initial state matching query', () async {
+      const query = PaymentVerificationQuery(
+        bankName: 'HDFC Bank',
+        accountLast4: '4321',
+        accountHolder: 'Rahul Sharma',
+        accountType: 'Savings',
+        ifsc: 'HDFC0001234',
+      );
+
+      final data = await repository.getPaymentVerificationData(query);
+
+      expect(data.bankName, 'HDFC Bank');
+      expect(data.accountLast4, '4321');
+      expect(data.accountHolder, 'Rahul Sharma');
+      expect(data.accountType, 'Savings');
+      expect(data.ifsc, 'HDFC0001234');
+      expect(data.isUpiVerified, false);
+      expect(data.preferUpi, false);
+    });
+
+    test('verifyUpiId returns true for valid UPI ID', () async {
+      final isValid = await repository.verifyUpiId('alex@okaxis');
+      expect(isValid, true);
+    });
+
+    test('verifyUpiId throws ServerFailure for malformed UPI ID', () async {
+      expect(
+        () => repository.verifyUpiId('invalid-upi'),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test(
+        'confirmPaymentVerification persists bank and UPI methods with correct primary flag',
+        () async {
+      await repository.confirmPaymentVerification(
+        bankName: 'Axis Bank',
+        accountLast4: '8899',
+        accountHolder: 'Priya Patel',
+        accountType: 'Current',
+        ifsc: 'UTIB0000123',
+        upiId: 'priya@upi',
+        preferUpi: true,
+      );
+
+      final payoutData = await repository.getPayoutMethods();
+      final upiMethod =
+          payoutData.methods.firstWhere((m) => m.title == 'priya@upi');
+      expect(upiMethod.isPrimary, true);
+      expect(upiMethod.isBank, false);
+
+      final bankMethod =
+          payoutData.methods.firstWhere((m) => m.title.contains('8899'));
+      expect(bankMethod.isPrimary, false);
+      expect(bankMethod.isBank, true);
+    });
+
+    test('getPaymentVerificationData throws ServerFailure on forceError', () async {
+      final errorRepo =
+          MockWalletRepository(scenario: MockScenario.forceError);
+      const query = PaymentVerificationQuery(
+        bankName: 'SBI',
+        accountLast4: '1122',
+        accountHolder: 'Test User',
+        accountType: 'Savings',
+        ifsc: 'SBIN0001234',
+      );
+      expect(
+        () => errorRepo.getPaymentVerificationData(query),
         throwsA(isA<ServerFailure>()),
       );
     });

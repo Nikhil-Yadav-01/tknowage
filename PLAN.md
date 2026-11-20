@@ -246,6 +246,17 @@ flowchart TD
   - `test/features/wallet/bank_setup_screen_test.dart` (4 widget tests covering loading skeleton, full layout render with benefit cards, navigation to bank details via AppNavigator, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (266/266 tests pass across all features).
 
+### [x] Screen 17: Payment Verification Screen Riverpod Migration (Done)
+- Migrated `lib/features/wallet/` (Payment Verification) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`PaymentVerificationData`, `PaymentVerificationQuery`) and abstract `WalletRepository` contract extension (`getPaymentVerificationData`, `verifyUpiId`, `confirmPaymentVerification`).
+  - **Data**: `MockWalletRepository` with `MockScenario` simulation (`normal`, `randomSimulation`, `forceError`, `forceEmpty`, latency), UPI ID regex validation (`RegExp(r'^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$')`), and automatic payout method synchronization setting primary payout method according to `preferUpi`.
+  - **Presentation**: `PaymentVerificationController` (`AutoDisposeFamilyAsyncNotifier<PaymentVerificationData, PaymentVerificationQuery>`), shimmering `PaymentVerificationLoadingSkeleton`, and `PaymentVerificationScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, pull-to-refresh, interactive UPI format verification with designed feedback snackbars, preferred payout method switch toggle, and decoupled navigation to `PayoutMethodsScreen` via `AppNavigator`.
+- Comprehensive test coverage:
+  - `test/features/wallet/mock_wallet_repository_test.dart` (extended with 4 unit tests covering getPaymentVerificationData, verifyUpiId valid/invalid, and confirmPaymentVerification; 25 total).
+  - `test/features/wallet/payment_verification_controller_test.dart` (9 unit tests covering initial load, UPI text mutations and invalidation, preference toggling, UPI verification, confirmation rules, refresh, and error transitions).
+  - `test/features/wallet/payment_verification_screen_test.dart` (7 widget tests covering loading skeleton, full layout render, UPI verification with success snackbar, unverified preferred UPI warning snackbar, navigation to payout methods via AppNavigator, back to bank details pop, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (286/286 tests pass across all features).
+
 
 
 

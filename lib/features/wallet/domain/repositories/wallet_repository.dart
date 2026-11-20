@@ -1,5 +1,6 @@
 import '../models/bank_account_details.dart';
 import '../models/bank_setup_content.dart';
+import '../models/payment_verification_data.dart';
 import '../models/payout_methods_data.dart';
 import '../models/wallet_feed_data.dart';
 import '../models/wallet_payouts_data.dart';
@@ -47,4 +48,23 @@ abstract class WalletRepository {
 
   /// Adds funds to the user's wallet via UPI/Netbanking.
   Future<void> addMoney(double amount);
+
+  /// Fetches initialization data for payment verification.
+  Future<PaymentVerificationData> getPaymentVerificationData(
+    PaymentVerificationQuery query,
+  );
+
+  /// Validates a UPI ID format and status.
+  Future<bool> verifyUpiId(String upiId);
+
+  /// Confirms and commits the payment verification and payout preference.
+  Future<void> confirmPaymentVerification({
+    required String bankName,
+    required String accountLast4,
+    required String accountHolder,
+    required String accountType,
+    required String ifsc,
+    String? upiId,
+    bool preferUpi = false,
+  });
 }

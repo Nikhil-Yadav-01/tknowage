@@ -156,7 +156,14 @@ class CustomButton extends StatelessWidget {
           Icon(icon, size: 20, color: defaultTextColor),
           const SizedBox(width: 8),
         ],
-        Text(text, style: style),
+        Flexible(
+          child: Text(
+            text,
+            style: style,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+        ),
         if (trailingIcon != null) ...[
           const SizedBox(width: 8),
           Icon(trailingIcon, size: 20, color: defaultTextColor),

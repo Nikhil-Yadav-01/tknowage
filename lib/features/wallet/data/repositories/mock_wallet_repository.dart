@@ -4,6 +4,7 @@ import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/bank_account_details.dart';
 import '../../domain/models/bank_setup_content.dart';
+import '../../domain/models/payment_verification_data.dart';
 import '../../domain/models/payout_methods_data.dart';
 import '../../domain/models/wallet_feed_data.dart';
 import '../../domain/models/wallet_payouts_data.dart';
@@ -472,5 +473,135 @@ class MockWalletRepository implements WalletRepository {
     return BankSetupContent(
       isBankAlreadyLinked: _payoutMethods.any((m) => m.isBank),
     );
+  }
+
+  @override
+  Future<PaymentVerificationData> getPaymentVerificationData(
+    PaymentVerificationQuery query,
+  ) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to load payment verification data. Please try again.',
+      );
+    }
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return const PaymentVerificationData(
+        bankName: '',
+        accountLast4: '',
+        accountHolder: '',
+        accountType: '',
+        ifsc: '',
+      );
+    }
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection error while fetching verification status.',
+        );
+      }
+    }
+    return PaymentVerificationData(
+      bankName: query.bankName,
+      accountLast4: query.accountLast4,
+      accountHolder: query.accountHolder,
+      accountType: query.accountType,
+      ifsc: query.ifsc,
+    );
+  }
+
+  @override
+  Future<bool> verifyUpiId(String upiId) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'UPI verification service currently unavailable.',
+      );
+    }
+    final trimmed = upiId.trim();
+    final isValid =
+        RegExp(r'^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$').hasMatch(trimmed);
+    if (!isValid) {
+      throw const ServerFailure(
+        'Enter a valid UPI ID (e.g. username@bank)',
+      );
+    }
+    return true;
+  }
+
+  @override
+  Future<void> confirmPaymentVerification({
+    required String bankName,
+    required String accountLast4,
+    required String accountHolder,
+    required String accountType,
+    required String ifsc,
+    String? upiId,
+    bool preferUpi = false,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Failed to confirm payment verification. Please try again.',
+      );
+    }
+
+    final hasBank = _payoutMethods
+        .any((m) => m.isBank && m.title.contains(accountLast4));
+    if (!hasBank) {
+      _payoutMethods.add(
+        PayoutMethodItem(
+          id: 'method-bank-${DateTime.now().millisecondsSinceEpoch}',
+          title: '$bankName •••• $accountLast4',
+          subtitle: '$accountType Account • $accountHolder',
+          isBank: true,
+          isPrimary: !preferUpi,
+        ),
+      );
+    }
+
+    if (upiId != null && upiId.trim().isNotEmpty) {
+      final hasUpi =
+          _payoutMethods.any((m) => !m.isBank && m.title == upiId.trim());
+      if (!hasUpi) {
+        _payoutMethods.add(
+          PayoutMethodItem(
+            id: 'method-upi-${DateTime.now().millisecondsSinceEpoch}',
+            title: upiId.trim(),
+            subtitle: 'Instant transfer • Verified',
+            isBank: false,
+            isPrimary: preferUpi,
+          ),
+        );
+      }
+    }
+
+    if (preferUpi && upiId != null && upiId.trim().isNotEmpty) {
+      final targetUpi = upiId.trim();
+      final upiIndex =
+          _payoutMethods.indexWhere((m) => !m.isBank && m.title == targetUpi);
+      if (upiIndex != -1) {
+        for (int i = 0; i < _payoutMethods.length; i++) {
+          _payoutMethods[i] =
+              _payoutMethods[i].copyWith(isPrimary: i == upiIndex);
+        }
+      }
+    } else {
+      final bankIndex = _payoutMethods
+          .indexWhere((m) => m.isBank && m.title.contains(accountLast4));
+      if (bankIndex != -1) {
+        for (int i = 0; i < _payoutMethods.length; i++) {
+          _payoutMethods[i] =
+              _payoutMethods[i].copyWith(isPrimary: i == bankIndex);
+        }
+      }
+    }
   }
 }
