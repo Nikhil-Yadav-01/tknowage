@@ -334,6 +334,17 @@ flowchart TD
   - `test/features/kyc/selfie_verification_screen_test.dart` (3 widget tests covering layout render, informative help snackbar, and liveness instructions progression with dialog confirmation navigating to verification status).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (392/392 tests pass across all features).
 
+### [x] Screen 25: Verification Status Screen Riverpod Migration (Done)
+- Migrated `lib/features/kyc/` (Verification Status) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`VerificationStatusData`, `VerificationStatusQuery`) with dynamic title/description getters, status check predicates (`isUnderReview`, `isVerified`, `isRejected`), and activity status strings, plus `KycRepository` contract extension (`getVerificationStatusDetails`).
+  - **Data**: `MockKycRepository` enhanced with `getVerificationStatusDetails` supporting `MockScenario` simulation (latency, query overrides, status mapping).
+  - **Presentation**: `VerificationStatusController` (`AutoDisposeFamilyAsyncNotifier<VerificationStatusData, VerificationStatusQuery>`), custom `VerificationStatusLoadingSkeleton`, and `VerificationStatusScreen` refactored into `ConsumerWidget` with `AsyncStateView`, pull-to-refresh, clipped roadmap styling, and decoupled navigation to Explore via `AppNavigator.toExplore(context)`.
+- Comprehensive test coverage:
+  - `test/features/kyc/mock_kyc_repository_test.dart` (extended with 3 unit tests covering status details query, unconfirmed submission mapping, and forceError/empty; 18 total).
+  - `test/features/kyc/verification_status_controller_test.dart` (3 unit tests covering initial query build, refresh, and error transitions).
+  - `test/features/kyc/verification_status_screen_test.dart` (5 widget tests covering loading skeleton, full layout render, unconfirmed submission title, navigation to Explore via AppNavigator, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (403/403 tests pass across all features).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Replace static dummy state in screens with Riverpod `AsyncNotifier` and `Notifier` controllers in `presentation/providers/`.
 - [ ] Implement reactive UI states (`data`, `loading`, `error`) using `AsyncValue.when()`.

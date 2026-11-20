@@ -1,5 +1,6 @@
 import '../models/kyc_status_data.dart';
 import '../models/verification_document_item.dart';
+import '../models/verification_status_data.dart';
 
 /// Abstract contract for handling user KYC operations and status.
 abstract class KycRepository {
@@ -41,5 +42,12 @@ abstract class KycRepository {
   Future<bool> submitSelfieVerification({
     required String selfiePath,
     int completedLivenessSteps = 4,
+  });
+
+  /// Fetches verification status details, applying optional overrides.
+  Future<VerificationStatusData> getVerificationStatusDetails({
+    KycReviewStatus? status,
+    String? capturedSelfiePath,
+    bool submissionConfirmed = false,
   });
 }

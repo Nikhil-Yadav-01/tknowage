@@ -271,5 +271,47 @@ void main() {
         throwsA(isA<ServerFailure>()),
       );
     });
+
+    test('getVerificationStatusDetails returns data matching parameters',
+        () async {
+      final data = await repository.getVerificationStatusDetails(
+        status: KycReviewStatus.underReview,
+        capturedSelfiePath: 'selfie.jpg',
+        submissionConfirmed: true,
+      );
+
+      expect(data.status, KycReviewStatus.underReview);
+      expect(data.title, 'Under Review');
+      expect(data.capturedSelfiePath, 'selfie.jpg');
+      expect(data.submissionConfirmed, true);
+      expect(data.idDocumentStatus, 'Processing');
+      expect(data.selfieMatchStatus, 'Pending');
+    });
+
+    test('getVerificationStatusDetails handles unconfirmed submission',
+        () async {
+      final data = await repository.getVerificationStatusDetails(
+        status: KycReviewStatus.underReview,
+        submissionConfirmed: false,
+      );
+
+      expect(data.title, 'Selfie Captured');
+      expect(data.idDocumentStatus, 'Not submitted');
+      expect(data.selfieMatchStatus, 'Not verified');
+    });
+
+    test('getVerificationStatusDetails handles forceError and forceEmpty',
+        () async {
+      final failing = MockKycRepository(scenario: MockScenario.forceError);
+      expect(
+        () => failing.getVerificationStatusDetails(),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      final empty = MockKycRepository(scenario: MockScenario.forceEmpty);
+      final data = await empty.getVerificationStatusDetails();
+      expect(data.status, KycReviewStatus.notStarted);
+      expect(data.submissionConfirmed, false);
+    });
   });
 }

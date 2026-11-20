@@ -4,6 +4,7 @@ import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/kyc_status_data.dart';
 import '../../domain/models/verification_document_item.dart';
+import '../../domain/models/verification_status_data.dart';
 import '../../domain/repositories/kyc_repository.dart';
 
 export '../../../../core/constants/mock_scenario.dart';
@@ -273,5 +274,49 @@ class MockKycRepository implements KycRepository {
       status: KycReviewStatus.underReview,
     );
     return true;
+  }
+
+  @override
+  Future<VerificationStatusData> getVerificationStatusDetails({
+    KycReviewStatus? status,
+    String? capturedSelfiePath,
+    bool submissionConfirmed = false,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to fetch verification status details.',
+      );
+    }
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return const VerificationStatusData(
+        status: KycReviewStatus.notStarted,
+        submissionConfirmed: false,
+      );
+    }
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated network error while fetching verification status.',
+        );
+      }
+      if (randomVal < 0.40) {
+        return const VerificationStatusData(
+          status: KycReviewStatus.notStarted,
+          submissionConfirmed: false,
+        );
+      }
+    }
+
+    final effectiveStatus = status ?? _currentStatusData.status;
+    return VerificationStatusData(
+      status: effectiveStatus,
+      capturedSelfiePath: capturedSelfiePath,
+      submissionConfirmed: submissionConfirmed,
+      submittedAt: submissionConfirmed ? DateTime.now() : null,
+    );
   }
 }

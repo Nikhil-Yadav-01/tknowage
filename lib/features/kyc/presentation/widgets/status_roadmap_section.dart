@@ -55,48 +55,55 @@ class StatusRoadmapSection extends StatelessWidget {
     final colors = context.colors;
 
     return Expanded(
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 135),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(13),
-          border: Border(
-            left: BorderSide(color: color, width: 4),
-            top: BorderSide(
-              color: colors.outlineVariant.withValues(alpha: 0.35),
-            ),
-            right: BorderSide(
-              color: colors.outlineVariant.withValues(alpha: 0.35),
-            ),
-            bottom: BorderSide(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 135),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
               color: colors.outlineVariant.withValues(alpha: 0.35),
             ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: color, size: 22),
-            const SizedBox(height: 7),
-            Text(
-              title,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 4,
+                child: ColoredBox(color: color),
               ),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              description,
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 11,
-                height: 1.4,
+              Padding(
+                padding: const EdgeInsets.all(13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, color: color, size: 22),
+                    const SizedBox(height: 7),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
