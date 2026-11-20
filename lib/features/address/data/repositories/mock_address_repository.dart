@@ -123,4 +123,53 @@ class MockAddressRepository implements AddressRepository {
 
     _addresses.removeWhere((a) => a.id == addressId);
   }
+
+  @override
+  Future<String> reverseGeocodeLocation({
+    double? latitude,
+    double? longitude,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to detect location. Please search manually.',
+      );
+    }
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return '';
+    }
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection error while fetching live coordinates.',
+        );
+      }
+      if (randomVal < 0.40) {
+        return '';
+      }
+    }
+    if (latitude != null && longitude != null) {
+      return 'Latitude: ${latitude.toStringAsFixed(4)}, Longitude: ${longitude.toStringAsFixed(4)} (Detected Location)';
+    }
+    return '452 East 57th Street, Manhattan, NY';
+  }
+
+  @override
+  Future<bool> validateAddressPayload(Map<String, String> payload) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure('Validation service unavailable.');
+    }
+    final address = payload['address']?.trim() ?? '';
+    final flat = payload['flat']?.trim() ?? '';
+    if (address.isEmpty || flat.isEmpty) {
+      throw const ServerFailure('Please fill in all required address fields.');
+    }
+    return true;
+  }
 }

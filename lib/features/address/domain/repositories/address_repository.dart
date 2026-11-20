@@ -13,4 +13,10 @@ abstract class AddressRepository {
 
   /// Deletes an address by its identifier.
   Future<void> deleteAddress(String addressId);
+
+  /// Performs simulated reverse geocoding for geographic coordinates.
+  Future<String> reverseGeocodeLocation({double? latitude, double? longitude});
+
+  /// Validates an address payload before persisting or returning.
+  Future<bool> validateAddressPayload(Map<String, String> payload);
 }

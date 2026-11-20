@@ -268,6 +268,17 @@ flowchart TD
   - `test/features/address/saved_addresses_screen_test.dart` (7 widget tests covering loading skeleton, full layout render, real-time search filtering, delete confirmation dialog, address addition via modal sheet, map/icon navigation via AppNavigator, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (307/307 tests pass across all features).
 
+### [x] Screen 19: Confirm Location Screen Riverpod Migration (Done)
+- Migrated `lib/features/address/` (Confirm Location) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`ConfirmLocationState`) with label, address, flat, floor, landmark, satellite mode, coordinates, validation getters, and address payload serialization, plus `AddressRepository` contract extensions (`reverseGeocodeLocation`, `validateAddressPayload`).
+  - **Data**: `MockAddressRepository` with `MockScenario` simulation (`normal`, `randomSimulation` with latency/errors/empty state, `forceError`, `forceEmpty`), dynamic reverse geocoding from GPS coordinates, and required fields payload validation.
+  - **Presentation**: `ConfirmLocationController` (`AutoDisposeFamilyAsyncNotifier<ConfirmLocationState, String?>`), custom shimmering `ConfirmLocationLoadingSkeleton`, and `ConfirmLocationScreen` refactored into `ConsumerStatefulWidget` with `AsyncStateView`, interactive map layer toggling (Standard/Satellite), live location GPS detection, search bar query submission, label selection (`Home`, `Work`, `Other`), form validation, and decoupled result return via `AppNavigator.pop(context, result)`.
+- Comprehensive test coverage:
+  - `test/features/address/mock_address_repository_test.dart` (extended with 5 unit tests covering reverseGeocodeLocation default/coords/error/empty, and validateAddressPayload valid/invalid; 11 total).
+  - `test/features/address/confirm_location_controller_test.dart` (10 unit tests covering initial build with null/custom query, address updates, label switching, form field inputs, satellite toggle, live location detection, form validation, and provider refresh).
+  - `test/features/address/confirm_location_screen_test.dart` (7 widget tests covering loading skeleton, full layout render, search bar address updates, label chip selection, satellite switch notification, form field validation & result pop via AppNavigator, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (329/329 tests pass across all features).
+
 
 
 

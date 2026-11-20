@@ -3,8 +3,13 @@ import '../../../../core/constants/app_colors.dart';
 
 class ConfirmLocationMap extends StatelessWidget {
   final String mapImage;
+  final bool isSatellite;
 
-  const ConfirmLocationMap({super.key, required this.mapImage});
+  const ConfirmLocationMap({
+    super.key,
+    required this.mapImage,
+    this.isSatellite = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -14,20 +19,35 @@ class ConfirmLocationMap extends StatelessWidget {
       children: [
         // MAP BACKGROUND
         Positioned.fill(
-          child: Image.network(
-            mapImage,
-            fit: BoxFit.cover,
-            color: Colors.white.withAlpha(35),
-            colorBlendMode: BlendMode.lighten,
-            errorBuilder: (_, _, _) {
-              return const ColoredBox(
-                color: Color(0xFFE4E9EE),
-                child: Center(
-                  child: Icon(Icons.map_outlined, color: primary, size: 80),
+          child: mapImage.isNotEmpty
+              ? Image.network(
+                  mapImage,
+                  fit: BoxFit.cover,
+                  color: isSatellite
+                      ? Colors.black.withAlpha(70)
+                      : Colors.white.withAlpha(35),
+                  colorBlendMode:
+                      isSatellite ? BlendMode.darken : BlendMode.lighten,
+                  errorBuilder: (_, _, _) {
+                    return ColoredBox(
+                      color: isSatellite
+                          ? const Color(0xFF1E293B)
+                          : const Color(0xFFE4E9EE),
+                      child: const Center(
+                        child:
+                            Icon(Icons.map_outlined, color: primary, size: 80),
+                      ),
+                    );
+                  },
+                )
+              : ColoredBox(
+                  color: isSatellite
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFE4E9EE),
+                  child: const Center(
+                    child: Icon(Icons.map_outlined, color: primary, size: 80),
+                  ),
                 ),
-              );
-            },
-          ),
         ),
 
         // CENTER LOCATION PIN

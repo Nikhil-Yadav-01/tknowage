@@ -285,7 +285,10 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.confirmLocation,
-        builder: (context, state) => const ConfirmLocationScreen(),
+        builder: (context, state) {
+          final args = state.extra as ConfirmLocationArgs?;
+          return ConfirmLocationScreen(initialAddress: args?.initialAddress);
+        },
       ),
     ],
   );

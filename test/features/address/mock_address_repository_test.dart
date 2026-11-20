@@ -82,5 +82,57 @@ void main() {
       final addresses = await empty.getSavedAddresses();
       expect(addresses, isEmpty);
     });
+
+    test('reverseGeocodeLocation returns default address when coords omitted',
+        () async {
+      final address = await repository.reverseGeocodeLocation();
+      expect(address, contains('452 East 57th Street'));
+    });
+
+    test('reverseGeocodeLocation formats coords when provided', () async {
+      final address = await repository.reverseGeocodeLocation(
+        latitude: 12.9716,
+        longitude: 77.5946,
+      );
+      expect(address, contains('Latitude: 12.9716'));
+      expect(address, contains('Longitude: 77.5946'));
+    });
+
+    test('reverseGeocodeLocation handles error and empty scenarios', () async {
+      final failing = MockAddressRepository(scenario: MockScenario.forceError);
+      expect(
+        () => failing.reverseGeocodeLocation(),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      final empty = MockAddressRepository(scenario: MockScenario.forceEmpty);
+      final res = await empty.reverseGeocodeLocation();
+      expect(res, isEmpty);
+    });
+
+    test('validateAddressPayload passes on valid fields', () async {
+      final valid = await repository.validateAddressPayload({
+        'address': 'Main Street',
+        'flat': '101',
+      });
+      expect(valid, true);
+    });
+
+    test('validateAddressPayload throws on missing required fields or error',
+        () async {
+      expect(
+        () => repository.validateAddressPayload({'address': 'Main Street'}),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      final failing = MockAddressRepository(scenario: MockScenario.forceError);
+      expect(
+        () => failing.validateAddressPayload({
+          'address': 'Main Street',
+          'flat': '101',
+        }),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
   });
 }

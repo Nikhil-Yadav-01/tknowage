@@ -1,37 +1,38 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_network_images.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
+import '../domain/models/confirm_location_state.dart';
+import 'providers/confirm_location_controller.dart';
 import 'widgets/address_form_field.dart';
 import 'widgets/address_label_selector.dart';
 import 'widgets/confirm_location_header.dart';
+import 'widgets/confirm_location_loading_skeleton.dart';
 import 'widgets/confirm_location_map.dart';
 import 'widgets/confirm_location_top_bar.dart';
 import 'widgets/location_search_bar.dart';
 import 'widgets/map_circle_button.dart';
 import 'widgets/save_address_button.dart';
 
-class ConfirmLocationScreen extends StatefulWidget {
-  const ConfirmLocationScreen({super.key});
+class ConfirmLocationScreen extends ConsumerStatefulWidget {
+  final String? initialAddress;
+
+  const ConfirmLocationScreen({super.key, this.initialAddress});
 
   @override
-  State<ConfirmLocationScreen> createState() => _ConfirmLocationScreenState();
+  ConsumerState<ConfirmLocationScreen> createState() =>
+      _ConfirmLocationScreenState();
 }
 
-class _ConfirmLocationScreenState extends State<ConfirmLocationScreen> {
-  static const String mapImage = AppNetworkImages.mapConfirmLocation;
-
+class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _flatController = TextEditingController();
   final TextEditingController _floorController = TextEditingController();
   final TextEditingController _landmarkController = TextEditingController();
-
-  String selectedLabel = 'Home';
-  String selectedAddress = '452 East 57th Street, Manhattan, NY';
-
-  bool _satelliteView = false;
 
   @override
   void dispose() {
@@ -42,186 +43,233 @@ class _ConfirmLocationScreenState extends State<ConfirmLocationScreen> {
     super.dispose();
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
-  }
-
-  void _saveAddress() {
+  Future<void> _saveAddress(ConfirmLocationState data) async {
     if (!_formKey.currentState!.validate()) return;
 
-    final result = <String, String>{
-      'label': selectedLabel,
-      'address': selectedAddress,
-      'flat': _flatController.text.trim(),
-      'floor': _floorController.text.trim(),
-      'landmark': _landmarkController.text.trim(),
-    };
+    final controller = ref.read(
+      confirmLocationControllerProvider(widget.initialAddress).notifier,
+    );
+    controller.updateFlat(_flatController.text);
+    controller.updateFloor(_floorController.text);
+    controller.updateLandmark(_landmarkController.text);
 
-    AppNavigator.pop(context, result);
+    try {
+      final result = await controller.submitAddress();
+      if (result != null && mounted) {
+        AppNavigator.pop(context, result);
+      }
+    } catch (e) {
+      if (mounted) {
+        context.showErrorSnackBar('Failed to save address: ${e.toString()}');
+      }
+    }
+  }
+
+  Future<void> _handleLiveLocation() async {
+    final controller = ref.read(
+      confirmLocationControllerProvider(widget.initialAddress).notifier,
+    );
+    try {
+      final detected = await controller.fetchLiveLocation();
+      if (mounted) {
+        if (detected.isNotEmpty) {
+          _searchController.text = detected;
+          context.showSuccessSnackBar('Detected current location: $detected');
+        } else {
+          context.showInfoSnackBar('Live location requires GPS integration');
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        context.showErrorSnackBar('Could not fetch live location.');
+      }
+    }
+  }
+
+  void _toggleSatelliteView(bool isSatellite) {
+    ref
+        .read(confirmLocationControllerProvider(widget.initialAddress).notifier)
+        .toggleSatelliteView();
+    context.showInfoSnackBar(
+      'Map layer preview: ${!isSatellite ? "Satellite" : "Standard"}',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final state =
+        ref.watch(confirmLocationControllerProvider(widget.initialAddress));
     final screenHeight = MediaQuery.sizeOf(context).height;
-
     final colors = context.colors;
 
     return Scaffold(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       resizeToAvoidBottomInset: false,
       body: SafeArea(
-        child: Stack(
-          children: [
-            ConfirmLocationMap(mapImage: mapImage),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: ConfirmLocationTopBar(
-                onBack: () => AppNavigator.maybePop(context),
-                onAddLocation: () =>
-                    _showMessage('Select a location on the map'),
-              ),
-            ),
-            Positioned(
-              top: 80,
-              left: 20,
-              right: 20,
-              child: LocationSearchBar(
-                controller: _searchController,
-                onSubmitted: (value) {
-                  if (value.trim().isNotEmpty) {
-                    setState(() {
-                      selectedAddress = value.trim();
-                    });
-                  }
-                },
-              ),
-            ),
-            Positioned(
-              right: 20,
-              top: screenHeight * 0.30,
-              child: Column(
-                children: [
-                  MapCircleButton(
-                    icon: Icons.my_location,
-                    onTap: () =>
-                        _showMessage('Live location requires GPS integration'),
-                    size: 50,
+        child: AsyncStateView<ConfirmLocationState>(
+          value: state,
+          onRetry: () => ref
+              .read(
+                confirmLocationControllerProvider(widget.initialAddress)
+                    .notifier,
+              )
+              .refresh(),
+          loading: const ConfirmLocationLoadingSkeleton(),
+          builder: (data) {
+            return Stack(
+              children: [
+                ConfirmLocationMap(
+                  mapImage: data.mapImageUrl,
+                  isSatellite: data.isSatelliteView,
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: ConfirmLocationTopBar(
+                    onBack: () => AppNavigator.maybePop(context),
+                    onAddLocation: () =>
+                        context.showInfoSnackBar('Select a location on the map'),
                   ),
-                  const SizedBox(height: 14),
-                  MapCircleButton(
-                    icon: Icons.layers_outlined,
-                    onTap: () {
-                      setState(() {
-                        _satelliteView = !_satelliteView;
-                      });
-                      _showMessage(
-                        'Map layer preview: '
-                        '${_satelliteView ? "Satellite" : "Standard"}',
-                      );
+                ),
+                Positioned(
+                  top: 80,
+                  left: 20,
+                  right: 20,
+                  child: LocationSearchBar(
+                    controller: _searchController,
+                    onSubmitted: (value) {
+                      if (value.trim().isNotEmpty) {
+                        ref
+                            .read(
+                              confirmLocationControllerProvider(
+                                widget.initialAddress,
+                              ).notifier,
+                            )
+                            .updateAddress(value.trim());
+                      }
                     },
-                    size: 50,
                   ),
-                ],
-              ),
-            ),
-            DraggableScrollableSheet(
-              initialChildSize: 0.48,
-              minChildSize: 0.14,
-              maxChildSize: 0.83,
-              snap: true,
-              snapSizes: const [0.14, 0.48, 0.83],
-              builder: (context, scrollController) {
-                return Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(32),
-                    ),
-                    border: Border.all(
-                      color: colors.outlineVariant.withValues(alpha: 0.3),
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x18000000),
-                        blurRadius: 30,
-                        offset: Offset(0, -8),
+                ),
+                Positioned(
+                  right: 20,
+                  top: screenHeight * 0.30,
+                  child: Column(
+                    children: [
+                      MapCircleButton(
+                        icon: Icons.my_location,
+                        onTap: _handleLiveLocation,
+                        size: 50,
+                      ),
+                      const SizedBox(height: 14),
+                      MapCircleButton(
+                        icon: Icons.layers_outlined,
+                        onTap: () =>
+                            _toggleSatelliteView(data.isSatelliteView),
+                        size: 50,
                       ),
                     ],
                   ),
-                  child: ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 48,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: colors.outlineVariant.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
+                ),
+                DraggableScrollableSheet(
+                  initialChildSize: 0.48,
+                  minChildSize: 0.14,
+                  maxChildSize: 0.83,
+                  snap: true,
+                  snapSizes: const [0.14, 0.48, 0.83],
+                  builder: (context, scrollController) {
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(32),
                         ),
+                        border: Border.all(
+                          color: colors.outlineVariant.withValues(alpha: 0.3),
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x18000000),
+                            blurRadius: 30,
+                            offset: Offset(0, -8),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                      ConfirmLocationHeader(address: selectedAddress),
-                      const SizedBox(height: 24),
-                      AddressLabelSelector(
-                        selectedLabel: selectedLabel,
-                        onLabelSelected: (label) {
-                          setState(() {
-                            selectedLabel = label;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      Form(
-                        key: _formKey,
-                        child: Column(
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      child: ListView(
+                        controller: scrollController,
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 48,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: colors.outlineVariant
+                                    .withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          ConfirmLocationHeader(address: data.selectedAddress),
+                          const SizedBox(height: 24),
+                          AddressLabelSelector(
+                            selectedLabel: data.selectedLabel,
+                            onLabelSelected: (label) {
+                              ref
+                                  .read(
+                                    confirmLocationControllerProvider(
+                                      widget.initialAddress,
+                                    ).notifier,
+                                  )
+                                  .updateLabel(label);
+                            },
+                          ),
+                          const SizedBox(height: 24),
+                          Form(
+                            key: _formKey,
+                            child: Column(
                               children: [
-                                Expanded(
-                                  child: AddressFormField(
-                                    label: 'Flat / Building',
-                                    hint: 'e.g. 12A',
-                                    controller: _flatController,
-                                    requiredField: true,
-                                  ),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: AddressFormField(
+                                        label: 'Flat / Building',
+                                        hint: 'e.g. 12A',
+                                        controller: _flatController,
+                                        requiredField: true,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: AddressFormField(
+                                        label: 'Floor (Optional)',
+                                        hint: 'e.g. 4th',
+                                        controller: _floorController,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: AddressFormField(
-                                    label: 'Floor (Optional)',
-                                    hint: 'e.g. 4th',
-                                    controller: _floorController,
-                                  ),
+                                const SizedBox(height: 16),
+                                AddressFormField(
+                                  label: 'Landmark',
+                                  hint: 'e.g. Near Central Park West',
+                                  controller: _landmarkController,
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
-                            AddressFormField(
-                              label: 'Landmark',
-                              hint: 'e.g. Near Central Park West',
-                              controller: _landmarkController,
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 24),
+                          SaveAddressButton(onTap: () => _saveAddress(data)),
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                      SaveAddressButton(onTap: _saveAddress),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ],
+                    );
+                  },
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
