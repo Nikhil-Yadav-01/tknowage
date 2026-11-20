@@ -366,6 +366,17 @@ flowchart TD
   - `test/features/auth/otp_verification_screen_test.dart` (5 widget tests covering initial layout, back navigation via maybePop, custom onBack/onChangeMobileNumber callbacks, invalid code snackbar, and valid code completion with success overlay navigating to home).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (433/433 tests pass across all features).
 
+### [x] Screen 28: Signup Screen Riverpod Migration (Done)
+- Migrated `lib/features/auth/` (Signup Screen) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable model (`SignupFormState`) representing all 5 steps (personal info, account security, reading preferences, location selection, completion), step validation getters (`isStep1Valid`, `isStep2Valid`, `isStep4Valid`, `isLastStep`), and `AuthRepository.registerUser` contract.
+  - **Data**: `MockAuthRepository` enhanced with `registerUser` supporting `MockScenario` simulation (`normal`, `randomSimulation`, `forceError`, latency) and input validations.
+  - **Presentation**: `SignupController` (`AutoDisposeNotifier<SignupFormState>`), and `SignupStep1Screen` refactored into `ConsumerStatefulWidget` with synchronized multi-step form state, PageController initialPage alignment, interactive step progression, and decoupled navigation via `AppNavigator.toHome` and `AppNavigator.toKycStatus`.
+- Comprehensive test coverage:
+  - `test/features/auth/mock_auth_repository_test.dart` (extended with 5 unit tests covering registerUser success, empty name/email/mobile validation, and forceError; 12 total).
+  - `test/features/auth/signup_controller_test.dart` (8 unit tests covering initial state, field updates, obscure password toggles, preferences, location inputs, step navigation, and registration submission with error handling).
+  - `test/features/auth/signup_screen_test.dart` (5 widget tests covering Step 1 layout rendering, form validation errors on empty fields, login navigation via maybePop, advancing from Step 1 to Step 2, and Step 5 completed screen actions navigating to Home and KYC).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (447/447 tests pass across all features).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Replace static dummy state in screens with Riverpod `AsyncNotifier` and `Notifier` controllers in `presentation/providers/`.
 - [ ] Implement reactive UI states (`data`, `loading`, `error`) using `AsyncValue.when()`.

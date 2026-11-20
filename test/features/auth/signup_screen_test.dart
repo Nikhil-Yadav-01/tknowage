@@ -1,0 +1,325 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/navigation/app_navigation_service.dart';
+import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
+import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/domain/models/signup_form_state.dart';
+import 'package:tknowage/features/auth/presentation/providers/signup_controller.dart';
+import 'package:tknowage/features/auth/presentation/signup_step1_screen.dart';
+import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
+import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
+import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
+
+class TestSignupNavigationService implements AppNavigationService {
+  String? lastPushedPath;
+  bool homeNavigated = false;
+  bool maybePopCalled = false;
+  bool kycStatusNavigated = false;
+
+  @override
+  Future<T?> push<T>(BuildContext context, String path, {Object? extra}) async {
+    lastPushedPath = path;
+    return null;
+  }
+
+  @override
+  void go(BuildContext context, String path, {Object? extra}) {
+    lastPushedPath = path;
+  }
+
+  @override
+  void replace(BuildContext context, String path, {Object? extra}) {
+    lastPushedPath = path;
+  }
+
+  @override
+  void pop<T>(BuildContext context, [T? result]) {
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  void maybePop(BuildContext context) {
+    maybePopCalled = true;
+  }
+
+  @override
+  bool canPop(BuildContext context) => true;
+
+  @override
+  void toHome(BuildContext context, {bool clearStack = true}) {
+    homeNavigated = true;
+  }
+
+  @override
+  void toKycStatus(BuildContext context) {
+    kycStatusNavigated = true;
+  }
+
+  @override
+  void toSplash(BuildContext context) {}
+  @override
+  void toOnboarding(BuildContext context, {bool replace = true}) {}
+  @override
+  void toLogin(BuildContext context, {bool clearStack = true}) {}
+  @override
+  void toOtp(BuildContext context, {required String phoneNumber}) {}
+  @override
+  void toSignup(BuildContext context) {}
+  @override
+  void toExplore(BuildContext context) {}
+  @override
+  void toMyBooks(BuildContext context) {}
+  @override
+  void toWallet(BuildContext context) {}
+  @override
+  void toProfile(BuildContext context) {}
+  @override
+  void toOfflineBooks(BuildContext context) {}
+  @override
+  void toBookDetails(BuildContext context,
+      {required String bookTitle,
+      required String author,
+      double? buyPrice,
+      double? rentPrice}) {}
+  @override
+  void toBookCart(BuildContext context,
+      {required String bookTitle,
+      required double price,
+      bool isRental = false}) {}
+  @override
+  void toBookCheckout(BuildContext context,
+      {required String bookTitle,
+      required double total,
+      bool isRental = false}) {}
+  @override
+  void toSearchResults(BuildContext context,
+      {required String initialQuery,
+      List<SearchBookItem> books = const [],
+      List<SearchFilterChipData> activeFilters = const []}) {}
+  @override
+  void toRentalHistory(BuildContext context) {}
+  @override
+  void toActiveRentalDetails(BuildContext context) {}
+  @override
+  void toPastRentalDetails(
+    BuildContext context, {
+    required String bookTitle,
+    required String imageUrl,
+    required String returnedDate,
+    required String totalPaid,
+  }) {}
+  @override
+  void toReturnBook(
+    BuildContext context, {
+    required String bookTitle,
+    required String author,
+    required String dueText,
+    String? bookImageUrl,
+  }) {}
+  @override
+  void toSavedAddresses(BuildContext context) {}
+  @override
+  Future<Map<String, String>?> toConfirmLocation(BuildContext context,
+      {String? initialAddress}) async {
+    return null;
+  }
+  @override
+  void toKycDocument(BuildContext context) {}
+  @override
+  void toKycAadhaar(BuildContext context) {}
+  @override
+  void toKycPassport(BuildContext context) {}
+  @override
+  void toKycSelfie(BuildContext context, {bool replace = false}) {}
+  @override
+  void toKycVerificationStatus(
+    BuildContext context, {
+    bool replace = false,
+    KycReviewStatus status = KycReviewStatus.underReview,
+    String? capturedSelfiePath,
+    bool submissionConfirmed = false,
+  }) {}
+  @override
+  void toWalletPayouts(BuildContext context) {}
+  @override
+  void toPayoutMethods(BuildContext context,
+      {PayoutMethodItem? initialBank,
+      String? initialUpi,
+      bool defaultToUpi = false}) {}
+  @override
+  void toBankDetails(BuildContext context) {}
+  @override
+  void toBankSetup(BuildContext context) {}
+  @override
+  void toPaymentVerification(BuildContext context,
+      {required String bankName,
+      required String accountLast4,
+      required String accountHolder,
+      required String accountType,
+      required String ifsc}) {}
+}
+
+Widget createTestWidget({
+  required MockAuthRepository repository,
+  SignupFormState? initialFormState,
+  VoidCallback? onLogin,
+  VoidCallback? onCompleteKyc,
+  VoidCallback? onExploreBooks,
+}) {
+  return ProviderScope(
+    overrides: [
+      authRepositoryProvider.overrideWithValue(repository),
+      if (initialFormState != null)
+        signupControllerProvider.overrideWith(
+          () => _TestSignupController(initialFormState),
+        ),
+    ],
+    child: MaterialApp(
+      home: SignupStep1Screen(
+        onLogin: onLogin,
+        onCompleteKyc: onCompleteKyc,
+        onExploreBooks: onExploreBooks,
+      ),
+    ),
+  );
+}
+
+class _TestSignupController extends SignupController {
+  final SignupFormState _seed;
+  _TestSignupController(this._seed);
+
+  @override
+  SignupFormState build() => _seed;
+}
+
+void main() {
+  group('SignupStep1Screen Widget Tests', () {
+    late MockAuthRepository mockRepository;
+    late TestSignupNavigationService testNav;
+    late AppNavigationService previousService;
+
+    setUp(() {
+      mockRepository = MockAuthRepository();
+      testNav = TestSignupNavigationService();
+      previousService = AppNavigator.service;
+      AppNavigator.service = testNav;
+    });
+
+    tearDown(() {
+      AppNavigator.service = previousService;
+    });
+
+    testWidgets('renders initial Step 1 components properly', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createTestWidget(repository: mockRepository));
+      await tester.pump();
+
+      expect(find.text('Create Your Account'), findsOneWidget);
+      expect(find.text('Personal Details'), findsOneWidget);
+      expect(find.text('Full Name'), findsOneWidget);
+      expect(find.text('Email Address'), findsOneWidget);
+      expect(find.text('Date of Birth'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Log In'), findsOneWidget);
+    });
+
+    testWidgets('tapping Continue with empty fields triggers form validation',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createTestWidget(repository: mockRepository));
+      await tester.pump();
+
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+
+      expect(find.text('Please enter your full name'), findsOneWidget);
+      expect(find.text('Please enter email address'), findsOneWidget);
+    });
+
+    testWidgets('tapping Log In navigates back via maybePop', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createTestWidget(repository: mockRepository));
+      await tester.pump();
+
+      await tester.tap(find.text('Log In'));
+      await tester.pump();
+
+      expect(testNav.maybePopCalled, true);
+    });
+
+    testWidgets('filling Step 1 fields advances to Step 2', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createTestWidget(repository: mockRepository));
+      await tester.pump();
+
+      final textFields = find.byType(TextField);
+      await tester.enterText(textFields.at(0), 'Aditya Kumar');
+      await tester.enterText(textFields.at(1), '9876543210');
+      await tester.enterText(textFields.at(2), 'aditya@example.com');
+      await tester.enterText(textFields.at(3), '01/01/1998');
+      await tester.pump();
+
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Account Security & Role'), findsOneWidget);
+      expect(find.text('Account & Address'), findsOneWidget);
+    });
+
+    testWidgets('Step 5 completed screen renders actions and navigates properly',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final completedState = const SignupFormState(
+        currentStep: 5,
+        fullName: 'Aditya Kumar',
+        email: 'aditya@example.com',
+      );
+
+      await tester.pumpWidget(createTestWidget(
+        repository: mockRepository,
+        initialFormState: completedState,
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Welcome to T9A!'), findsOneWidget);
+      expect(find.text('Complete KYC'), findsOneWidget);
+      expect(find.text('Explore Books'), findsOneWidget);
+
+      await tester.tap(find.text('Explore Books'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(testNav.homeNavigated, true);
+
+      await tester.tap(find.text('Complete KYC'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(testNav.kycStatusNavigated, true);
+    });
+  });
+}

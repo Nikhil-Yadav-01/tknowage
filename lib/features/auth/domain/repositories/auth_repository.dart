@@ -1,4 +1,5 @@
 import '../models/auth_user.dart';
+import '../models/signup_form_state.dart';
 
 /// Abstract contract for authentication operations.
 abstract class AuthRepository {
@@ -6,6 +7,11 @@ abstract class AuthRepository {
   Future<AuthUser> loginWithUsernameOrEmail({
     required String usernameOrEmail,
     required String password,
+  });
+
+  /// Registers a new user with multi-step registration details.
+  Future<AuthUser> registerUser({
+    required SignupFormState data,
   });
 
   /// Verifies a 6-digit OTP sent to a mobile phone number.

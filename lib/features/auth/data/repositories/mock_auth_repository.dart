@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/auth_user.dart';
+import '../../domain/models/signup_form_state.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 export '../../../../core/constants/mock_scenario.dart';
@@ -62,6 +63,42 @@ class MockAuthRepository implements AuthRepository {
     return defaultUser.copyWith(
       email: trimmed.contains('@') ? trimmed : defaultUser.email,
       name: trimmed.contains('@') ? trimmed.split('@').first : trimmed,
+    );
+  }
+
+  @override
+  Future<AuthUser> registerUser({
+    required SignupFormState data,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure('Registration failed. Please try again.');
+    }
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Network connection interrupted during registration.',
+        );
+      }
+    }
+
+    if (data.fullName.trim().isEmpty) {
+      throw const ValidationFailure('Full name is required');
+    }
+    if (data.email.trim().isEmpty || !data.email.contains('@')) {
+      throw const ValidationFailure('Valid email is required');
+    }
+    if (data.mobile.trim().length != 10) {
+      throw const ValidationFailure('Valid 10-digit mobile number is required');
+    }
+
+    return defaultUser.copyWith(
+      name: data.fullName.trim(),
+      email: data.email.trim(),
+      phoneNumber: '+91 ${data.mobile.trim()}',
     );
   }
 

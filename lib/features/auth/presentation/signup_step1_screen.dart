@@ -1,14 +1,16 @@
-// lib/AuthScreen/screens/signup_step1_screen.dart
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../domain/models/signup_form_state.dart';
+import 'providers/signup_controller.dart';
 import 'widgets/auth_stepper.dart';
 import 'widgets/signup_steps.dart';
 import 'widgets/header_icon_button.dart';
 
-class SignupStep1Screen extends StatefulWidget {
+class SignupStep1Screen extends ConsumerStatefulWidget {
   final VoidCallback? onLogin;
   final VoidCallback? onCompleteKyc;
   final VoidCallback? onExploreBooks;
@@ -21,14 +23,14 @@ class SignupStep1Screen extends StatefulWidget {
   });
 
   @override
-  State<SignupStep1Screen> createState() => _SignupStep1ScreenState();
+  ConsumerState<SignupStep1Screen> createState() => _SignupStep1ScreenState();
 }
 
-class _SignupStep1ScreenState extends State<SignupStep1Screen>
+class _SignupStep1ScreenState extends ConsumerState<SignupStep1Screen>
     with TickerProviderStateMixin {
   static const int totalSteps = 5;
 
-  final PageController _pageController = PageController();
+  late final PageController _pageController;
 
   final GlobalKey<FormState> _step1FormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _step2FormKey = GlobalKey<FormState>();
@@ -53,47 +55,16 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
   late final AnimationController _successFloatController;
   late final Animation<double> _successFloatAnimation;
 
-  int _currentStep = 1;
   DateTime? _selectedDate;
-
-  bool _isSubmitting = false;
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
-
-  double? _latitude;
-  double? _longitude;
-
-  final Set<String> _selectedCategories = <String>{};
-  final Set<String> _selectedLanguages = <String>{'English'};
-
-  String _readingHabit = 'Both';
-
-  bool _pushNotifications = true;
-  bool _emailNewsletters = false;
-  bool _whatsAppUpdates = true;
-
-  bool get _isLastStep => _currentStep == totalSteps;
-
-  String get _stepTitle {
-    switch (_currentStep) {
-      case 1:
-        return AppStrings.stepPersonalDetails;
-      case 2:
-        return AppStrings.stepAccountAddress;
-      case 3:
-        return AppStrings.stepPreferences;
-      case 4:
-        return AppStrings.stepLocation;
-      case 5:
-        return AppStrings.stepCompleted;
-      default:
-        return '';
-    }
-  }
 
   @override
   void initState() {
     super.initState();
+
+    final initialStep = ref.read(signupControllerProvider).currentStep;
+    _pageController = PageController(
+      initialPage: (initialStep - 1).clamp(0, totalSteps - 1),
+    );
 
     _successFloatController = AnimationController(
       vsync: this,
@@ -162,6 +133,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
       _selectedDate = selectedDate;
       _dobController.text = _formatDate(selectedDate);
     });
+    ref.read(signupControllerProvider.notifier).updateDob(selectedDate);
   }
 
   String _formatDate(DateTime date) {
@@ -174,29 +146,61 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
   Future<void> _continue() async {
     FocusScope.of(context).unfocus();
 
-    if (_currentStep == 1 && !_validateStep1()) return;
-    if (_currentStep == 2 && !_validateStep2()) return;
+    final controller = ref.read(signupControllerProvider.notifier);
+    final state = ref.read(signupControllerProvider);
 
-    if (_currentStep == 4 && (_latitude == null || _longitude == null)) {
-      _showMessage(AppStrings.selectLocationFirst);
-      return;
+    if (state.currentStep == 1) {
+      if (!_validateStep1()) return;
+      controller.updateFullName(_fullNameController.text);
+      controller.updateMobile(_mobileController.text);
+      controller.updateEmail(_emailController.text);
+      if (_selectedDate != null) {
+        controller.updateDob(_selectedDate!);
+      } else if (_dobController.text.isNotEmpty) {
+        final parts = _dobController.text.split('/');
+        if (parts.length == 3) {
+          final d = int.tryParse(parts[0]);
+          final m = int.tryParse(parts[1]);
+          final y = int.tryParse(parts[2]);
+          if (d != null && m != null && y != null) {
+            controller.updateDob(DateTime(y, m, d));
+          }
+        }
+      }
+    } else if (state.currentStep == 2) {
+      if (!_validateStep2()) return;
+      controller.updatePassword(_passwordController.text);
+      controller.updateConfirmPassword(_confirmPasswordController.text);
+      controller.updateUserType(_userTypeController.text);
+      controller.updateCity(_cityController.text);
+      controller.updateState(_stateController.text);
+      controller.updatePincode(_pincodeController.text);
+    } else if (state.currentStep == 4) {
+      if (state.latitude == null || state.longitude == null) {
+        context.showErrorSnackBar(AppStrings.selectLocationFirst);
+        return;
+      }
+      try {
+        await controller.submitRegistration();
+        await _pageController.animateToPage(
+          4,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeInOut,
+        );
+        return;
+      } catch (e) {
+        if (!mounted) return;
+        final msg = e is AppFailure
+            ? e.message
+            : e.toString().replaceFirst('Exception: ', '');
+        context.showErrorSnackBar(msg);
+        return;
+      }
     }
 
-    if (_isLastStep) return;
+    if (state.isLastStep) return;
 
-    setState(() {
-      _isSubmitting = true;
-    });
-
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-
-    if (!mounted) return;
-
-    setState(() {
-      _isSubmitting = false;
-      _currentStep++;
-    });
-
+    controller.nextStep();
     await _pageController.nextPage(
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeInOut,
@@ -213,8 +217,9 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
 
   Future<void> _goBack() async {
     FocusScope.of(context).unfocus();
+    final state = ref.read(signupControllerProvider);
 
-    if (_currentStep == 1) {
+    if (state.currentStep == 1) {
       if (widget.onLogin != null) {
         widget.onLogin!.call();
       } else {
@@ -224,10 +229,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
       return;
     }
 
-    setState(() {
-      _currentStep--;
-    });
-
+    ref.read(signupControllerProvider.notifier).previousStep();
     await _pageController.previousPage(
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeInOut,
@@ -235,45 +237,33 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
   }
 
   void _useCurrentLocation() {
-    setState(() {
-      _latitude = 26.4499;
-      _longitude = 80.3319;
-      _cityController.text = 'Kanpur';
-      _stateController.text = 'Uttar Pradesh';
-      _pincodeController.text = '208001';
-      _locationSearchController.text = 'Kanpur, Uttar Pradesh';
-    });
+    ref.read(signupControllerProvider.notifier).useCurrentLocation();
+    _cityController.text = 'Kanpur';
+    _stateController.text = 'Uttar Pradesh';
+    _pincodeController.text = '208001';
+    _locationSearchController.text = 'Kanpur, Uttar Pradesh';
 
-    _showMessage(AppStrings.locationSelected);
+    context.showSuccessSnackBar(AppStrings.locationSelected);
   }
 
   void _confirmMapLocation() {
-    setState(() {
-      _latitude ??= 48.8566;
-      _longitude ??= 2.3522;
-    });
+    final state = ref.read(signupControllerProvider);
+    if (state.latitude == null || state.longitude == null) {
+      ref.read(signupControllerProvider.notifier).updateCoordinates(
+            latitude: 48.8566,
+            longitude: 2.3522,
+          );
+    }
 
     _continue();
   }
 
   void _toggleCategory(String category) {
-    setState(() {
-      if (_selectedCategories.contains(category)) {
-        _selectedCategories.remove(category);
-      } else {
-        _selectedCategories.add(category);
-      }
-    });
+    ref.read(signupControllerProvider.notifier).toggleCategory(category);
   }
 
   void _toggleLanguage(String language) {
-    setState(() {
-      if (_selectedLanguages.contains(language)) {
-        _selectedLanguages.remove(language);
-      } else {
-        _selectedLanguages.add(language);
-      }
-    });
+    ref.read(signupControllerProvider.notifier).toggleLanguage(language);
   }
 
   void _handleCompleteKyc() {
@@ -282,7 +272,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
       return;
     }
 
-    _showMessage(AppStrings.kycIntegrationPending);
+    AppNavigator.toKycStatus(context);
   }
 
   void _handleExploreBooks() {
@@ -294,14 +284,11 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
     AppNavigator.toHome(context, clearStack: true);
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(signupControllerProvider);
+    final controller = ref.read(signupControllerProvider.notifier);
+
     return Scaffold(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       body: Stack(
@@ -326,12 +313,12 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
           SafeArea(
             child: Column(
               children: [
-                _buildTopBar(),
-                if (!_isLastStep)
+                _buildTopBar(state),
+                if (!state.isLastStep)
                   AuthStepper(
-                    currentStep: _currentStep,
+                    currentStep: state.currentStep,
                     totalSteps: totalSteps,
-                    stepTitle: _stepTitle,
+                    stepTitle: state.stepTitle,
                   ),
                 Expanded(
                   child: PageView(
@@ -350,7 +337,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
                         onSelectDate: _selectDateOfBirth,
                         onContinue: _continue,
                         onLogin: _goBack,
-                        isSubmitting: _isSubmitting,
+                        isSubmitting: state.isSubmitting,
                       ),
                       SignupStep2(
                         formKey: _step2FormKey,
@@ -360,17 +347,13 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
                         cityController: _cityController,
                         stateController: _stateController,
                         pincodeController: _pincodeController,
-                        obscurePassword: _obscurePassword,
-                        obscureConfirmPassword: _obscureConfirmPassword,
-                        onTogglePassword: () => setState(
-                          () => _obscurePassword = !_obscurePassword,
-                        ),
-                        onToggleConfirmPassword: () => setState(
-                          () => _obscureConfirmPassword =
-                              !_obscureConfirmPassword,
-                        ),
-                        latitude: _latitude,
-                        longitude: _longitude,
+                        obscurePassword: state.obscurePassword,
+                        obscureConfirmPassword: state.obscureConfirmPassword,
+                        onTogglePassword: controller.toggleObscurePassword,
+                        onToggleConfirmPassword:
+                            controller.toggleObscureConfirmPassword,
+                        latitude: state.latitude,
+                        longitude: state.longitude,
                         onUseCurrentLocation: _useCurrentLocation,
                         onContinue: _continue,
                         onBack: _goBack,
@@ -378,25 +361,21 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
                         validateConfirmPassword: _validateConfirmPassword,
                         validatePincode: _validatePincode,
                         requiredValidator: _requiredValidator,
-                        isSubmitting: _isSubmitting,
+                        isSubmitting: state.isSubmitting,
                       ),
                       SignupStep3(
-                        selectedCategories: _selectedCategories,
-                        selectedLanguages: _selectedLanguages,
-                        readingHabit: _readingHabit,
-                        pushNotifications: _pushNotifications,
-                        emailNewsletters: _emailNewsletters,
-                        whatsAppUpdates: _whatsAppUpdates,
+                        selectedCategories: state.selectedCategories,
+                        selectedLanguages: state.selectedLanguages,
+                        readingHabit: state.readingHabit,
+                        pushNotifications: state.pushNotifications,
+                        emailNewsletters: state.emailNewsletters,
+                        whatsAppUpdates: state.whatsAppUpdates,
                         onCategoryToggle: _toggleCategory,
                         onLanguageToggle: _toggleLanguage,
-                        onHabitChanged: (v) =>
-                            setState(() => _readingHabit = v),
-                        onPushChanged: (v) =>
-                            setState(() => _pushNotifications = v),
-                        onEmailChanged: (v) =>
-                            setState(() => _emailNewsletters = v),
-                        onWhatsAppChanged: (v) =>
-                            setState(() => _whatsAppUpdates = v),
+                        onHabitChanged: controller.setReadingHabit,
+                        onPushChanged: controller.setPushNotifications,
+                        onEmailChanged: controller.setEmailNewsletters,
+                        onWhatsAppChanged: controller.setWhatsAppUpdates,
                         onContinue: _continue,
                         onBack: _goBack,
                       ),
@@ -404,8 +383,8 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
                         locationSearchController: _locationSearchController,
                         onUseCurrentLocation: _useCurrentLocation,
                         onConfirmLocation: _confirmMapLocation,
-                        latitude: _latitude,
-                        longitude: _longitude,
+                        latitude: state.latitude,
+                        longitude: state.longitude,
                         city: _cityController.text,
                         state: _stateController.text,
                       ),
@@ -425,7 +404,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
     );
   }
 
-  Widget _buildTopBar() {
+  Widget _buildTopBar(SignupFormState state) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
 
@@ -444,7 +423,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
       ),
       child: Row(
         children: [
-          if (_currentStep > 1 && !_isLastStep)
+          if (state.currentStep > 1 && !state.isLastStep)
             HeaderIconButton(icon: Icons.arrow_back_rounded, onPressed: _goBack)
           else
             const SizedBox(width: 40),
@@ -464,7 +443,7 @@ class _SignupStep1ScreenState extends State<SignupStep1Screen>
             width: 70,
             child: Text(
               AppStrings.stepCounter
-                  .replaceFirst('{current}', '$_currentStep')
+                  .replaceFirst('{current}', '${state.currentStep}')
                   .replaceFirst('{total}', '$totalSteps'),
               textAlign: TextAlign.end,
               style: TextStyle(

@@ -95,7 +95,7 @@ class SignupStep1 extends StatelessWidget {
                     controller: dobController,
                     validator: (v) =>
                         v!.isEmpty ? AppStrings.selectDobError : null,
-                    readOnly: true,
+                    readOnly: false,
                     onTap: onSelectDate,
                     suffixIcon: Icon(
                       Icons.calendar_month_outlined,

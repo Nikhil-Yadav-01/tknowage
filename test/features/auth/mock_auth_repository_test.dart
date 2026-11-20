@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/domain/models/signup_form_state.dart';
 
 void main() {
   group('MockAuthRepository Tests', () {
@@ -113,6 +114,50 @@ void main() {
 
     test('logout completes successfully', () async {
       await expectLater(repository.logout(), completes);
+    });
+
+    test('registerUser succeeds with valid data and validates fields', () async {
+      final validState = const SignupFormState(
+        fullName: 'Priya Patel',
+        email: 'priya@example.com',
+        mobile: '9876543210',
+      );
+
+      final user = await repository.registerUser(data: validState);
+      expect(user.name, 'Priya Patel');
+      expect(user.email, 'priya@example.com');
+      expect(user.phoneNumber, '+91 9876543210');
+
+      // Invalid name
+      expect(
+        () => repository.registerUser(
+          data: validState.copyWith(fullName: '  '),
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+
+      // Invalid email
+      expect(
+        () => repository.registerUser(
+          data: validState.copyWith(email: 'invalid-email'),
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+
+      // Invalid mobile
+      expect(
+        () => repository.registerUser(
+          data: validState.copyWith(mobile: '123'),
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+
+      // Force error
+      final failing = MockAuthRepository(scenario: MockScenario.forceError);
+      expect(
+        () => failing.registerUser(data: validState),
+        throwsA(isA<ServerFailure>()),
+      );
     });
   });
 }
