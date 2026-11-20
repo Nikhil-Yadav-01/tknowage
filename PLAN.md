@@ -345,6 +345,17 @@ flowchart TD
   - `test/features/kyc/verification_status_screen_test.dart` (5 widget tests covering loading skeleton, full layout render, unconfirmed submission title, navigation to Explore via AppNavigator, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (403/403 tests pass across all features).
 
+### [x] Screen 26: Login Screen Riverpod Migration (Done)
+- Migrated `lib/features/auth/` (Login Screen) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`AuthUser`, `LoginFormState`) and abstract `AuthRepository` contract (`loginWithUsernameOrEmail`, `verifyOtp`, `sendOtp`, `loginWithGoogle`, `loginWithApple`, `logout`).
+  - **Data**: `MockAuthRepository` with `MockScenario` simulation (`normal`, `randomSimulation`, `forceError`, latency) and `authRepositoryProvider`.
+  - **Presentation**: `LoginController` (`AutoDisposeNotifier<LoginFormState>`), and `LoginScreen` refactored into `ConsumerStatefulWidget` with real-time field state synchronization, obscure password toggle, social login handlers, and decoupled navigation to OTP (`AppNavigator.toOtp`) and Signup (`AppNavigator.toSignup`).
+- Comprehensive test coverage:
+  - `test/features/auth/mock_auth_repository_test.dart` (6 unit tests covering credentials login, validation, OTP sending/verification, social logins, and error simulation).
+  - `test/features/auth/login_controller_test.dart` (6 unit tests covering initial state, mutations, login submission, error handling, and social logins).
+  - `test/features/auth/login_screen_test.dart` (5 widget tests covering layout rendering, obscure password toggle, signup navigation, failed login snackbar, and valid login OTP navigation).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (421/421 tests pass across all features).
+
 ### [ ] Phase 4: Domain Models & Repository Contracts (Remaining Features)
 - [ ] Replace static dummy state in screens with Riverpod `AsyncNotifier` and `Notifier` controllers in `presentation/providers/`.
 - [ ] Implement reactive UI states (`data`, `loading`, `error`) using `AsyncValue.when()`.

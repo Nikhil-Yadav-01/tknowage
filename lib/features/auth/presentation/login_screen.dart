@@ -1,67 +1,69 @@
-// lib/AuthScreen/screens/login_screen.dart
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_strings.dart';
-import '../../../shared/presentation/shells/auth_shell.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/shells/auth_shell.dart';
+import 'providers/login_controller.dart';
 import 'widgets/auth_branding.dart';
 import 'widgets/auth_footer.dart';
 import 'widgets/login_form_card.dart';
 
-class LoginScreen extends StatefulWidget {
+/// Screen presenting user authentication via username/email or social providers.
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
   final FocusNode _usernameFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
 
-  bool _obscurePassword = true;
-  bool _isLoading = false;
-
-  bool get _canLogin {
-    return _usernameController.text.trim().isNotEmpty &&
-        _passwordController.text.isNotEmpty &&
-        !_isLoading;
-  }
-
   @override
   void initState() {
     super.initState();
-    _usernameController.addListener(_refreshState);
-    _passwordController.addListener(_refreshState);
+    _usernameController.addListener(_onUsernameChanged);
+    _passwordController.addListener(_onPasswordChanged);
   }
 
-  void _refreshState() {
-    if (!mounted) return;
-    setState(() {});
+  void _onUsernameChanged() {
+    ref
+        .read(loginControllerProvider.notifier)
+        .updateUsername(_usernameController.text);
+  }
+
+  void _onPasswordChanged() {
+    ref
+        .read(loginControllerProvider.notifier)
+        .updatePassword(_passwordController.text);
   }
 
   Future<void> _handleLogin() async {
-    if (!_canLogin) return;
-
     FocusScope.of(context).unfocus();
 
-    setState(() {
-      _isLoading = true;
-    });
+    final controller = ref.read(loginControllerProvider.notifier);
+    controller.updateUsername(_usernameController.text);
+    controller.updatePassword(_passwordController.text);
 
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-
-    if (!mounted) return;
-
-    setState(() {
-      _isLoading = false;
-    });
-
-    AppNavigator.toOtp(context, phoneNumber: '+91 98XXX XXX01');
+    try {
+      final user = await controller.login();
+      if (!mounted || user == null) return;
+      context.showSuccessSnackBar('Welcome back, ${user.name}!');
+      AppNavigator.toOtp(context, phoneNumber: user.phoneNumber);
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is AppFailure
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
+      context.showErrorSnackBar(msg);
+    }
   }
 
   void _handleSignUp() {
@@ -69,30 +71,46 @@ class _LoginScreenState extends State<LoginScreen> {
     AppNavigator.toSignup(context);
   }
 
-  void _handleGoogleLogin() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text(AppStrings.googleLoginPending)),
-      );
+  Future<void> _handleGoogleLogin() async {
+    FocusScope.of(context).unfocus();
+    try {
+      final user = await ref.read(loginControllerProvider.notifier).loginWithGoogle();
+      if (!mounted || user == null) return;
+      context.showSuccessSnackBar('Signed in with Google');
+      AppNavigator.toOtp(context, phoneNumber: user.phoneNumber);
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is AppFailure
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
+      context.showErrorSnackBar(msg);
+    }
   }
 
-  void _handleAppleLogin() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text(AppStrings.appleLoginPending)),
-      );
+  Future<void> _handleAppleLogin() async {
+    FocusScope.of(context).unfocus();
+    try {
+      final user = await ref.read(loginControllerProvider.notifier).loginWithApple();
+      if (!mounted || user == null) return;
+      context.showSuccessSnackBar('Signed in with Apple');
+      AppNavigator.toOtp(context, phoneNumber: user.phoneNumber);
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is AppFailure
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
+      context.showErrorSnackBar(msg);
+    }
   }
 
   @override
   void dispose() {
     _usernameController
-      ..removeListener(_refreshState)
+      ..removeListener(_onUsernameChanged)
       ..dispose();
 
     _passwordController
-      ..removeListener(_refreshState)
+      ..removeListener(_onPasswordChanged)
       ..dispose();
 
     _usernameFocusNode.dispose();
@@ -103,6 +121,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(loginControllerProvider);
+
     return AuthShell(
       brandWidget: const AuthBranding(
         title: AppStrings.welcomeBack,
@@ -116,13 +136,11 @@ class _LoginScreenState extends State<LoginScreen> {
       child: LoginFormCard(
         usernameController: _usernameController,
         passwordController: _passwordController,
-        obscurePassword: _obscurePassword,
+        obscurePassword: state.obscurePassword,
         onToggleObscurePassword: () {
-          setState(() {
-            _obscurePassword = !_obscurePassword;
-          });
+          ref.read(loginControllerProvider.notifier).toggleObscurePassword();
         },
-        isLoading: _isLoading,
+        isLoading: state.isLoading,
         onLogin: _handleLogin,
         onGoogleLogin: _handleGoogleLogin,
         onAppleLogin: _handleAppleLogin,
