@@ -1,74 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/utils/context_extensions.dart';
-import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
-import 'widgets/kyc_models.dart';
+import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../domain/models/verification_document_item.dart';
+import 'providers/verification_document_controller.dart';
 import 'widgets/verification_document_card.dart';
+import 'widgets/verification_document_loading_skeleton.dart';
 
-class VerificationDocumentScreen extends StatefulWidget {
+class VerificationDocumentScreen extends ConsumerWidget {
   const VerificationDocumentScreen({super.key});
 
-  @override
-  State<VerificationDocumentScreen> createState() =>
-      _VerificationDocumentScreenState();
-}
+  void _selectDocument(
+    BuildContext context,
+    WidgetRef ref,
+    VerificationDocumentItem document,
+  ) {
+    ref
+        .read(verificationDocumentControllerProvider.notifier)
+        .selectDocument(document);
 
-class _VerificationDocumentScreenState
-    extends State<VerificationDocumentScreen> {
-  String? selectedDocument;
-
-  static const List<VerificationDocumentItem> documents = [
-    VerificationDocumentItem(
-      title: 'Aadhaar Card',
-      subtitle: 'Digital ID using 12-digit UIDAI number',
-      icon: Icons.badge_outlined,
-    ),
-    VerificationDocumentItem(
-      title: 'Passport',
-      subtitle: 'International and national travel document',
-      icon: Icons.public,
-    ),
-    VerificationDocumentItem(
-      title: 'Voter ID',
-      subtitle: 'Election Commission identification card',
-      icon: Icons.how_to_vote_outlined,
-    ),
-    VerificationDocumentItem(
-      title: 'Driving Licence',
-      subtitle: 'RTO-issued vehicle operation permit',
-      icon: Icons.directions_car_outlined,
-    ),
-    VerificationDocumentItem(
-      title: 'PAN Card',
-      subtitle: 'Permanent Account Number for tax identity',
-      icon: Icons.credit_card_outlined,
-    ),
-  ];
-
-  void _selectDocument(VerificationDocumentItem document) {
-    setState(() => selectedDocument = document.title);
-
-    if (document.title == 'Aadhaar Card') {
+    if (document.id == 'aadhaar' || document.title == 'Aadhaar Card') {
       AppNavigator.toKycAadhaar(context);
-    } else if (document.title == 'Passport') {
+    } else if (document.id == 'passport' || document.title == 'Passport') {
       AppNavigator.toKycPassport(context);
     } else {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              '${document.title} verification screen not connected',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      context.showInfoSnackBar(
+        '${document.title} verification screen not connected',
+      );
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(verificationDocumentControllerProvider);
     final colors = context.colors;
 
     return KycStepShell(
@@ -79,40 +46,48 @@ class _VerificationDocumentScreenState
       stepTitleAlign: TextAlign.left,
       stepSubtitle:
           'To secure your account and access premium T9A features, please provide a valid government-issued ID.',
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final document in documents) ...[
-            VerificationDocumentCard(
-              document: document,
-              isSelected: selectedDocument == document.title,
-              onTap: () => _selectDocument(document),
-            ),
-            const SizedBox(height: 12),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+      body: AsyncStateView<VerificationDocumentFeedData>(
+        value: state,
+        onRetry: () =>
+            ref.read(verificationDocumentControllerProvider.notifier).refresh(),
+        loading: const VerificationDocumentLoadingSkeleton(),
+        builder: (feed) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(
-                Icons.lock_outline,
-                color: colors.onSurfaceVariant,
-                size: 15,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  'Your documents are handled securely',
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                  textAlign: TextAlign.center,
+              for (final document in feed.documents) ...[
+                VerificationDocumentCard(
+                  document: document,
+                  isSelected: feed.selectedDocumentId == document.id,
+                  onTap: () => _selectDocument(context, ref, document),
                 ),
+                const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.lock_outline,
+                    color: colors.onSurfaceVariant,
+                    size: 15,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      feed.disclaimerText,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

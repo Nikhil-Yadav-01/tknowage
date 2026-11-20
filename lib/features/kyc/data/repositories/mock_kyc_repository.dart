@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/kyc_status_data.dart';
+import '../../domain/models/verification_document_item.dart';
 import '../../domain/repositories/kyc_repository.dart';
 
 export '../../../../core/constants/mock_scenario.dart';
@@ -22,6 +23,49 @@ class MockKycRepository implements KycRepository {
     this.returnEmpty = false,
     this.initialStatus = KycReviewStatus.notStarted,
   });
+
+  static const List<VerificationDocumentItem> defaultDocuments = [
+    VerificationDocumentItem(
+      id: 'aadhaar',
+      title: 'Aadhaar Card',
+      subtitle: 'Digital ID using 12-digit UIDAI number',
+      iconKey: 'badge',
+      isAvailable: true,
+    ),
+    VerificationDocumentItem(
+      id: 'passport',
+      title: 'Passport',
+      subtitle: 'International and national travel document',
+      iconKey: 'public',
+      isAvailable: true,
+    ),
+    VerificationDocumentItem(
+      id: 'voter-id',
+      title: 'Voter ID',
+      subtitle: 'Election Commission identification card',
+      iconKey: 'how_to_vote',
+      isAvailable: false,
+    ),
+    VerificationDocumentItem(
+      id: 'driving-licence',
+      title: 'Driving Licence',
+      subtitle: 'RTO-issued vehicle operation permit',
+      iconKey: 'directions_car',
+      isAvailable: false,
+    ),
+    VerificationDocumentItem(
+      id: 'pan-card',
+      title: 'PAN Card',
+      subtitle: 'Permanent Account Number for tax identity',
+      iconKey: 'credit_card',
+      isAvailable: false,
+    ),
+  ];
+
+  late final List<VerificationDocumentItem> _documents =
+      List.of(defaultDocuments);
+  String? _selectedDocumentId;
+  String? get selectedDocumentId => _selectedDocumentId;
 
   late KycStatusData _currentStatusData = KycStatusData(status: initialStatus);
 
@@ -74,5 +118,45 @@ class MockKycRepository implements KycRepository {
     }
     _currentStatusData = _currentStatusData.copyWith(status: status);
     return _currentStatusData;
+  }
+
+  @override
+  Future<List<VerificationDocumentItem>> getVerificationDocuments() async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Unable to load verification documents. Please try again.',
+      );
+    }
+    if (returnEmpty || scenario == MockScenario.forceEmpty) {
+      return const [];
+    }
+    if (scenario == MockScenario.randomSimulation) {
+      final double randomVal = Random().nextDouble();
+      if (randomVal < 0.25) {
+        throw const NetworkFailure(
+          'Simulated connection error while fetching verification documents.',
+        );
+      }
+      if (randomVal < 0.40) {
+        return const [];
+      }
+    }
+    return List.unmodifiable(_documents);
+  }
+
+  @override
+  Future<void> selectVerificationDocument(String documentId) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'Failed to select document. Please try again.',
+      );
+    }
+    _selectedDocumentId = documentId;
   }
 }

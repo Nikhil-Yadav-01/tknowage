@@ -290,6 +290,17 @@ flowchart TD
   - `test/features/kyc/kyc_status_screen_test.dart` (6 widget tests covering loading skeleton, full layout render, privacy policy bottom sheet, navigation to document screen via AppNavigator, verified status badge render, and error recovery via Try Again).
 - Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (342/342 tests pass across all features).
 
+### [x] Screen 21: Verification Document Screen Riverpod Migration (Done)
+- Migrated `lib/features/kyc/` (Verification Document) to strict 3-layer architecture:
+  - **Domain**: Pure Dart immutable models (`VerificationDocumentItem`, `VerificationDocumentFeedData`) and abstract `KycRepository` contract extensions (`getVerificationDocuments`, `selectVerificationDocument`).
+  - **Data**: `MockKycRepository` with `MockScenario` simulation (`normal`, `randomSimulation` with latency/errors/empty state, `forceError`, `forceEmpty`), in-memory document catalogue (Aadhaar, Passport, Voter ID, Driving Licence, PAN Card), and selection mutations.
+  - **Presentation**: `VerificationDocumentController` (`AutoDisposeAsyncNotifier<VerificationDocumentFeedData>`), tailored shimmering `VerificationDocumentLoadingSkeleton`, and `VerificationDocumentScreen` refactored into `ConsumerWidget` with `AsyncStateView`, pull-to-refresh, decoupled navigation to Aadhaar (`AppNavigator.toKycAadhaar`) and Passport (`AppNavigator.toKycPassport`), and informative designed feedback snackbars for unintegrated documents.
+- Comprehensive test coverage:
+  - `test/features/kyc/mock_kyc_repository_test.dart` (extended with 3 unit tests covering document options retrieval, selection mutations, forceError, and forceEmpty; 7 total).
+  - `test/features/kyc/verification_document_controller_test.dart` (4 unit tests covering initial feed build, document selection mutations, refresh, and error transitions).
+  - `test/features/kyc/verification_document_screen_test.dart` (6 widget tests covering loading skeleton, full 5-card list render, Aadhaar navigation via AppNavigator, Passport navigation via AppNavigator, unintegrated document feedback snackbar, and error recovery via Try Again).
+- Verified zero static analysis issues (`dart analyze`) and 100% passing test suite (355/355 tests pass across all features).
+
 
 
 

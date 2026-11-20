@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
-import 'kyc_models.dart';
+import '../../domain/models/verification_document_item.dart';
 
 class VerificationDocumentCard extends StatelessWidget {
   final VerificationDocumentItem document;
@@ -13,6 +13,23 @@ class VerificationDocumentCard extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
   });
+
+  IconData _resolveIcon(String iconKey) {
+    switch (iconKey) {
+      case 'badge':
+        return Icons.badge_outlined;
+      case 'public':
+        return Icons.public;
+      case 'how_to_vote':
+        return Icons.how_to_vote_outlined;
+      case 'directions_car':
+        return Icons.directions_car_outlined;
+      case 'credit_card':
+        return Icons.credit_card_outlined;
+      default:
+        return Icons.description_outlined;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +68,11 @@ class VerificationDocumentCard extends StatelessWidget {
                   color: colors.secondaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(document.icon, color: colors.primary, size: 24),
+                child: Icon(
+                  _resolveIcon(document.iconKey),
+                  color: colors.primary,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
