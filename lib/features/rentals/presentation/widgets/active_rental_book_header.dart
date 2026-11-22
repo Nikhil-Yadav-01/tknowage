@@ -11,7 +11,7 @@ class ActiveRentalBookHeader extends StatelessWidget {
 
   const ActiveRentalBookHeader({
     super.key,
-    this.bookImage = AppNetworkImages.bookAtomicHabitsAlt,
+    this.bookImage = AppNetworkImages.bookAtomicHabits,
     this.title = 'Atomic Habits',
     this.author = 'James Clear',
     this.categories = const ['Self-Help', 'Productivity'],

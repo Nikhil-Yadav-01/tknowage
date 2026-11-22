@@ -4,8 +4,7 @@ class AppNetworkImages {
   AppNetworkImages._();
 
   // Avatars
-  static const String avatarHeader =
-      'https://lh3.googleusercontent.com/aida/AP1WRLtBPkZrkuHLME08Nu96cDVp-hCDgXVWLUYPrQAiAZFCy2YQHfwmOLowpvd9XRAVCAC1-fpclq4clDSoItZx6aZC4jtxKUCg6qaclp4aZDH71XnoOD7qIuoDCSWYuRHqrv6_t12S8e8iKVurOyvWw9WQZu9sT7tOC48KfWsudCp-WSi7HmhqbVWh7Tv1nq-ROeRxnMHbIUcllAW9jujbihHxH2IwlK7Lh5Da1QdrYLEbCim1NIXZvu1jtJtb';
+  static const String avatarHeader = avatarProfile;
 
   static const String avatarProfile =
       'https://lh3.googleusercontent.com/aida-public/AB6AXuDWX0LCPJSxPSCpTIiw2HOBt-oGBlh8X4jpcbmjD5ISWmiewTwmh_sl78Mkr8R67QIHknEu5gLw8W4W4L6I5ml8nHVn7LEH3J7e6BZ1LzSVMyPDgsdrpMGe2CErTBTpvzBDs3M8Y7qhKnPmdjdc_Fz-MUxHD8Z11aDP1AoYRUMxd4PUJS_wZVTllfC9SdAxp55_YJnw3u3acVwXfCrsQ00iR1NLdFl92pG2Hanbi9lDV7WuRBmVi0Aj6A';
@@ -14,9 +13,7 @@ class AppNetworkImages {
   static const String bookAtomicHabits =
       'https://lh3.googleusercontent.com/aida-public/AB6AXuCYdAHbBeDLJ2jl0AKr3apkG8crzkk_gbImYE2GKAq3xPMGUNAM4WnRuA_iN2Mr5O71i3t5BbCgfwB5mhh_Vun21hWtV7yiE9_v-m74WR4q3wxXIyuBtE49djOu0Eeagd67UB5wfq6F_mz-IXM-35eFj2mNsiOKqY01lrjK70LNbJwXrOoq8F6-Od85lrW-R0wYaaPIfbC0KOet5IuX2fw1MH4Wj5iqcnF0YA7B5i1kJut2bY9qzTySoEi_pbix2vt4-Ga-3bC4YIwe';
 
-  static const String bookAtomicHabitsAlt =
-      'https://lh3.googleusercontent.com/aida/'
-      'AP1WRLtiE9fJj3GEGM3PLx80rCFLuphgX0dDISm6TDEn6r9yIzGLkujqEs0mVpf9gBnAEjXqojsu0VOc-lK8VWQ3TOEHu84klgbBZ1D1l4Ls1n7_sgIu0qeg9wQmxXdmtfrCRpBMK1uAi26UMpuoW44xO6dRd4vkswhxjcRQ2GkgAICkzy_I7Spnb9hY844MNotTPN1_1xUgTAFBDUD9cumNZ9gfQ8t_LzmvG7NPrQTaywPJY4vChR-SPiCv3M3b';
+  static const String bookAtomicHabitsAlt = bookAtomicHabits;
 
   static const String bookPsychologyOfMoney =
       'https://lh3.googleusercontent.com/aida-public/AB6AXuBxropy0E8BZJq37A62UHd0Rnjn0ZnOsSxAP0GLEh7pp-Edto0iT8DVFIvBXe9hofrpewhXK1ZvfR6ibSv5I41EEgbrCxw9ieSmpNv9SCKqJT14FW0FsSIhUmmT3nS95RfIwtYMStzP3SGwXZPx1RSNTlVKrf6beGqDhTZCHQqs1uy6qjmijU_So3WMHhV_fwgXzG07E0zdqIrR-GqSGTNAYTgLDYYh3vpPNEb107jcWKjQEcHSvBnxfnvDL_YXyCm8WGdWQUkPrrI3';
@@ -58,4 +55,36 @@ class AppNetworkImages {
 
   static const String mapConfirmLocation =
       'https://lh3.googleusercontent.com/aida-public/AB6AXuAnSFyBdNDOMJYmeeR0C5CKURBNgmCUcA5TIL8KaH13kXxvPrp-M_5TIMN3di3NbcjTiGf9yeaGDJ82Ob_KOyybgPwlT38-_BqJliumvPHcoZEGwnfHDWMCUz_nf84648IUciUJKcfy9mR4XtkpkSxON2yUrb3dqeotXS6nni9zD2h3YC0yeAtGHT15dQj_Wx-5tutllhS8mANlJYrVJmdXOSxf8ZijRYx_whJTR2r4rVjXd5o0x-rW4w';
+
+  /// Resolves the canonical public cover image URL for a given book title.
+  /// Falls back to [bookAtomicHabits] if no specific title match is found.
+  static String coverForTitle(String? title) {
+    if (title == null || title.trim().isEmpty) return bookAtomicHabits;
+    final lower = title.toLowerCase();
+    if (lower.contains('psychology') || lower.contains('money')) {
+      return bookPsychologyOfMoney;
+    }
+    if (lower.contains('midnight') || lower.contains('library')) {
+      return bookMidnightLibrary;
+    }
+    if (lower.contains('deep') || lower.contains('work')) {
+      return bookDeepWork;
+    }
+    if (lower.contains('1984')) {
+      return book1984;
+    }
+    if (lower.contains('think') || lower.contains('rich')) {
+      return bookThinkAndGrowRich;
+    }
+    if (lower.contains('circe')) {
+      return bookCirce;
+    }
+    if (lower.contains('spqr') || lower.contains('rome')) {
+      return bookSpqr;
+    }
+    if (lower.contains('tech') || lower.contains('engineering')) {
+      return bookModernTech;
+    }
+    return bookAtomicHabits;
+  }
 }

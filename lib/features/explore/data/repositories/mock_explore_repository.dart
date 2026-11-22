@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../../../core/constants/app_network_images.dart';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/utils/app_formatters.dart';
@@ -44,8 +45,7 @@ class MockExploreRepository implements ExploreRepository {
       rentPrice: '${AppFormatters.rupeeSymbol}12/day',
       rating: '4.9',
       rentals: '2.4k rentals',
-      imageUrl:
-          'https://lh3.googleusercontent.com/aida/AP1WRLtiE9fJj3GEGM3PLx80rCFLuphgX0dDISm6TDEn6r9yIzGLkujqEs0mVpf9gBnAEjXqojsu0VOc-lK8VWQ3TOEHu84klgbBZ1D1l4Ls1n7_sgIu0qeg9wQmxXdmtfrCRpBMK1uAi26UMpuoW44xO6dRd4vkswhxjcRQ2GkgAICkzy_I7Spnb9hY844MNotTPN1_1xUgTAFBDUD9cumNZ9gfQ8t_LzmvG7NPrQTaywPJY4vChR-SPiCv3M3b',
+      imageUrl: AppNetworkImages.bookAtomicHabits,
     ),
     ExploreBook(
       title: 'The Psychology of Money',
@@ -75,8 +75,7 @@ class MockExploreRepository implements ExploreRepository {
       description:
           'A rustic wooden sanctuary with floor-to-ceiling bookshelves and premium artisan roasts.',
       books: '450+ Books Available',
-      imageUrl:
-          'https://lh3.googleusercontent.com/aida/AP1WRLtbARrHEyX2agDWufjSFRdEyRDsI1WBDAuX7p5FO6XFbW7t9VBcnuWqQgln48WqWzSkWbK5jhzFJ460M8fFvYoVvpPKhrkUeF2BvYyukG_96Y-p8JdZ17PqM83VGz1DCvk2Y31QHEutEeo2BBWVkOX6PJn4YrcLHTRUIgGYMRNcgBtagFnZXhNqFFIPAuIyplNItQxiYCiCTiiceLAKZoyNQDXbd1-vKpyhbQqVV4KhCkXc0HaFWcN138_y',
+      imageUrl: AppNetworkImages.cafeCoffeeCup,
     ),
     CafeItem(
       name: 'Lumina Reads',

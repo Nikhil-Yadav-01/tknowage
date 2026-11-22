@@ -38,7 +38,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
     publisher: 'Avery Publishing',
     publishedDate: 'October 2018',
     edition: "Hardcover Collector's Ed.",
-    coverImageUrl: AppNetworkImages.bookAtomicHabitsAlt,
+    coverImageUrl: AppNetworkImages.bookAtomicHabits,
     summary:
         'No matter your goals, Atomic Habits offers a proven framework for improving—every day. James Clear, one of the world\'s leading experts on habit formation, reveals practical strategies that will teach you exactly how to form good habits, break bad ones, and master the tiny behaviors that lead to remarkable results.',
     extraSummary:
@@ -136,7 +136,9 @@ class MockBookDetailsRepository implements BookDetailsRepository {
     }
 
     if (bookTitle.toLowerCase().contains('atomic') || bookTitle.isEmpty) {
-      return _currentDetails;
+      return _currentDetails.copyWith(
+        coverImageUrl: AppNetworkImages.bookAtomicHabits,
+      );
     }
 
     _currentDetails = _currentDetails.copyWith(
@@ -145,6 +147,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
       author: author ?? _currentDetails.author,
       buyPrice: defaultBuyPrice ?? _currentDetails.buyPrice,
       rentPrice: defaultRentPrice ?? _currentDetails.rentPrice,
+      coverImageUrl: AppNetworkImages.coverForTitle(bookTitle),
     );
 
     return _currentDetails;

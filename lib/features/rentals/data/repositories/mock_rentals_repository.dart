@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../../../core/constants/app_network_images.dart';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/active_rental_details.dart';
@@ -29,8 +30,7 @@ class MockRentalsRepository implements RentalsRepository {
     rentalId: 'atomic-habits',
     bookTitle: 'Atomic Habits',
     author: 'James Clear',
-    bookImage:
-        'https://lh3.googleusercontent.com/aida/AP1WRLtiE9fJj3GEGM3PLx80rCFLuphgX0dDISm6TDEn6r9yIzGLkujqEs0mVpf9gBnAEjXqojsu0VOc-lK8VWQ3TOEHu84klgbBZ1D1l4Ls1n7_sgIu0qeg9wQmxXdmtfrCRpBMK1uAi26UMpuoW44xO6dRd4vkswhxjcRQ2GkgAICkzy_I7Spnb9hY844MNotTPN1_1xUgTAFBDUD9cumNZ9gfQ8t_LzmvG7NPrQTaywPJY4vChR-SPiCv3M3b',
+    bookImage: AppNetworkImages.bookAtomicHabits,
     categories: ['Self-Help', 'Productivity'],
     statusText: 'In Progress',
     dueInText: 'Due in 3 days',
@@ -40,8 +40,7 @@ class MockRentalsRepository implements RentalsRepository {
     dueDate: 'Due Oct 26',
     cafeName: 'The Coffee Cup Cafe',
     cafeAddress: '123 Brew St, London, UK',
-    cafeImage:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuDF212r7r7b8q8sD9rT8lZ8sH8wY9kQ2mE5rT8yU0iO3pA5sD8fG1hJ3kL5mN7bV9cX1zQ3wE5rT7yU9iO',
+    cafeImage: AppNetworkImages.cafeCoffeeCup,
     collectionPointName: 'The Coffee Cup (Collection Point)',
     pickupDate: 'Oct 12, 2023 \u2022 10:30 AM',
     returnDueDate: 'Oct 26, 2023 \u2022 06:00 PM',
@@ -94,8 +93,7 @@ class MockRentalsRepository implements RentalsRepository {
       status: 'Active',
       description: 'Active - 4 days left',
       cost: '\$4.50',
-      image:
-          'https://lh3.googleusercontent.com/aida/AP1WRLtiE9fJj3GEGM3PLx80rCFLuphgX0dDISm6TDEn6r9yIzGLkujqEs0mVpf9gBnAEjXqojsu0VOc-lK8VWQ3TOEHu84klgbBZ1D1l4Ls1n7_sgIu0qeg9wQmxXdmtfrCRpBMK1uAi26UMpuoW44xO6dRd4vkswhxjcRQ2GkgAICkzy_I7Spnb9hY844MNotTPN1_1xUgTAFBDUD9cumNZ9gfQ8t_LzmvG7NPrQTaywPJY4vChR-SPiCv3M3b',
+      image: AppNetworkImages.bookAtomicHabits,
     ),
     RentalHistoryItem(
       id: 'rental-2',

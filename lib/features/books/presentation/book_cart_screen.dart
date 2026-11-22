@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_network_images.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
@@ -11,6 +12,7 @@ import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../domain/models/cart_feed_data.dart';
 import '../domain/models/cart_item.dart';
 import 'providers/cart_controller.dart';
+import 'widgets/book_network_image.dart';
 import 'widgets/cart_loading_skeleton.dart';
 
 class BookCartScreen extends ConsumerStatefulWidget {
@@ -201,18 +203,17 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 54,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.menu_book_rounded,
-                      color: colors.primary,
-                      size: 32,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    width: 54,
+                    height: 72,
+                    child: BookNetworkImage(
+                      imageUrl: (item.coverImageUrl != null &&
+                              item.coverImageUrl!.isNotEmpty)
+                          ? item.coverImageUrl!
+                          : AppNetworkImages.coverForTitle(item.title),
+                      iconSize: 28,
                     ),
                   ),
                 ),

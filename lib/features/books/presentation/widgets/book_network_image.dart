@@ -3,12 +3,32 @@ import '../../../../core/utils/context_extensions.dart';
 
 class BookNetworkImage extends StatelessWidget {
   final String imageUrl;
+  final double? iconSize;
 
-  const BookNetworkImage({super.key, required this.imageUrl});
+  const BookNetworkImage({
+    super.key,
+    required this.imageUrl,
+    this.iconSize,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final double defaultIconSize = iconSize ?? 44;
+
+    if (imageUrl.trim().isEmpty) {
+      return ColoredBox(
+        color: colors.surfaceContainerHighest,
+        child: Center(
+          child: Icon(
+            Icons.menu_book_rounded,
+            color: colors.primary,
+            size: defaultIconSize,
+          ),
+        ),
+      );
+    }
+
     return Image.network(
       imageUrl,
       fit: BoxFit.cover,
@@ -32,7 +52,7 @@ class BookNetworkImage extends StatelessWidget {
             child: Icon(
               Icons.menu_book_rounded,
               color: colors.primary,
-              size: 44,
+              size: defaultIconSize,
             ),
           ),
         );

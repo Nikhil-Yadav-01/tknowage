@@ -130,7 +130,9 @@ class BookCover extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(5),
           child: BookNetworkImage(
-            imageUrl: imageUrl ?? AppNetworkImages.bookAtomicHabitsAlt,
+            imageUrl: (imageUrl != null && imageUrl!.isNotEmpty)
+                ? imageUrl!
+                : AppNetworkImages.bookAtomicHabits,
           ),
         ),
       ),
