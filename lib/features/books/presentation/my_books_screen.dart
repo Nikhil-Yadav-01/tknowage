@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_network_images.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
@@ -35,45 +36,48 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
       showDragHandle: true,
       builder: (sheetContext) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.edit_outlined),
-                  title: const Text('Edit Listing'),
-                  onTap: () {
-                    AppNavigator.pop(sheetContext);
-                    _showMessage('Edit listing: ${book.title}');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.visibility_outlined),
-                  title: const Text('View Details'),
-                  onTap: () {
-                    AppNavigator.pop(sheetContext);
-                    _showMessage('View details: ${book.title}');
-                  },
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.delete_outline_rounded,
-                    color: context.colors.error,
+          child: Material(
+            color: Colors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text('Edit Listing'),
+                    onTap: () {
+                      AppNavigator.pop(sheetContext);
+                      _showMessage('Edit listing: ${book.title}');
+                    },
                   ),
-                  title: Text(
-                    'Remove Listing',
-                    style: TextStyle(color: context.colors.error),
+                  ListTile(
+                    leading: const Icon(Icons.visibility_outlined),
+                    title: const Text('View Details'),
+                    onTap: () {
+                      AppNavigator.pop(sheetContext);
+                      _showMessage('View details: ${book.title}');
+                    },
                   ),
-                  onTap: () {
-                    AppNavigator.pop(sheetContext);
-                    ref
-                        .read(myBooksControllerProvider.notifier)
-                        .removeListing(book);
-                    _showMessage('Removed listing: ${book.title}');
-                  },
-                ),
-              ],
+                  ListTile(
+                    leading: Icon(
+                      Icons.delete_outline_rounded,
+                      color: context.colors.error,
+                    ),
+                    title: Text(
+                      'Remove Listing',
+                      style: TextStyle(color: context.colors.error),
+                    ),
+                    onTap: () {
+                      AppNavigator.pop(sheetContext);
+                      ref
+                          .read(myBooksControllerProvider.notifier)
+                          .removeListing(book);
+                      _showMessage('Removed listing: ${book.title}');
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -91,27 +95,28 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       title: 'My Books',
-      leading: IconButton(
-        onPressed: () {
-          _showMessage('Menu clicked');
-        },
-        icon: Icon(Icons.menu_rounded, color: colors.primary),
-      ),
       actions: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: colors.primaryContainer, width: 2),
-          ),
-          child: ClipOval(
-            child: Image.network(
-              'https://lh3.googleusercontent.com/aida-public/AB6AXuA78Px9Z0QQtuLm5P5sUy6cZ04guD3jiwubCS9IcC9t6oHHXiYRU9glBNbiziFrvgnG3ah45Q7R-VgHd0pgioztBbcsv6JUcuzSxCOq1q9kl4DqppTiuZeamX4n0hRexGvO8es1vUGps2dZ7hiQ-rpZscgInX4_70g9tvln6uLtEp02wAnQAhI1-wCnXOe-430Q63GM8OVmw1G-eHhYds97W7TylWXcFpTnenhdvJ2ch6_i__3dd2mTlg',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(Icons.person_rounded, color: colors.primary);
-              },
+        InkWell(
+          onTap: () => AppNavigator.toProfile(context),
+          borderRadius: BorderRadius.circular(21),
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.primaryContainer, width: 2),
+            ),
+            child: ClipOval(
+              child: Image.network(
+                AppNetworkImages.avatarProfile,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return ColoredBox(
+                    color: colors.surfaceContainer,
+                    child: Icon(Icons.person_rounded, color: colors.primary),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -132,39 +137,33 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
           : null,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       maxWidth: 1200,
+      onRefresh: () => ref.read(myBooksControllerProvider.notifier).refresh(),
       body: AsyncStateView<MyBooksFeedData>(
         value: myBooksState,
         loading: const MyBooksLoadingSkeleton(),
         onRetry: () => ref.read(myBooksControllerProvider.notifier).refresh(),
         emptyChecker: (feed) => feed.isEmpty,
         builder: (feed) {
-          return RefreshIndicator(
-            onRefresh: () =>
-                ref.read(myBooksControllerProvider.notifier).refresh(),
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  MyBooksSummaryCard(
-                    selectedTab: feed.selectedTab,
-                    wishlistCount: feed.wishlistBooks.length,
-                  ),
-                  const SizedBox(height: 20),
-                  MyBooksTabBar(
-                    selectedTab: feed.selectedTab,
-                    onTabSelected: (tab) {
-                      ref.read(myBooksControllerProvider.notifier).selectTab(tab);
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: _buildSelectedContent(feed),
-                  ),
-                ],
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MyBooksSummaryCard(
+                selectedTab: feed.selectedTab,
+                wishlistCount: feed.wishlistBooks.length,
               ),
-            ),
+              const SizedBox(height: 20),
+              MyBooksTabBar(
+                selectedTab: feed.selectedTab,
+                onTabSelected: (tab) {
+                  ref.read(myBooksControllerProvider.notifier).selectTab(tab);
+                },
+              ),
+              const SizedBox(height: 24),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: _buildSelectedContent(feed),
+              ),
+            ],
           );
         },
       ),

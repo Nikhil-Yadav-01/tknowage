@@ -48,14 +48,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
 
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+
+    if (username.isEmpty) {
+      context.showErrorSnackBar('Please enter your username or email');
+      return;
+    }
+
+    if (password.isEmpty) {
+      context.showErrorSnackBar('Please enter your password');
+      return;
+    }
+
     final controller = ref.read(loginControllerProvider.notifier);
-    controller.updateUsername(_usernameController.text);
-    controller.updatePassword(_passwordController.text);
+    controller.updateUsername(username);
+    controller.updatePassword(password);
 
     try {
       final user = await controller.login();
       if (!mounted || user == null) return;
-      context.showSuccessSnackBar('Welcome back, ${user.name}!');
+      context.showSuccessSnackBar('Verification code sent to ${user.phoneNumber}');
       AppNavigator.toOtp(context, phoneNumber: user.phoneNumber);
     } catch (e) {
       if (!mounted) return;

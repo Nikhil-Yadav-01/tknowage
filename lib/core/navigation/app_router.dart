@@ -4,42 +4,57 @@ import 'package:go_router/go_router.dart';
 import '../constants/app_network_images.dart';
 import 'app_routes.dart';
 import 'page_transitions.dart';
-import 'route_arguments.dart';
+import 'route_guards.dart';
 
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/auth/domain/models/otp_verification_state.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/otp_verification_screen.dart';
 import '../../features/auth/presentation/signup_step1_screen.dart';
-import '../../features/navigation/presentation/navigation_screen.dart';
-import '../../features/navigation/presentation/widgets/home_bottom_navigation.dart';
 
-import '../../features/books/presentation/book_details_screen.dart';
+import '../../shared/presentation/shells/adaptive_navigation_shell.dart';
+import '../../shared/presentation/components/bottom_navigation_bar.dart';
+
+import '../../features/home/presentation/home_screen.dart';
+import '../../features/explore/presentation/explore_screen.dart';
+import '../../features/books/presentation/my_books_screen.dart';
+import '../../features/wallet/presentation/wallet_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
+
+import '../../features/books/domain/models/checkout_order.dart';
 import '../../features/books/presentation/book_cart_screen.dart';
 import '../../features/books/presentation/book_checkout_screen.dart';
+import '../../features/books/presentation/book_details_screen.dart';
+import '../../features/books/presentation/providers/book_details_controller.dart';
+import '../../features/books/presentation/providers/cart_controller.dart';
+
 import '../../features/explore/presentation/search_results_screen.dart';
 
-import '../../features/kyc/presentation/kyc_status_screen.dart';
-import '../../features/kyc/presentation/verification_document_screen.dart';
+import '../../features/kyc/domain/models/verification_status_data.dart';
 import '../../features/kyc/presentation/aadhaar_verification_screen.dart';
+import '../../features/kyc/presentation/kyc_status_screen.dart';
 import '../../features/kyc/presentation/passport_verification_screen.dart';
 import '../../features/kyc/presentation/selfie_verification_screen.dart';
+import '../../features/kyc/presentation/verification_document_screen.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
 
-import '../../features/wallet/presentation/wallet_payouts_screen.dart';
-import '../../features/wallet/presentation/payout_methods_screen.dart';
+import '../../features/wallet/domain/models/payment_verification_data.dart';
 import '../../features/wallet/presentation/bank_details_screen.dart';
 import '../../features/wallet/presentation/bank_setup_screen.dart';
 import '../../features/wallet/presentation/payment_verification_screen.dart';
+import '../../features/wallet/presentation/payout_methods_screen.dart';
+import '../../features/wallet/presentation/providers/payout_methods_controller.dart';
 
-import '../../features/rentals/presentation/rental_history_screen.dart';
 import '../../features/rentals/presentation/active_rental_details_screen.dart';
 import '../../features/rentals/presentation/past_rental_details_screen.dart';
+import '../../features/rentals/presentation/rental_history_screen.dart';
 
 import '../../features/returns/presentation/return_book_screen.dart';
 
-import '../../features/address/presentation/saved_addresses_screen.dart';
+import '../../features/address/domain/models/confirm_location_state.dart';
 import '../../features/address/presentation/confirm_location_screen.dart';
+import '../../features/address/presentation/saved_addresses_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -50,6 +65,8 @@ class AppRouter {
   static final GoRouter router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.splash,
+    refreshListenable: RouteGuards.sessionListenable,
+    redirect: RouteGuards.redirect,
     routes: [
       GoRoute(
         path: AppRoutes.splash,
@@ -70,7 +87,8 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.otp,
         builder: (context, state) {
-          final phone = state.extra as String? ?? '+91 98XXX XXX01';
+          final query = state.extra as OtpVerificationQuery?;
+          final phone = query?.phoneNumber ?? '+91 98XXX XXX01';
           return OtpVerificationScreen(maskedMobileNumber: phone);
         },
       ),
@@ -83,90 +101,152 @@ class AppRouter {
         ),
       ),
 
-      // Main Navigation Screen - 5 tabs with unique URLs
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const PopScope(
-          canPop: false,
-          child: NavigationScreen(initialItem: HomeNavigationItem.home),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.explore,
-        builder: (context, state) => const PopScope(
-          canPop: false,
-          child: NavigationScreen(initialItem: HomeNavigationItem.explore),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.myBooks,
-        builder: (context, state) => const PopScope(
-          canPop: false,
-          child: NavigationScreen(initialItem: HomeNavigationItem.myBooks),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.wallet,
-        builder: (context, state) => const PopScope(
-          canPop: false,
-          child: NavigationScreen(initialItem: HomeNavigationItem.wallet),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.profile,
-        builder: (context, state) => const PopScope(
-          canPop: false,
-          child: NavigationScreen(initialItem: HomeNavigationItem.profile),
-        ),
+      // Main Navigation Tabs (StatefulShellRoute preserving tab state)
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return PopScope(
+            canPop: navigationShell.currentIndex == 0,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) {
+                navigationShell.goBranch(0);
+              }
+            },
+            child: AdaptiveNavigationShell(
+              currentIndex: navigationShell.currentIndex,
+              onDestinationSelected: (index) => navigationShell.goBranch(
+                index,
+                initialLocation: index == navigationShell.currentIndex,
+              ),
+              destinations: const [
+                NavDestinationItem(
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home_rounded,
+                  label: 'Home',
+                ),
+                NavDestinationItem(
+                  icon: Icons.explore_outlined,
+                  selectedIcon: Icons.explore_rounded,
+                  label: 'Explore',
+                ),
+                NavDestinationItem(
+                  icon: Icons.book_outlined,
+                  selectedIcon: Icons.menu_book_rounded,
+                  label: 'My Books',
+                ),
+                NavDestinationItem(
+                  icon: Icons.account_balance_wallet_outlined,
+                  selectedIcon: Icons.account_balance_wallet_rounded,
+                  label: 'Wallet',
+                ),
+                NavDestinationItem(
+                  icon: Icons.person_outline_rounded,
+                  selectedIcon: Icons.person_rounded,
+                  label: 'Profile',
+                ),
+              ],
+              mobileBottomNavigation: AppBottomNavigationBar(
+                selectedItem:
+                    HomeNavigationItem.values[navigationShell.currentIndex],
+                onItemSelected: (item) => navigationShell.goBranch(
+                  item.index,
+                  initialLocation: item.index == navigationShell.currentIndex,
+                ),
+              ),
+              body: navigationShell,
+            ),
+          );
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.explore,
+                builder: (context, state) => const ExploreScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.myBooks,
+                builder: (context, state) => const MyBooksScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.wallet,
+                builder: (context, state) => const WalletScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
 
       // Books & Explore Details
       GoRoute(
         path: AppRoutes.bookDetails,
         builder: (context, state) {
-          final args = state.extra as BookDetailsArgs?;
+          final query = state.extra as BookDetailsQuery?;
           final titleParam = state.uri.queryParameters['title'];
           final authorParam = state.uri.queryParameters['author'];
           return BookDetailsScreen(
-            bookTitle: args?.bookTitle ?? titleParam ?? 'Book Details',
-            author: args?.author ?? authorParam ?? '',
-            buyPrice: args?.buyPrice ?? 349,
-            rentPrice: args?.rentPrice ?? 15,
+            bookTitle: query?.bookTitle ?? titleParam ?? 'Book Details',
+            author: query?.author ?? authorParam ?? '',
+            buyPrice: query?.buyPrice ?? 349,
+            rentPrice: query?.rentPrice ?? 15,
           );
         },
       ),
       GoRoute(
         path: AppRoutes.bookCart,
         builder: (context, state) {
-          final args = state.extra as BookCartArgs?;
+          final query = state.extra as CartInitialQuery?;
           return BookCartScreen(
-            bookTitle: args?.bookTitle ?? '',
-            price: args?.price ?? 0.0,
-            isRental: args?.isRental ?? false,
+            bookTitle: query?.bookTitle ?? '',
+            price: query?.price ?? 0.0,
+            isRental: query?.isRental ?? false,
           );
         },
       ),
       GoRoute(
         path: AppRoutes.bookCheckout,
         builder: (context, state) {
-          final args = state.extra as BookCheckoutArgs?;
+          final query = state.extra as BookCheckoutQuery?;
           return BookCheckoutScreen(
-            bookTitle: args?.bookTitle ?? '',
-            total: args?.total ?? 0.0,
-            isRental: args?.isRental ?? false,
+            bookTitle: query?.bookTitle ?? '',
+            total: query?.total ?? 0.0,
+            isRental: query?.isRental ?? false,
           );
         },
       ),
       GoRoute(
         path: AppRoutes.searchResults,
         builder: (context, state) {
-          final args = state.extra as SearchResultsArgs?;
+          final query = state.extra as SearchResultsQuery?;
           final queryParam = state.uri.queryParameters['q'];
-          final initialQuery = args?.initialQuery ?? queryParam ?? '';
+          final initialQuery = query?.query ?? queryParam ?? '';
           return SearchResultsScreen(
             initialQuery: initialQuery,
-            books: args?.books ?? const [],
-            activeFilters: args?.activeFilters ?? const [],
+            books: query?.initialBooks ?? const [],
+            activeFilters: query?.initialFilters ?? const [],
           );
         },
       ),
@@ -195,28 +275,24 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.kycVerificationStatus,
         builder: (context, state) {
-          final args = state.extra as VerificationStatusArgs?;
+          final query = state.extra as VerificationStatusQuery?;
           return VerificationStatusScreen(
-            status: args?.status ?? KycReviewStatus.underReview,
-            capturedSelfiePath: args?.capturedSelfiePath,
-            submissionConfirmed: args?.submissionConfirmed ?? false,
+            status: query?.status ?? KycReviewStatus.underReview,
+            capturedSelfiePath: query?.capturedSelfiePath,
+            submissionConfirmed: query?.submissionConfirmed ?? false,
           );
         },
       ),
 
       // Wallet Routes
       GoRoute(
-        path: AppRoutes.walletPayouts,
-        builder: (context, state) => const WalletPayoutsScreen(),
-      ),
-      GoRoute(
         path: AppRoutes.payoutMethods,
         builder: (context, state) {
-          final args = state.extra as PayoutMethodsArgs?;
+          final query = state.extra as PayoutMethodsQuery?;
           return PayoutMethodsScreen(
-            initialBank: args?.initialBank,
-            initialUpi: args?.initialUpi,
-            defaultToUpi: args?.defaultToUpi ?? false,
+            initialBank: query?.initialBank,
+            initialUpi: query?.initialUpi,
+            defaultToUpi: query?.defaultToUpi ?? false,
           );
         },
       ),
@@ -231,13 +307,13 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.paymentVerification,
         builder: (context, state) {
-          final args = state.extra as PaymentVerificationArgs?;
+          final query = state.extra as PaymentVerificationQuery?;
           return PaymentVerificationScreen(
-            bankName: args?.bankName ?? 'Bank account',
-            accountLast4: args?.accountLast4 ?? '0000',
-            accountHolder: args?.accountHolder ?? '',
-            accountType: args?.accountType ?? 'Savings',
-            ifsc: args?.ifsc ?? '',
+            bankName: query?.bankName ?? 'Bank account',
+            accountLast4: query?.accountLast4 ?? '0000',
+            accountHolder: query?.accountHolder ?? '',
+            accountType: query?.accountType ?? 'Savings',
+            ifsc: query?.ifsc ?? '',
           );
         },
       ),
@@ -254,12 +330,12 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.pastRentalDetails,
         builder: (context, state) {
-          final args = state.extra as PastRentalDetailsArgs?;
+          final query = state.extra as PastRentalQuery?;
           return PastRentalDetailsScreen(
-            bookTitle: args?.bookTitle ?? '',
-            imageUrl: args?.imageUrl ?? '',
-            returnedDate: args?.returnedDate ?? '',
-            totalPaid: args?.totalPaid ?? '',
+            bookTitle: query?.bookTitle ?? '',
+            imageUrl: query?.imageUrl ?? '',
+            returnedDate: query?.returnedDate ?? '',
+            totalPaid: query?.totalPaid ?? '',
           );
         },
       ),
@@ -268,12 +344,12 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.returnBook,
         builder: (context, state) {
-          final args = state.extra as ReturnBookArgs?;
+          final query = state.extra as ReturnBookQuery?;
           return ReturnBookScreen(
-            bookTitle: args?.bookTitle ?? 'The Midnight Library',
-            author: args?.author ?? 'Matt Haig',
-            dueText: args?.dueText ?? 'Due in 2 days',
-            bookImageUrl: args?.bookImageUrl ?? AppNetworkImages.bookMidnightLibrary,
+            bookTitle: query?.bookTitle ?? 'The Midnight Library',
+            author: query?.author ?? 'Matt Haig',
+            dueText: query?.dueText ?? 'Due in 2 days',
+            bookImageUrl: query?.bookImageUrl ?? AppNetworkImages.bookMidnightLibrary,
           );
         },
       ),
@@ -286,8 +362,8 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.confirmLocation,
         builder: (context, state) {
-          final args = state.extra as ConfirmLocationArgs?;
-          return ConfirmLocationScreen(initialAddress: args?.initialAddress);
+          final query = state.extra as ConfirmLocationQuery?;
+          return ConfirmLocationScreen(initialAddress: query?.initialAddress);
         },
       ),
     ],

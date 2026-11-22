@@ -42,7 +42,7 @@
 
 - **100% Router-Agnostic Screens**: Screens must **never** directly call `Navigator.push`, `Navigator.pop`, `context.push`, or `context.go`.
 - **Use `AppNavigator` Facade Exclusively**: All navigation must use `AppNavigator.toX(context, ...)` or `context.nav.toX(...)`.
-- **NavigationScreen Constraint**: [lib/features/navigation/presentation/navigation_screen.dart](file:///C:/Applications/tknowage/lib/features/navigation/presentation/navigation_screen.dart) is a standalone screen with 5 internal tabs and **MUST REMAIN 100% UNTOUCHED**.
+- **Shell Navigation Standard**: The 5-tab main application shell is managed declaratively via GoRouter's `StatefulShellRoute.indexedStack` in `lib/core/navigation/app_router.dart`, directly wrapping `AdaptiveNavigationShell`. Screens remain 100% decoupled from router internals.
 - **Dialogs & Sheets**: Dismiss bottom sheets and dialogs using `AppNavigator.pop(sheetContext, [result])`.
 - **Async Results**: Awaiting return values from pushed routes must go through typed `AppNavigator` methods (e.g., `final result = await AppNavigator.toConfirmLocation(context)`).
 

@@ -102,3 +102,10 @@ class ConfirmLocationState {
       latitude.hashCode ^
       longitude.hashCode;
 }
+
+/// Strongly typed query parameter for navigation to ConfirmLocationScreen.
+class ConfirmLocationQuery {
+  final String? initialAddress;
+
+  const ConfirmLocationQuery({this.initialAddress});
+}

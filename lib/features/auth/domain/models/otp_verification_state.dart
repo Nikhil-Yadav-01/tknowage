@@ -88,3 +88,10 @@ class OtpVerificationState {
       isSuccess.hashCode ^
       errorMessage.hashCode;
 }
+
+/// Strongly typed query parameter for navigation to OtpVerificationScreen.
+class OtpVerificationQuery {
+  final String phoneNumber;
+
+  const OtpVerificationQuery({required this.phoneNumber});
+}

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../features/explore/presentation/widgets/search_models.dart';
-import '../../features/kyc/presentation/verification_status_screen.dart';
-import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
+import '../../../features/explore/presentation/widgets/search_models.dart';
+import '../../../features/kyc/presentation/verification_status_screen.dart';
+import '../../../features/wallet/presentation/widgets/payout_method_tile.dart';
 
 /// Abstract contract for router-agnostic application navigation.
 ///
@@ -71,7 +71,6 @@ abstract class AppNavigationService {
   });
 
   // Wallet Routes
-  void toWalletPayouts(BuildContext context);
   void toPayoutMethods(
     BuildContext context, {
     PayoutMethodItem? initialBank,

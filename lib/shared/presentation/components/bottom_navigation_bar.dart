@@ -1,20 +1,20 @@
-// lib/HomeScreen/widgets/home_bottom_navigation.dart
+// lib/HomeScreen/widgets/bottom_navigation_bar.dart
 
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_strings.dart';
-import '../../../../core/design/app_sizes.dart';
-import '../../../../core/design/app_radii.dart';
-import '../../../../core/utils/context_extensions.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/design/app_sizes.dart';
+import '../../../core/design/app_radii.dart';
+import '../../../core/utils/context_extensions.dart';
 
 enum HomeNavigationItem { home, explore, myBooks, wallet, profile }
 
-class HomeBottomNavigation extends StatelessWidget {
+class AppBottomNavigationBar extends StatelessWidget {
   final HomeNavigationItem selectedItem;
   final ValueChanged<HomeNavigationItem> onItemSelected;
 
-  const HomeBottomNavigation({
+  const AppBottomNavigationBar({
     required this.selectedItem,
     required this.onItemSelected,
     super.key,

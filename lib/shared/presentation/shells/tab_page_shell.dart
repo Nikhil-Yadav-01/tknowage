@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_typography.dart';
+import '../../../core/design/app_sizes.dart';
 import '../../../core/utils/context_extensions.dart';
 
 /// Centralized T9A Root Tab Screen Shell.
@@ -35,7 +36,7 @@ class TabPageShell extends StatelessWidget {
     this.actions,
     this.headerBottom,
     this.showHeader = true,
-    this.headerHeight = 68.0,
+    this.headerHeight = AppSizes.appBarHeight,
     required this.body,
     this.hasOwnScroll = false,
     this.maxWidth = 1200,
@@ -54,6 +55,9 @@ class TabPageShell extends StatelessWidget {
     Widget content = hasOwnScroll
         ? body
         : SingleChildScrollView(
+            physics: onRefresh != null
+                ? const AlwaysScrollableScrollPhysics()
+                : null,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: padding,
             child: Center(

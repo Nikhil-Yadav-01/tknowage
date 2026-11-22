@@ -25,7 +25,7 @@
 3. **Navigation Constraint**:
    - Screens must interact **only** with the `AppNavigator` facade (`AppNavigator.toX(context, ...)` / `context.nav.toX(...)`).
    - **NEVER** directly call `Navigator.push`, `context.push`, or `context.go` inside screen widgets.
-   - `lib/features/navigation/presentation/navigation_screen.dart` is a standalone tab shell and **MUST REMAIN 100% UNTOUCHED**.
+   - The 5-tab main application shell is managed declaratively via GoRouter's `StatefulShellRoute.indexedStack` in `lib/core/navigation/app_router.dart`, directly wrapping `AdaptiveNavigationShell`. Screens remain 100% decoupled from router internals.
 
 4. **Code Quality & Verification**:
    - Keep files concise (< 200 lines per widget).

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tknowage/core/navigation/app_navigation_service.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
@@ -135,8 +135,6 @@ class TestSplashNavService implements AppNavigationService {
     String? capturedSelfiePath,
     bool submissionConfirmed = false,
   }) {}
-  @override
-  void toWalletPayouts(BuildContext context) {}
   @override
   void toPayoutMethods(BuildContext context,
       {PayoutMethodItem? initialBank,

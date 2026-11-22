@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_network_images.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
@@ -91,58 +92,54 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
-      title: 'T9A',
-      leading: IconButton(
-        onPressed: () {
-          _showMessage('Menu clicked.');
-        },
-        icon: Icon(Icons.menu_rounded, color: colors.primary),
-      ),
+      title: 'Explore',
       actions: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerHighest,
-            shape: BoxShape.circle,
-            border: Border.all(color: colors.outlineVariant),
-          ),
-          child: ClipOval(
-            child: Image.network(
-              'https://lh3.googleusercontent.com/aida-public/AB6AXuCXNyx6gz5eYi6AyNJBgLtFFH1tg2q42tD4OarqTXMNnOW8iK3cjUgXs-HM3Mm8wsg3kXjjTVXSGk4eEzpnDscE4Tms3A9ughvidAI_vAwhrHrbvzF7H11JeFzEIfYCzrk4fQTy4hYDywCZZKVa36AN96uZxb05wV7eDFLV5NePfwBBvZrAHmG2MmgTFqmBMlavr8t4RSIds17lpTkO9H6eSAkWjsBPtQgLHk-OGc7oa0-cYed7kYHbRw',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(Icons.person_rounded, color: colors.primary);
-              },
+        InkWell(
+          onTap: () => AppNavigator.toProfile(context),
+          borderRadius: BorderRadius.circular(21),
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.primaryContainer, width: 2),
+            ),
+            child: ClipOval(
+              child: Image.network(
+                AppNetworkImages.avatarProfile,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return ColoredBox(
+                    color: colors.surfaceContainer,
+                    child: Icon(Icons.person_rounded, color: colors.primary),
+                  );
+                },
+              ),
             ),
           ),
         ),
       ],
       maxWidth: 1200,
       padding: const EdgeInsets.only(bottom: 32),
+      onRefresh: () => ref.read(exploreControllerProvider.notifier).refresh(),
       body: AsyncStateView<ExploreFeedData>(
         value: exploreState,
         loading: const ExploreLoadingSkeleton(),
         onRetry: () => ref.read(exploreControllerProvider.notifier).refresh(),
         emptyChecker: (feed) => feed.isEmpty,
         builder: (feed) {
-          return RefreshIndicator(
-            onRefresh: () =>
-                ref.read(exploreControllerProvider.notifier).refresh(),
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExploreSearchSection(
-                    controller: _searchController,
-                    onSubmitted: (query) =>
-                        _openSearchResults(query, feed.searchBooks),
-                    onVoiceSearch: () {
-                      _showMessage('Voice search integration pending.');
-                    },
-                    onFilterPressed: _openFilters,
-                  ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExploreSearchSection(
+                controller: _searchController,
+                onSubmitted: (query) =>
+                    _openSearchResults(query, feed.searchBooks),
+                onVoiceSearch: () {
+                  _showMessage('Voice search integration pending.');
+                },
+                onFilterPressed: _openFilters,
+              ),
                   ExploreCategoryChips(
                     categories: feed.categories,
                     selectedCategory: feed.selectedCategory,
@@ -183,10 +180,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     ),
                   ),
                 ],
-              ),
-            ),
-          );
-        },
+              );
+            },
       ),
     );
   }

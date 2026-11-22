@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/auth/presentation/providers/otp_verification_controller.dart';
 
 void main() {
@@ -109,6 +110,7 @@ void main() {
           container.read(otpVerificationControllerProvider(testPhone));
       expect(state.isSuccess, true);
       expect(state.isVerifying, false);
+      expect(container.read(authSessionProvider).isAuthenticated, true);
     });
 
     test('verifyOtp handles failure on wrong OTP code', () async {

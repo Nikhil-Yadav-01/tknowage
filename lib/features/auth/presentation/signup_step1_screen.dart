@@ -292,6 +292,7 @@ class _SignupStep1ScreenState extends ConsumerState<SignupStep1Screen>
     return Scaffold(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           Positioned(
             left: -180,
@@ -310,21 +311,27 @@ class _SignupStep1ScreenState extends ConsumerState<SignupStep1Screen>
               ),
             ),
           ),
-          SafeArea(
-            child: Column(
-              children: [
-                _buildTopBar(state),
-                if (!state.isLastStep)
-                  AuthStepper(
-                    currentStep: state.currentStep,
-                    totalSteps: totalSteps,
-                    stepTitle: state.stepTitle,
-                  ),
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    physics: const NeverScrollableScrollPhysics(),
+          Positioned.fill(
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxHeight <= 1.0 || constraints.maxWidth <= 1.0) {
+                    return const SizedBox.shrink();
+                  }
+                  return Column(
                     children: [
+                      _buildTopBar(state),
+                      if (!state.isLastStep)
+                        AuthStepper(
+                          currentStep: state.currentStep,
+                          totalSteps: totalSteps,
+                          stepTitle: state.stepTitle,
+                        ),
+                      Expanded(
+                        child: PageView(
+                          controller: _pageController,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
                       SignupStep1(
                         formKey: _step1FormKey,
                         fullNameController: _fullNameController,
@@ -397,10 +404,13 @@ class _SignupStep1ScreenState extends ConsumerState<SignupStep1Screen>
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
+    ),
+  ],
+),
     );
   }
 

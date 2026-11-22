@@ -70,7 +70,9 @@ class _AppSearchBarState extends State<AppSearchBar> {
   void didUpdateWidget(covariant AppSearchBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.controller != oldWidget.controller) {
-      oldWidget.controller?.removeListener(_handleTextChange);
+      try {
+        oldWidget.controller?.removeListener(_handleTextChange);
+      } catch (_) {}
       if (widget.controller != null) {
         if (_ownsController) {
           _internalController.dispose();
@@ -85,7 +87,9 @@ class _AppSearchBarState extends State<AppSearchBar> {
 
   @override
   void dispose() {
-    _internalController.removeListener(_handleTextChange);
+    try {
+      _internalController.removeListener(_handleTextChange);
+    } catch (_) {}
     if (_ownsController) {
       _internalController.dispose();
     }
@@ -93,6 +97,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
   }
 
   void _handleTextChange() {
+    if (!mounted) return;
     final hasText = _internalController.text.isNotEmpty;
     if (_hasText != hasText) {
       setState(() {

@@ -1,4 +1,4 @@
-import 'wallet_transaction_item.dart';
+import 'package:tknowage/features/wallet/domain/models/wallet_payouts_data.dart';
 
 /// Aggregated domain model representing the complete Wallet screen state.
 ///
@@ -7,33 +7,51 @@ class WalletFeedData {
   final double availableBalance;
   final double pendingPayouts;
   final double totalEarned;
+  final double monthlyRevenue;
+  final List<EarningsDataPoint> earningsPoints;
+  final bool isBankLinked;
   final List<WalletTransactionItem> transactions;
 
   const WalletFeedData({
     required this.availableBalance,
     required this.pendingPayouts,
     required this.totalEarned,
+    this.monthlyRevenue = 840.0,
+    this.earningsPoints = const [],
+    this.isBankLinked = true,
     required this.transactions,
   });
 
-  bool get isEmpty => transactions.isEmpty && availableBalance == 0;
+  bool get isEmpty =>
+      transactions.isEmpty &&
+      availableBalance == 0 &&
+      pendingPayouts == 0 &&
+      totalEarned == 0;
 
   String get formattedBalance => '₹${availableBalance.toStringAsFixed(2)}';
   String get formattedPendingPayouts =>
       '₹${pendingPayouts.toStringAsFixed(2)}';
   String get formattedTotalEarned =>
       '₹${totalEarned.toStringAsFixed(2)}';
+  String get formattedMonthlyRevenue =>
+      '₹${monthlyRevenue.toStringAsFixed(2)}';
 
   WalletFeedData copyWith({
     double? availableBalance,
     double? pendingPayouts,
     double? totalEarned,
+    double? monthlyRevenue,
+    List<EarningsDataPoint>? earningsPoints,
+    bool? isBankLinked,
     List<WalletTransactionItem>? transactions,
   }) {
     return WalletFeedData(
       availableBalance: availableBalance ?? this.availableBalance,
       pendingPayouts: pendingPayouts ?? this.pendingPayouts,
       totalEarned: totalEarned ?? this.totalEarned,
+      monthlyRevenue: monthlyRevenue ?? this.monthlyRevenue,
+      earningsPoints: earningsPoints ?? this.earningsPoints,
+      isBankLinked: isBankLinked ?? this.isBankLinked,
       transactions: transactions ?? this.transactions,
     );
   }
@@ -42,13 +60,22 @@ class WalletFeedData {
     'availableBalance': availableBalance,
     'pendingPayouts': pendingPayouts,
     'totalEarned': totalEarned,
+    'monthlyRevenue': monthlyRevenue,
+    'earningsPoints': earningsPoints.map((e) => e.toJson()).toList(),
+    'isBankLinked': isBankLinked,
     'transactions': transactions.map((e) => e.toJson()).toList(),
   };
 
   factory WalletFeedData.fromJson(Map<String, dynamic> json) => WalletFeedData(
-    availableBalance: (json['availableBalance'] as num).toDouble(),
-    pendingPayouts: (json['pendingPayouts'] as num).toDouble(),
-    totalEarned: (json['totalEarned'] as num).toDouble(),
+    availableBalance: (json['availableBalance'] as num?)?.toDouble() ?? 0.0,
+    pendingPayouts: (json['pendingPayouts'] as num?)?.toDouble() ?? 0.0,
+    totalEarned: (json['totalEarned'] as num?)?.toDouble() ?? 0.0,
+    monthlyRevenue: (json['monthlyRevenue'] as num?)?.toDouble() ?? 840.0,
+    earningsPoints: (json['earningsPoints'] as List<dynamic>?)
+            ?.map((e) => EarningsDataPoint.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    isBankLinked: json['isBankLinked'] as bool? ?? true,
     transactions: (json['transactions'] as List<dynamic>? ?? [])
         .map((e) => WalletTransactionItem.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -62,6 +89,9 @@ class WalletFeedData {
           availableBalance == other.availableBalance &&
           pendingPayouts == other.pendingPayouts &&
           totalEarned == other.totalEarned &&
+          monthlyRevenue == other.monthlyRevenue &&
+          isBankLinked == other.isBankLinked &&
+          _listEquals(earningsPoints, other.earningsPoints) &&
           _listEquals(transactions, other.transactions);
 
   @override
@@ -69,6 +99,9 @@ class WalletFeedData {
     availableBalance,
     pendingPayouts,
     totalEarned,
+    monthlyRevenue,
+    isBankLinked,
+    Object.hashAll(earningsPoints),
     Object.hashAll(transactions),
   );
 

@@ -58,37 +58,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
-      title: 'T9A',
-      leading: IconButton(
-        onPressed: () {
-          _showMessage('Menu clicked');
-        },
-        icon: Icon(Icons.menu_rounded, color: colors.onSurfaceVariant),
-      ),
-      actions: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: colors.primaryContainer, width: 2),
-          ),
-          child: ClipOval(
-            child: Image.network(
-              AppNetworkImages.avatarProfile,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return ColoredBox(
-                  color: colors.surfaceContainer,
-                  child: Icon(Icons.person_rounded, color: colors.primary),
-                );
-              },
-            ),
-          ),
-        ),
-      ],
+      title: 'Profile',
       maxWidth: 700,
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      onRefresh: () => ref.read(profileControllerProvider.notifier).refresh(),
       body: AsyncStateView<UserProfile>(
         value: profileState,
         loading: const ProfileLoadingSkeleton(),
@@ -99,19 +72,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ? user.profileImageUrl
               : AppNetworkImages.avatarProfile;
 
-          return RefreshIndicator(
-            onRefresh: () =>
-                ref.read(profileControllerProvider.notifier).refresh(),
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                children: [
-                  ProfileHeaderCard(
-                    profileImage: profileImg,
-                    name: user.name,
-                    membershipStatus: user.membershipStatus,
-                    onEditProfile: () => _openEditProfile(user),
-                  ),
+          return Column(
+            children: [
+              ProfileHeaderCard(
+                profileImage: profileImg,
+                name: user.name,
+                membershipStatus: user.membershipStatus,
+                onEditProfile: () => _openEditProfile(user),
+              ),
                   const SizedBox(height: 28),
                   ProfileStatisticsSection(
                     booksRented: '${user.booksRented}',
@@ -137,7 +105,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ProfileSettingsTile(
                         icon: Icons.account_balance_wallet_outlined,
                         title: 'Wallet & Payouts',
-                        onTap: () => AppNavigator.toWalletPayouts(context),
+                        onTap: () => AppNavigator.toWallet(context),
                       ),
                       ProfileSettingsTile(
                         icon: Icons.menu_book_outlined,
@@ -208,10 +176,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                 ],
-              ),
-            ),
-          );
-        },
+              );
+            },
       ),
     );
   }

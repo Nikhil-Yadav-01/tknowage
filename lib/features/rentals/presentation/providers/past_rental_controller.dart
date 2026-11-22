@@ -6,14 +6,20 @@ import '../../domain/repositories/rentals_repository.dart';
 
 export '../../domain/models/past_rental_details.dart';
 
-/// Immutable query parameter for family provider lookup.
+/// Immutable query parameter for family provider lookup and navigation.
 class PastRentalQuery {
   final String rentalId;
   final String bookTitle;
+  final String imageUrl;
+  final String returnedDate;
+  final String totalPaid;
 
   const PastRentalQuery({
     this.rentalId = '',
     this.bookTitle = '',
+    this.imageUrl = '',
+    this.returnedDate = '',
+    this.totalPaid = '',
   });
 
   @override

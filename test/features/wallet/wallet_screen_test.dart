@@ -10,8 +10,10 @@ import 'package:tknowage/features/wallet/data/repositories/wallet_repository_pro
 import 'package:tknowage/features/wallet/domain/models/wallet_feed_data.dart';
 import 'package:tknowage/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:tknowage/features/wallet/presentation/wallet_screen.dart';
+import 'package:tknowage/features/wallet/presentation/widgets/earnings_chart_section.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/wallet_loading_skeleton.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/wallet_quick_stats.dart';
+import 'package:tknowage/features/wallet/presentation/widgets/wallet_security_card.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/wallet_summary_card.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/wallet_transaction_history.dart';
 import 'package:tknowage/shared/presentation/components/empty_view.dart';
@@ -98,7 +100,9 @@ void main() {
 
       expect(find.byType(WalletSummaryCard), findsOneWidget);
       expect(find.byType(WalletQuickStatsSection), findsOneWidget);
+      expect(find.byType(EarningsChartSection), findsOneWidget);
       expect(find.byType(WalletTransactionHistorySection), findsOneWidget);
+      expect(find.byType(WalletSecurityCard), findsOneWidget);
       expect(find.text('₹2450.00'), findsOneWidget);
       expect(find.text('Rental Earnings - Atomic Habits'), findsOneWidget);
     });

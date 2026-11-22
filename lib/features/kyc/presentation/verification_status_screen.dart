@@ -48,15 +48,12 @@ class VerificationStatusScreen extends ConsumerWidget {
         title: 'T9A',
         maxWidth: 480,
         padding: const EdgeInsets.fromLTRB(20, 23, 20, 32),
-        body: RefreshIndicator(
-          onRefresh: () => ref
-              .read(verificationStatusControllerProvider(query).notifier)
-              .refresh(),
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+        onRefresh: () => ref
+            .read(verificationStatusControllerProvider(query).notifier)
+            .refresh(),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
                 const Center(child: StatusIllustration()),
                 const SizedBox(height: 14),
                 Text(
@@ -130,8 +127,6 @@ class VerificationStatusScreen extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
-        ),
       ),
     );
   }

@@ -116,7 +116,7 @@ class _PaymentVerificationScreenState
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
-      title: 'T9A',
+      title: 'Payment Verification',
       maxWidth: 600,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       body: AsyncStateView<PaymentVerificationData>(
@@ -143,16 +143,7 @@ class _PaymentVerificationScreenState
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Payment Verification',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: colors.onSurface,
-                ),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
                 'Securely verify your payout details to receive '
                 'earnings from your book sales.',

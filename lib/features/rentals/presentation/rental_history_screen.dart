@@ -68,11 +68,7 @@ class _RentalHistoryScreenState extends ConsumerState<RentalHistoryScreen> {
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
-      title: 'T9A',
-      leading: IconButton(
-        icon: Icon(Icons.arrow_back_rounded, color: colors.primary),
-        onPressed: () => AppNavigator.maybePop(context),
-      ),
+      title: 'Rental History',
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 20),

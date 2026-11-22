@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../features/explore/presentation/widgets/search_models.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
 import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
-import 'app_navigation_service.dart';
-import 'go_router_navigation_service.dart';
+import 'service/app_navigation_service.dart';
+import 'service/go_router_navigation_service.dart';
 
 /// Centralized Router-Agnostic Navigation Facade for T9A.
 ///
@@ -148,9 +148,6 @@ class AppNavigator {
       );
 
   // Wallet Routes
-  static void toWalletPayouts(BuildContext context) =>
-      service.toWalletPayouts(context);
-
   static void toPayoutMethods(
     BuildContext context, {
     PayoutMethodItem? initialBank,

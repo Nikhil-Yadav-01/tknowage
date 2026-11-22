@@ -39,19 +39,15 @@ class BankSetupScreen extends ConsumerWidget {
       title: 'Bank Setup',
       maxWidth: 520,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      onRefresh: () => ref.read(bankSetupControllerProvider.notifier).refresh(),
       body: AsyncStateView<BankSetupContent>(
         value: asyncContent,
         loading: const BankSetupLoadingSkeleton(),
         onRetry: () =>
             ref.read(bankSetupControllerProvider.notifier).refresh(),
         builder: (content) {
-          return RefreshIndicator(
-            onRefresh: () =>
-                ref.read(bankSetupControllerProvider.notifier).refresh(),
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                children: [
+          return Column(
+            children: [
                   const SizedBox(height: 20),
                   const BankFloatingIllustration(),
                   const SizedBox(height: 25),
@@ -103,10 +99,8 @@ class BankSetupScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-              ),
-            ),
-          );
-        },
+              );
+            },
       ),
     );
   }

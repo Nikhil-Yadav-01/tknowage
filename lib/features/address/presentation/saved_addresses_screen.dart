@@ -6,7 +6,6 @@ import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'providers/saved_addresses_controller.dart';
-import 'widgets/address_bottom_nav.dart';
 import 'widgets/address_card.dart';
 import 'widgets/address_form_sheet.dart';
 import 'widgets/address_search_bar.dart';
@@ -23,7 +22,6 @@ class SavedAddressesScreen extends ConsumerStatefulWidget {
 
 class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
   final TextEditingController _searchController = TextEditingController();
-  int _selectedTab = 3;
 
   @override
   void dispose() {
@@ -146,19 +144,19 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
       ],
       maxWidth: 700,
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
-      bottomNavigationBar: AddressBottomNav(
-        selectedTab: _selectedTab,
-        onTabSelected: (index) {
-          setState(() {
-            _selectedTab = index;
-          });
-          if (index != 3) {
-            final tabName =
-                ['Library', 'Rentals', 'Saved', 'Account'][index];
-            context.showInfoSnackBar('$tabName navigation not connected');
-          }
-        },
-      ),
+      // bottomNavigationBar: AddressBottomNav(
+      //   selectedTab: _selectedTab,
+      //   onTabSelected: (index) {
+      //     setState(() {
+      //       _selectedTab = index;
+      //     });
+      //     if (index != 3) {
+      //       final tabName =
+      //           ['Library', 'Rentals', 'Saved', 'Account'][index];
+      //       context.showInfoSnackBar('$tabName navigation not connected');
+      //     }
+      //   },
+      // ),
       body: AsyncStateView<SavedAddressesFeedData>(
         value: state,
         loading: const SavedAddressesLoadingSkeleton(),

@@ -33,6 +33,7 @@ class FullPageShell extends StatelessWidget {
   final FloatingActionButtonLocation? floatingActionButtonLocation;
   final Widget? overlay;
   final bool? resizeToAvoidBottomInset;
+  final RefreshCallback? onRefresh;
 
   const FullPageShell({
     super.key,
@@ -56,6 +57,7 @@ class FullPageShell extends StatelessWidget {
     this.floatingActionButtonLocation,
     this.overlay,
     this.resizeToAvoidBottomInset,
+    this.onRefresh,
   });
 
   @override
@@ -76,26 +78,38 @@ class FullPageShell extends StatelessWidget {
                 if (constraints.maxHeight < 70) {
                   return const SizedBox.shrink();
                 }
+
+                Widget scrollableContent = hasOwnScroll
+                    ? body
+                    : SingleChildScrollView(
+                        physics: onRefresh != null
+                            ? const AlwaysScrollableScrollPhysics()
+                            : null,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: padding,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: maxWidth,
+                            ),
+                            child: body,
+                          ),
+                        ),
+                      );
+
+                if (onRefresh != null) {
+                  scrollableContent = RefreshIndicator(
+                    onRefresh: onRefresh!,
+                    color: context.colors.primary,
+                    child: scrollableContent,
+                  );
+                }
+
                 return Column(
                   children: [
                     if (showHeader) _buildTopAppBar(context),
-                    Expanded(
-                      child: hasOwnScroll
-                          ? body
-                          : SingleChildScrollView(
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
-                              padding: padding,
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth: maxWidth,
-                                  ),
-                                  child: body,
-                                ),
-                              ),
-                            ),
-                    ),
+                    Expanded(child: scrollableContent),
                   ],
                 );
               },

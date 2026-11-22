@@ -65,15 +65,14 @@ lib/
 │   ├── constants/              # Asset paths, images, strings, typography constants
 │   ├── design/                 # Durations, animations, sizes
 │   ├── navigation/             # Unified Navigation & Routing System
-│   │   ├── navigation.dart     # Single barrel export
 │   │   ├── app_navigator.dart  # Public static facade (AppNavigator.toX / context.nav.toX)
-│   │   ├── app_navigation_service.dart # Abstract navigation contract
-│   │   ├── go_router_navigation_service.dart # Backing engine implementation
-│   │   ├── app_router.dart     # GoRouter configuration & routes
+│   │   ├── app_router.dart     # GoRouter configuration & StatefulShellRoute
 │   │   ├── app_routes.dart     # URL path constants
-│   │   ├── route_arguments.dart# Typed route argument containers
-│   │   ├── route_guards.dart   # Auth guard blueprint (for future auth phase)
-│   │   └── page_transitions.dart # Declarative page transitions
+│   │   ├── page_transitions.dart # Declarative page transitions
+│   │   ├── route_guards.dart   # Role & guest route access control
+│   │   └── service/            # Framework-agnostic navigation engine
+│   │       ├── app_navigation_service.dart       # Abstract navigation contract
+│   │       └── go_router_navigation_service.dart # GoRouter concrete implementation
 │   ├── theme/                  # Color schemes, ThemeData, dark/light definitions
 │   └── utils/                  # Currency formatters, date utilities, context extensions
 │
@@ -89,7 +88,6 @@ lib/
     ├── explore/                # Search, categories, filter sheets
     ├── home/                   # Home dashboard, trending, partner cafes
     ├── kyc/                    # KYC status, document selection, Aadhaar, Passport, Selfie
-    ├── navigation/             # NavigationScreen (STANDALONE 5-tab shell)
     ├── profile/                # User profile, account actions, dialogs
     ├── rentals/                # Rental history, active rental details, past rental details
     ├── returns/                # Book return flow & drop point selection
@@ -146,9 +144,9 @@ flowchart LR
 
 ### Key Principles:
 1. **Zero Direct Router Imports in Screens**: Screens never import `go_router` or call `Navigator.of(context)`.
-2. **Untouched NavigationScreen**: `lib/features/navigation/presentation/navigation_screen.dart` is registered at `/home` and acts as a standalone shell managing its 5 internal tabs.
+2. **Native StatefulShellRoute**: Main application 5-tab shell is managed declaratively by GoRouter's `StatefulShellRoute.indexedStack`, directly wrapping `AdaptiveNavigationShell`.
 3. **Resilient Pop & Fallback**: `AppNavigator.pop` safely pops modal dialogs and bottom sheets via Flutter's `Navigator` before falling back to `GoRouter.pop()`.
-4. **Typed Arguments**: Parameters are strictly typed in `lib/core/navigation/route_arguments.dart`.
+4. **Single-Source Typed Models**: Navigation parameters are strictly typed using feature domain query models (`BookDetailsQuery`, `SearchResultsQuery`, etc.), eliminating redundant argument containers.
 
 ---
 

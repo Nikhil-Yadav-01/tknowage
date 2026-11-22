@@ -26,6 +26,7 @@ class KycStepShell extends StatelessWidget {
   final double maxWidth;
   final EdgeInsetsGeometry padding;
   final Color? backgroundColor;
+  final RefreshCallback? onRefresh;
 
   const KycStepShell({
     super.key,
@@ -46,6 +47,7 @@ class KycStepShell extends StatelessWidget {
     this.maxWidth = AppSizes.formMaxWidth,
     this.padding = const EdgeInsets.fromLTRB(20, 20, 20, 32),
     this.backgroundColor,
+    this.onRefresh,
   });
 
   @override
@@ -85,62 +87,62 @@ class KycStepShell extends StatelessWidget {
           ),
         ),
         centerTitle: centerTitle,
-        actions:
-            actions ??
-            [
-              Padding(
-                padding: const EdgeInsets.only(right: 18),
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: colors.surfaceContainerHighest,
-                  child: Icon(
-                    Icons.person_outline,
-                    color: colors.primary,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ],
+        actions: actions,
         bottom: bottom,
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
-          child: SingleChildScrollView(
-            padding: padding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (currentStep != null) ...[
-                  _buildStepIndicator(context),
-                  const SizedBox(height: 24),
-                ],
-                if (stepTitle != null) ...[
-                  Text(
-                    stepTitle!,
-                    textAlign: stepTitleAlign,
-                    style: AppTypography.headlineMedium.copyWith(
-                      color: colors.primary,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+          child: () {
+            Widget scrollContent = SingleChildScrollView(
+              physics: onRefresh != null
+                  ? const AlwaysScrollableScrollPhysics()
+                  : null,
+              padding: padding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (currentStep != null) ...[
+                    _buildStepIndicator(context),
+                    const SizedBox(height: 24),
+                  ],
+                  if (stepTitle != null) ...[
+                    Text(
+                      stepTitle!,
+                      textAlign: stepTitleAlign,
+                      style: AppTypography.headlineMedium.copyWith(
+                        color: colors.primary,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (stepSubtitle != null) ...[
-                  Text(
-                    stepSubtitle!,
-                    textAlign: stepTitleAlign,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: colors.onSurfaceVariant,
+                    const SizedBox(height: 8),
+                  ],
+                  if (stepSubtitle != null) ...[
+                    Text(
+                      stepSubtitle!,
+                      textAlign: stepTitleAlign,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 24),
+                  ],
+                  body,
                 ],
-                body,
-              ],
-            ),
-          ),
+              ),
+            );
+
+            if (onRefresh != null) {
+              scrollContent = RefreshIndicator(
+                onRefresh: onRefresh!,
+                color: colors.primary,
+                child: scrollContent,
+              );
+            }
+
+            return scrollContent;
+          }(),
         ),
       ),
       bottomNavigationBar: bottomButton != null

@@ -148,6 +148,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       backgroundColor: context.theme.scaffoldBackgroundColor,
       title: 'Book Details',
       onBack: _handleBack,
+      onRefresh: _handleRefresh,
       actions: [
         IconButton(
           onPressed: _handleShare,
@@ -177,24 +178,17 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
               .map((loc) => loc.toAvailabilityItem())
               .toList();
 
-          return RefreshIndicator(
-            onRefresh: _handleRefresh,
-            color: colors.primary,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BookHeroSection(
-                    title: book.title,
-                    author: book.author,
-                    coverImageUrl: book.coverImageUrl,
-                  ),
-                  const SizedBox(height: 24),
-                  _buildDetailsLayout(book, availabilityItems),
-                ],
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BookHeroSection(
+                title: book.title,
+                author: book.author,
+                coverImageUrl: book.coverImageUrl,
               ),
-            ),
+              const SizedBox(height: 24),
+              _buildDetailsLayout(book, availabilityItems),
+            ],
           );
         },
       ),

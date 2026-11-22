@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tknowage/core/navigation/app_navigation_service.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/kyc/data/repositories/kyc_repository_provider.dart';
@@ -138,8 +138,6 @@ class TestPassportNavigationService implements AppNavigationService {
       KycReviewStatus status = KycReviewStatus.underReview,
       String? capturedSelfiePath,
       bool submissionConfirmed = false}) {}
-  @override
-  void toWalletPayouts(BuildContext context) {}
   @override
   void toPayoutMethods(BuildContext context,
       {PayoutMethodItem? initialBank,

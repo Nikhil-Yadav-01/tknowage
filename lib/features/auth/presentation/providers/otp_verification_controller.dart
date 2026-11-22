@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../data/repositories/auth_repository_provider.dart';
 import '../../domain/models/otp_verification_state.dart';
+import 'auth_session_provider.dart';
 
 /// Controller managing OTP entry, countdown timer, resend, and verification.
 class OtpVerificationController
@@ -88,7 +89,7 @@ class OtpVerificationController
 
     try {
       final repo = ref.read(authRepositoryProvider);
-      await repo.verifyOtp(
+      final user = await repo.verifyOtp(
         phoneNumber: arg,
         otp: state.otp,
       );
@@ -98,6 +99,7 @@ class OtpVerificationController
         isVerifying: false,
         isSuccess: true,
       );
+      ref.read(authSessionProvider.notifier).signIn(user);
       return true;
     } catch (e) {
       final msg = e is AppFailure ? e.message : e.toString();

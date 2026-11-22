@@ -4,33 +4,76 @@ import '../../../../core/utils/context_extensions.dart';
 class WalletQuickStatsSection extends StatelessWidget {
   final String pendingPayouts;
   final String totalEarned;
+  final String? monthlyRevenue;
 
   const WalletQuickStatsSection({
     super.key,
     this.pendingPayouts = '₹450.00',
     this.totalEarned = '₹12,890.00',
+    this.monthlyRevenue,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: WalletQuickStatCard(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cards = [
+          WalletQuickStatCard(
             icon: Icons.schedule_rounded,
             title: 'Pending Payouts',
             amount: pendingPayouts,
           ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: WalletQuickStatCard(
+          WalletQuickStatCard(
             icon: Icons.trending_up_rounded,
             title: 'Total Earned',
             amount: totalEarned,
           ),
-        ),
-      ],
+          if (monthlyRevenue != null)
+            WalletQuickStatCard(
+              icon: Icons.calendar_today_rounded,
+              title: 'Monthly Revenue',
+              amount: monthlyRevenue!,
+            ),
+        ];
+
+        if (constraints.maxWidth < 600) {
+          if (monthlyRevenue == null) {
+            return Row(
+              children: [
+                Expanded(child: cards[0]),
+                const SizedBox(width: 14),
+                Expanded(child: cards[1]),
+              ],
+            );
+          }
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: cards[0]),
+                  const SizedBox(width: 12),
+                  Expanded(child: cards[1]),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, child: cards[2]),
+            ],
+          );
+        }
+
+        return Row(
+          children: cards
+              .map((c) => Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: c == cards.last ? 0 : 14,
+                      ),
+                      child: c,
+                    ),
+                  ))
+              .toList(),
+        );
+      },
     );
   }
 }

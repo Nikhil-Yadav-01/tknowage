@@ -29,14 +29,16 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final hasScrollable = Scrollable.maybeOf(context) != null;
 
-    return Center(
-      child: SingleChildScrollView(
+    final content = Center(
+      child: Padding(
         padding: AppPadding.p24,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               if (imagePath != null)
                 ClipRRect(
@@ -111,5 +113,11 @@ class ErrorView extends StatelessWidget {
         ),
       ),
     );
+
+    if (hasScrollable) {
+      return content;
+    }
+
+    return SingleChildScrollView(child: content);
   }
 }

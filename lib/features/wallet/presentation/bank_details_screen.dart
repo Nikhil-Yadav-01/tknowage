@@ -79,7 +79,7 @@ class _BankDetailsScreenState extends ConsumerState<BankDetailsScreen> {
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
-      title: 'T9A',
+      title: 'Bank Details',
       maxWidth: 600,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
       body: Form(
@@ -87,15 +87,6 @@ class _BankDetailsScreenState extends ConsumerState<BankDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Bank Details',
-              style: TextStyle(
-                fontSize: 28,
-                color: colors.onSurface,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
             Text(
               'Add your account for ₹ (INR) transactions and payouts.',
               style: TextStyle(color: colors.onSurfaceVariant),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tknowage/core/navigation/app_navigation_service.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
@@ -145,8 +145,6 @@ class TestAuthNavigationService implements AppNavigationService {
     String? capturedSelfiePath,
     bool submissionConfirmed = false,
   }) {}
-  @override
-  void toWalletPayouts(BuildContext context) {}
   @override
   void toPayoutMethods(BuildContext context,
       {PayoutMethodItem? initialBank,

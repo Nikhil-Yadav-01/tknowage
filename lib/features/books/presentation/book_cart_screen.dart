@@ -91,6 +91,7 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
       title: 'My Cart',
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       maxWidth: 720,
+      onRefresh: _handleRefresh,
       actions: [
         cartState.maybeWhen(
           data: (cart) => cart.isNotEmpty
@@ -137,14 +138,9 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
           ),
         ),
         builder: (cart) {
-          return RefreshIndicator(
-            onRefresh: _handleRefresh,
-            color: colors.primary,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -181,10 +177,8 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
                   const SizedBox(height: 20),
                   _buildOrderSummaryCard(cart),
                 ],
-              ),
-            ),
-          );
-        },
+              );
+            },
       ),
     );
   }

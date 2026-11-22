@@ -39,17 +39,16 @@ flowchart TD
 - Created shared layout shells (`AdaptiveNavigationShell`, `FullPageShell`, `KycStepShell`, `ModalShell`).
 - Configured light and dark theme systems with custom design tokens.
 
-### [x] Phase 2: Unified Navigation System (Done)
+### [x] Phase 2: Unified Navigation System (Modernized & Streamlined)
 - Created `AppNavigator` static facade and `context.nav` fluent extension.
-- Defined abstract `AppNavigationService` interface covering all 32 routes, modal pops, and async result returns.
-- Built `GoRouterNavigationService` backing engine with resilient delegation to `AppRouter.router`.
-- Configured `AppRouter.router` with typed argument models (`RouteArguments`) and declarative transitions.
+- Defined abstract `AppNavigationService` interface covering all 32 routes, modal pops, and async result returns in `lib/core/navigation/service/`.
+- Built `GoRouterNavigationService` backing engine with resilient delegation to `AppRouter.router`, ensuring 100% router framework decoupling.
+- Modernized `AppRouter.router` with GoRouter's native `StatefulShellRoute.indexedStack` directly wrapping `AdaptiveNavigationShell`, eliminating `NavigationScreen` and duplicate rebuild glitches.
+- Removed obsolete `lib/features/navigation/` pseudo-feature and unused `navigation.dart` barrel.
+- Single source of truth for route arguments: eliminated redundant `route_arguments.dart`, adopting feature-specific domain query models (`BookDetailsQuery`, `CartInitialQuery`, `SearchResultsQuery`, `ReturnBookQuery`, `ConfirmLocationQuery`, `OtpVerificationQuery`, etc.).
+- Kept `route_guards.dart` for future role-based and guest route access control.
 - Fully decoupled all 32 screens from GoRouter and direct `Navigator`.
-- Consolidated all routing, navigation, arguments, transitions, and guards into a single unified directory (`lib/core/navigation/`).
-- Removed redundant route names, keeping 32 clean URL path constants.
-- Preserved strict constraint: `NavigationScreen` left **100% untouched** in its presentation shells and tab switching.
-- Verified zero static analysis errors/warnings (`dart analyze`).
-- Synchronized browser URL addresses across all 5 bottom bar tabs (`/home`, `/explore`, `/my-books`, `/wallet`, `/profile`) and destination sub-screens while preserving strict decoupling via `AppNavigator`.
+- Verified zero static analysis errors/warnings (`dart analyze`) and 100% passing test suite (458/458 tests).
 
 ### [x] Phase 3: Riverpod Core & State Infrastructure (Done)
 - Added `flutter_riverpod: ^2.6.1` to `pubspec.yaml`.

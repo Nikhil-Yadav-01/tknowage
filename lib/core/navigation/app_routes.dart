@@ -33,7 +33,6 @@ class AppRoutes {
   static const String kycVerificationStatus = '/kyc/verification-status';
 
   // Wallet
-  static const String walletPayouts = '/wallet/payouts';
   static const String payoutMethods = '/wallet/payout-methods';
   static const String bankDetails = '/wallet/bank-details';
   static const String bankSetup = '/wallet/bank-setup';

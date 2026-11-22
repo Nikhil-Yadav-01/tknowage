@@ -104,3 +104,15 @@ class CheckoutOrder {
         placedAt,
       );
 }
+
+class BookCheckoutQuery {
+  final String bookTitle;
+  final double total;
+  final bool isRental;
+
+  const BookCheckoutQuery({
+    required this.bookTitle,
+    required this.total,
+    this.isRental = false,
+  });
+}

@@ -6,14 +6,20 @@ import '../../domain/repositories/returns_repository.dart';
 
 export '../../domain/models/return_book_order.dart';
 
-/// Immutable query parameter for family provider lookup.
+/// Immutable query parameter for family provider lookup and navigation.
 class ReturnBookQuery {
   final String rentalId;
   final String bookTitle;
+  final String author;
+  final String dueText;
+  final String? bookImageUrl;
 
   const ReturnBookQuery({
     this.rentalId = '',
     this.bookTitle = '',
+    this.author = '',
+    this.dueText = '',
+    this.bookImageUrl,
   });
 
   @override

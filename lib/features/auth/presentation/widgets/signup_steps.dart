@@ -1124,16 +1124,19 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return SwitchListTile.adaptive(
-      contentPadding: EdgeInsets.zero,
-      secondary: Icon(icon, color: colors.onSurfaceVariant),
-      title: Text(
-        title,
-        style: TextStyle(color: colors.onSurface, fontSize: 15),
+    return Material(
+      color: Colors.transparent,
+      child: SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        secondary: Icon(icon, color: colors.onSurfaceVariant),
+        title: Text(
+          title,
+          style: TextStyle(color: colors.onSurface, fontSize: 15),
+        ),
+        value: value,
+        activeTrackColor: colors.primary,
+        onChanged: onChanged,
       ),
-      value: value,
-      activeTrackColor: colors.primary,
-      onChanged: onChanged,
     );
   }
 }

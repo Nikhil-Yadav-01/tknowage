@@ -80,13 +80,16 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
+        fit: StackFit.expand,
         children: [
           AnimatedBuilder(
             animation: _loadingController,
             builder: (context, _) => _buildAnimatedBackground(),
           ),
           Container(color: Colors.black.withValues(alpha: 0.20)),
-          SafeArea(child: _buildSplashContent()),
+          Positioned.fill(
+            child: SafeArea(child: _buildSplashContent()),
+          ),
         ],
       ),
     );

@@ -182,6 +182,9 @@ class MockWalletRepository implements WalletRepository {
       availableBalance: _balance,
       pendingPayouts: _pendingPayouts,
       totalEarned: _totalEarned,
+      monthlyRevenue: 840.0,
+      earningsPoints: defaultPayoutsData.earningsPoints,
+      isBankLinked: true,
       transactions: List.unmodifiable(_transactions),
     );
   }
