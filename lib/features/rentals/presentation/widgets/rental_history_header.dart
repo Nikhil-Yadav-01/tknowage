@@ -23,24 +23,9 @@ class RentalHistoryHeader extends StatelessWidget {
     final colors = context.colors;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'My Rentals',
-                style: TextStyle(
-                  color: colors.onSurface,
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Icon(Icons.history_edu, color: colors.primary, size: 28),
-            ],
-          ),
-          const SizedBox(height: 24),
           TextField(
             onChanged: onSearchChanged,
             decoration: InputDecoration(
