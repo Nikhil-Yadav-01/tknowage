@@ -7,7 +7,6 @@ import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'providers/rental_history_controller.dart';
-import 'widgets/rental_history_bottom_nav.dart';
 import 'widgets/rental_history_card.dart';
 import 'widgets/rental_history_header.dart';
 import 'widgets/rental_loading_skeleton.dart';
@@ -24,23 +23,6 @@ class RentalHistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _RentalHistoryScreenState extends ConsumerState<RentalHistoryScreen> {
-  void _handleBottomNavTap(int index) {
-    switch (index) {
-      case 0:
-        AppNavigator.toExplore(context);
-        break;
-      case 1:
-        // Already on rentals
-        break;
-      case 2:
-        AppNavigator.toHome(context);
-        break;
-      case 3:
-        AppNavigator.toProfile(context);
-        break;
-    }
-  }
-
   void _handleRentalTap(RentalHistoryItem item) {
     if (item.status == 'Completed') {
       AppNavigator.toPastRentalDetails(
@@ -132,10 +114,6 @@ class _RentalHistoryScreenState extends ConsumerState<RentalHistoryScreen> {
             ),
           ),
         ],
-      ),
-      bottomNavigationBar: RentalHistoryBottomNav(
-        selectedIndex: 1,
-        onIndexSelected: _handleBottomNavTap,
       ),
     );
   }
