@@ -40,7 +40,7 @@ class MyBooksActiveTab extends StatelessWidget {
                 crossAxisCount: columns,
                 crossAxisSpacing: 18,
                 mainAxisSpacing: 18,
-                mainAxisExtent: 230,
+                mainAxisExtent: 255,
               ),
               itemBuilder: (context, index) {
                 final ActiveBook book = books[index];
@@ -111,7 +111,7 @@ class MyBooksActiveBookCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: colors.outline, fontSize: 11),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       Row(
                         children: [
                           Icon(
@@ -119,12 +119,14 @@ class MyBooksActiveBookCard extends StatelessWidget {
                                 ? Icons.priority_high_rounded
                                 : Icons.schedule_rounded,
                             color: book.urgent ? colors.error : colors.primary,
-                            size: 17,
+                            size: 16,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               book.remainingText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: book.urgent
                                     ? colors.error
@@ -158,12 +160,12 @@ class MyBooksActiveBookCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(20),
                         child: LinearProgressIndicator(
                           value: book.progress,
-                          minHeight: 6,
+                          minHeight: 5,
                           backgroundColor: colors.surfaceContainer,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             colors.primary,

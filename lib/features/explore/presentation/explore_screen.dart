@@ -48,8 +48,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 
   void _openBookDetails({
-    String title = "Atomic Habits",
-    String author = "James Clear",
+    required String title,
+    required String author,
   }) {
     AppNavigator.toBookDetails(context, bookTitle: title, author: author);
   }

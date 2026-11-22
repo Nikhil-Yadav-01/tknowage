@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../constants/app_network_images.dart';
 import 'app_routes.dart';
 import 'page_transitions.dart';
 import 'route_guards.dart';
@@ -208,10 +207,10 @@ class AppRouter {
           final titleParam = state.uri.queryParameters['title'];
           final authorParam = state.uri.queryParameters['author'];
           return BookDetailsScreen(
-            bookTitle: query?.bookTitle ?? titleParam ?? 'Book Details',
+            bookTitle: query?.bookTitle ?? titleParam ?? '',
             author: query?.author ?? authorParam ?? '',
-            buyPrice: query?.buyPrice ?? 349,
-            rentPrice: query?.rentPrice ?? 15,
+            buyPrice: query?.buyPrice ?? 0,
+            rentPrice: query?.rentPrice ?? 0,
           );
         },
       ),
@@ -325,7 +324,7 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.activeRentalDetails,
-        builder: (context, state) => const ActiveRentalDetailsScreen(),
+        builder: (context, state) => const ActiveRentalDetailsScreen(rentalId: '',),
       ),
       GoRoute(
         path: AppRoutes.pastRentalDetails,
@@ -333,9 +332,7 @@ class AppRouter {
           final query = state.extra as PastRentalQuery?;
           return PastRentalDetailsScreen(
             bookTitle: query?.bookTitle ?? '',
-            imageUrl: query?.imageUrl ?? '',
-            returnedDate: query?.returnedDate ?? '',
-            totalPaid: query?.totalPaid ?? '',
+            rentalId: query?.rentalId ?? '',
           );
         },
       ),
@@ -346,10 +343,8 @@ class AppRouter {
         builder: (context, state) {
           final query = state.extra as ReturnBookQuery?;
           return ReturnBookScreen(
-            bookTitle: query?.bookTitle ?? 'The Midnight Library',
-            author: query?.author ?? 'Matt Haig',
-            dueText: query?.dueText ?? 'Due in 2 days',
-            bookImageUrl: query?.bookImageUrl ?? AppNetworkImages.bookMidnightLibrary,
+            bookTitle: query?.bookTitle ?? '',
+            rentalId: query?.rentalId ?? '',
           );
         },
       ),

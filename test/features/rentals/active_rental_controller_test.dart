@@ -25,7 +25,7 @@ void main() {
       expect(state.bookTitle, 'Atomic Habits');
       expect(state.author, 'James Clear');
       expect(state.cafeName, 'The Coffee Cup Cafe');
-      expect(state.totalPaid, '\u00A340.50');
+      expect(state.totalPaid, '\u20B9414');
     });
 
     test('refresh reloads details successfully', () async {

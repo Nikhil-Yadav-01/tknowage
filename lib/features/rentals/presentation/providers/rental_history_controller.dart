@@ -38,9 +38,9 @@ class RentalHistoryController
     final currentFilter = state.valueOrNull?.selectedFilter ?? 'All';
     final currentQuery = state.valueOrNull?.searchQuery ?? '';
 
-    state = const AsyncLoading();
+    state = const AsyncLoading<RentalHistoryFeedData>().copyWithPrevious(state);
 
-    state = await AsyncValue.guard(() async {
+    final nextState = await AsyncValue.guard(() async {
       final repository = ref.read(rentalsRepositoryProvider);
       final feed = await repository.getRentalHistory(
         filter: currentFilter,
@@ -51,6 +51,8 @@ class RentalHistoryController
         searchQuery: currentQuery,
       );
     });
+
+    state = nextState;
   }
 }
 

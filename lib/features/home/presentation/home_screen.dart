@@ -28,7 +28,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  void _openBook(String title, {String author = 'James Clear'}) {
+  void _openBook(String title, {String author = ''}) {
     AppNavigator.toBookDetails(context, bookTitle: title, author: author);
   }
 
@@ -211,7 +211,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               AffordableReadsSection(
                 books: feed.affordableBooks,
-                onBookTap: (book) => _openBook(book.title),
+                onBookTap: (book) => _openBook(book.title, author: book.author ?? '='),
                 onFilterTap: () => _showMessage('Filter options clicked.'),
               ),
               CommunitySpotlightSection(

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_network_images.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class ActiveRentalBookHeader extends StatelessWidget {
@@ -11,10 +10,10 @@ class ActiveRentalBookHeader extends StatelessWidget {
 
   const ActiveRentalBookHeader({
     super.key,
-    this.bookImage = AppNetworkImages.bookAtomicHabits,
-    this.title = 'Atomic Habits',
-    this.author = 'James Clear',
-    this.categories = const ['Self-Help', 'Productivity'],
+    required this.bookImage,
+    required this.title,
+    required this.author,
+    this.categories = const [],
   });
 
   @override

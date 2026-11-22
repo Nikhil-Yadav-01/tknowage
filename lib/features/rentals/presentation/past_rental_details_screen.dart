@@ -20,32 +20,11 @@ export 'providers/past_rental_controller.dart';
 
 class PastRentalDetailsScreen extends ConsumerStatefulWidget {
   final String bookTitle;
-  final String author;
-  final String imageUrl;
-  final String returnedDate;
-  final String rentalFee;
-  final String securityDeposit;
-  final String refundedDeposit;
-  final String totalPaid;
-  final String cafeName;
-  final String cafeAddress;
-  final String cafeCity;
   final String rentalId;
 
   const PastRentalDetailsScreen({
     super.key,
-    this.bookTitle = 'The Psychology of Money',
-    this.author = 'Morgan Housel',
-    this.imageUrl =
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuDcNaOOtEtL4OapvxcsmLACQHqKYf9N20J4v3spYYSdKcIv-dhnlIwHGAbfgkaMCZwaM-FPJi_84pKJa-GQdY1Q80Wz3qX0SVbn3WLI3HwR-JDFS_19CKGutH5QpKogmu5bprs5tZLjUXHVhdIwNgYEGYlA15ziUJDtRyzzzk2Kr9PXp5yFZhNevXdK6nM8V1Oh4aHBffBKUAcMAUYNBhkqjbBX46C1MWQhFkxmYi2WA2FSJleMyT32nA',
-    this.returnedDate = 'Returned Oct 12, 2023',
-    this.rentalFee = '\u20B9249',
-    this.securityDeposit = '\u20B9500',
-    this.refundedDeposit = '-\u20B9500',
-    this.totalPaid = '\u20B9249',
-    this.cafeName = 'Blue Tokai Coffee Roasters',
-    this.cafeAddress = 'Galleria Market, DLF Phase 4',
-    this.cafeCity = 'Gurugram, Haryana 122002',
+    required this.bookTitle,
     this.rentalId = '',
   });
 
@@ -68,9 +47,14 @@ class _PastRentalDetailsScreenState
   }
 
   void _openReviewDialog() {
+    final title = ref
+            .read(pastRentalControllerProvider(_query))
+            .valueOrNull
+            ?.bookTitle ??
+        widget.bookTitle;
     showPastRentalReviewDialog(
       context,
-      bookTitle: widget.bookTitle,
+      bookTitle: title,
       onSubmit: (rating, review) async {
         await ref
             .read(pastRentalControllerProvider(_query).notifier)
@@ -93,7 +77,16 @@ class _PastRentalDetailsScreenState
           .read(pastRentalControllerProvider(_query).notifier)
           .rentAgain();
       if (!mounted) return;
-      context.showSuccessSnackBar('${widget.bookTitle} selected for rent again');
+      final title = ref
+              .read(pastRentalControllerProvider(_query))
+              .valueOrNull
+              ?.bookTitle ??
+          widget.bookTitle;
+      context.showSuccessSnackBar(
+        title.isNotEmpty
+            ? '$title selected for rent again'
+            : 'Selected for rent again',
+      );
     } catch (_) {
       if (!mounted) return;
       context.showErrorSnackBar('Failed to process rent again request');
@@ -148,47 +141,25 @@ class _PastRentalDetailsScreenState
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PastRentalBookHero(
-                      imageUrl: details.imageUrl.isNotEmpty
-                          ? details.imageUrl
-                          : widget.imageUrl,
-                      title: details.bookTitle.isNotEmpty
-                          ? details.bookTitle
-                          : widget.bookTitle,
-                      author: details.author.isNotEmpty
-                          ? details.author
-                          : widget.author,
-                      returnedDate: details.returnedDate.isNotEmpty
-                          ? details.returnedDate
-                          : widget.returnedDate,
+                      imageUrl: details.imageUrl,
+                      title: details.bookTitle,
+                      author: details.author,
+                      returnedDate: details.returnedDate,
                     ),
                     const SizedBox(height: 16),
                     PastRentalTimelineCard(items: details.timeline),
                     const SizedBox(height: 16),
                     PastRentalPaymentSummary(
-                      rentalFee: details.rentalFee.isNotEmpty
-                          ? details.rentalFee
-                          : widget.rentalFee,
-                      securityDeposit: details.securityDeposit.isNotEmpty
-                          ? details.securityDeposit
-                          : widget.securityDeposit,
-                      refundedDeposit: details.refundedDeposit.isNotEmpty
-                          ? details.refundedDeposit
-                          : widget.refundedDeposit,
-                      totalPaid: details.totalPaid.isNotEmpty
-                          ? details.totalPaid
-                          : widget.totalPaid,
+                      rentalFee: details.rentalFee,
+                      securityDeposit: details.securityDeposit,
+                      refundedDeposit: details.refundedDeposit,
+                      totalPaid: details.totalPaid,
                     ),
                     const SizedBox(height: 16),
                     PastRentalCafeDetails(
-                      cafeName: details.cafeName.isNotEmpty
-                          ? details.cafeName
-                          : widget.cafeName,
-                      cafeAddress: details.cafeAddress.isNotEmpty
-                          ? details.cafeAddress
-                          : widget.cafeAddress,
-                      cafeCity: details.cafeCity.isNotEmpty
-                          ? details.cafeCity
-                          : widget.cafeCity,
+                      cafeName: details.cafeName,
+                      cafeAddress: details.cafeAddress,
+                      cafeCity: details.cafeCity,
                       onOpenMap: () {
                         context.showInfoSnackBar('Opening caf\u00E9 location');
                       },

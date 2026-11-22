@@ -13,12 +13,12 @@ class ActiveRentalStatusCard extends StatelessWidget {
 
   const ActiveRentalStatusCard({
     super.key,
-    this.statusText = 'In Progress',
-    this.dueInText = 'Due in 3 days',
-    this.progress = 0.7,
-    this.progressPercentage = '70% Complete',
-    this.startDate = 'Started Oct 12',
-    this.dueDate = 'Due Oct 26',
+    required this.statusText,
+    required this.dueInText,
+    required this.progress,
+    required this.progressPercentage,
+    required this.startDate,
+    required this.dueDate,
   });
 
   @override

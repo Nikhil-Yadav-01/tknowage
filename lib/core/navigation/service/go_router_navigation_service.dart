@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -27,6 +28,10 @@ class GoRouterNavigationService implements AppNavigationService {
   @override
   Future<T?> push<T>(BuildContext context, String path, {Object? extra}) {
     _history.add(path);
+    if (kIsWeb && T == dynamic) {
+      go(context, path, extra: extra);
+      return Future.value(null);
+    }
     try {
       if (context.mounted) {
         return context.push<T>(path, extra: extra);

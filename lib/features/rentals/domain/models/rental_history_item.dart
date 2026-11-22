@@ -1,3 +1,5 @@
+import '../../../../core/utils/app_formatters.dart';
+
 /// Pure Dart domain model representing an individual rental item in the user's rental history.
 class RentalHistoryItem {
   final String id;
@@ -5,7 +7,7 @@ class RentalHistoryItem {
   final String author;
   final String status;
   final String description;
-  final String cost;
+  final dynamic cost;
   final String image;
 
   const RentalHistoryItem({
@@ -18,13 +20,26 @@ class RentalHistoryItem {
     required this.image,
   });
 
+  /// Numerical cost value, safely parsing from double, int, or String.
+  double get numericCost {
+    if (cost is num) return (cost as num).toDouble();
+    if (cost is String) {
+      final sanitized = (cost as String).replaceAll(RegExp(r'[^\d.]'), '');
+      return double.tryParse(sanitized) ?? 0.0;
+    }
+    return 0.0;
+  }
+
+  /// Formatted cost string using the centralized [AppFormatters.rupee] currency formatter.
+  String get formattedCost => AppFormatters.rupee(cost);
+
   RentalHistoryItem copyWith({
     String? id,
     String? title,
     String? author,
     String? status,
     String? description,
-    String? cost,
+    dynamic cost,
     String? image,
   }) {
     return RentalHistoryItem(
@@ -55,7 +70,13 @@ class RentalHistoryItem {
         author: json['author'] as String? ?? '',
         status: json['status'] as String? ?? 'Active',
         description: json['description'] as String? ?? '',
-        cost: json['cost'] as String? ?? '',
+        cost: (json['cost'] is num)
+            ? (json['cost'] as num).toDouble()
+            : double.tryParse(json['cost']
+                    ?.toString()
+                    .replaceAll(RegExp(r'[^\d.]'), '') ??
+                '') ??
+                0.0,
         image: json['image'] as String? ?? '',
       );
 

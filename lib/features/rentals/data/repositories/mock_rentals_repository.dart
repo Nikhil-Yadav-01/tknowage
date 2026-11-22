@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../../../core/constants/app_network_images.dart';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../domain/models/active_rental_details.dart';
 import '../../domain/models/past_rental_details.dart';
 import '../../domain/models/rental_history_feed_data.dart';
@@ -39,16 +40,16 @@ class MockRentalsRepository implements RentalsRepository {
     startDate: 'Started Oct 12',
     dueDate: 'Due Oct 26',
     cafeName: 'The Coffee Cup Cafe',
-    cafeAddress: '123 Brew St, London, UK',
+    cafeAddress: 'Cyber City, Phase 2, Gurugram, Haryana',
     cafeImage: AppNetworkImages.cafeCoffeeCup,
     collectionPointName: 'The Coffee Cup (Collection Point)',
     pickupDate: 'Oct 12, 2023 \u2022 10:30 AM',
     returnDueDate: 'Oct 26, 2023 \u2022 06:00 PM',
     verifiedUserName: 'Alex Reed (Verified)',
-    rentalFee: '\u00A314.00',
-    securityDeposit: '\u00A325.00',
-    serviceCharge: '\u00A31.50',
-    totalPaid: '\u00A340.50',
+    rentalFee: '\u20B9149',
+    securityDeposit: '\u20B9250',
+    serviceCharge: '\u20B915',
+    totalPaid: '\u20B9414',
   );
 
   static const PastRentalDetails defaultPastRentalDetails = PastRentalDetails(
@@ -92,7 +93,7 @@ class MockRentalsRepository implements RentalsRepository {
       author: 'James Clear',
       status: 'Active',
       description: 'Active - 4 days left',
-      cost: '\$4.50',
+      cost: 149.0,
       image: AppNetworkImages.bookAtomicHabits,
     ),
     RentalHistoryItem(
@@ -101,7 +102,7 @@ class MockRentalsRepository implements RentalsRepository {
       author: 'F. Scott Fitzgerald',
       status: 'Completed',
       description: 'Returned on Oct 20',
-      cost: '\$3.00',
+      cost: 99.0,
       image:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuCUUyRIYCIHvRXDaORZqM1o9g6I8k6BeTa7T7Rt0c3yfd_Y76d25X5yKlMfjxUpxTxlO_fCVudxVwt8ztyPFroQrxEj00i7DaleONvTZHQD1PgC4GEDZ1yal-wpyV8kGvRqBer6rLyNw1zyVMlVNaEa58aFrRaK7j-sVU2xe_YrZLp3ZzYPRxS5-_9r0HAgh42xkC8U56-ouOortAC7pnPF1Jzsr2BGYNwoqAlDX4Adncr71PoQzRjhNg',
     ),
@@ -111,7 +112,7 @@ class MockRentalsRepository implements RentalsRepository {
       author: 'Frank Herbert',
       status: 'Late',
       description: 'Overdue - 2 days late',
-      cost: '\$8.25',
+      cost: 299.0,
       image:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuDKa7UKkFCeZfTzZTlZBWQdAJc_PKpiKu6vh00Lq_rH_57HYWWJJBbcQMRCbafB3WvZAX7n3vA4DaAOtbhpSCEpc6DWjnnNU7mjIWM-aLcNhlZNqEzLntE30aKFtm-zrLHCesJfE4HomZ-kktlH5625gTq8hf94RPbs-ArE8OUPTAzkLy1nVVWNlPbEU0eAxloBRTAfca2Wiu8Iy7-SIODiE3n3HWQp0ZSA4kmWAV_0kYkkpw1cLtKlmw',
     ),
@@ -121,7 +122,7 @@ class MockRentalsRepository implements RentalsRepository {
       author: 'Marcus Aurelius',
       status: 'Completed',
       description: 'Returned on Sep 12',
-      cost: '\$2.50',
+      cost: 79.0,
       image:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuAdJQDuk9n5j09aZubgJy8hQAiYklWZ8V9wotkFfjtzS2xl8VXScbibnH-4XLJ2q495Xguw1lCsP-DoZpFZPAYR1dxYdE-87C7v75IrLNDDj7X-xpNFfBe5rAsY2322gfJMRJD8OeinBwUqrfRbDAAMsgMslFSGat52C85aYjNl5zxcy8TP0jskv-qeGeoZqyZYgByWRJyCPxda03V5SFAMylrbDhcL5wOqYkEHZAG6o7j2ZHgQwhIuZw',
     ),
@@ -255,7 +256,7 @@ class MockRentalsRepository implements RentalsRepository {
           author: match.author,
           imageUrl: match.image,
           returnedDate: match.description,
-          totalPaid: match.cost,
+          totalPaid: AppFormatters.rupee(match.cost),
         );
       }
       return defaultPastRentalDetails.copyWith(bookTitle: bookTitle);

@@ -20,6 +20,8 @@ void main() {
       const query = BookDetailsQuery(
         bookTitle: 'Atomic Habits',
         author: 'James Clear',
+        buyPrice: 349,
+        rentPrice: 15,
       );
 
       final state = await container.read(bookDetailsControllerProvider(query).future);
@@ -39,7 +41,12 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      const query = BookDetailsQuery(bookTitle: 'Atomic Habits');
+      const query = BookDetailsQuery(
+        bookTitle: 'Atomic Habits',
+        author: 'James Clear',
+        buyPrice: 349,
+        rentPrice: 15,
+      );
       final notifier = container.read(bookDetailsControllerProvider(query).notifier);
 
       await container.read(bookDetailsControllerProvider(query).future);
@@ -60,7 +67,12 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      const query = BookDetailsQuery(bookTitle: 'Atomic Habits');
+      const query = BookDetailsQuery(
+        bookTitle: 'Atomic Habits',
+        author: 'James Clear',
+        buyPrice: 349,
+        rentPrice: 15,
+      );
       final notifier = container.read(bookDetailsControllerProvider(query).notifier);
 
       await container.read(bookDetailsControllerProvider(query).future);
@@ -83,7 +95,12 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      const query = BookDetailsQuery(bookTitle: 'Atomic Habits');
+      const query = BookDetailsQuery(
+        bookTitle: 'Atomic Habits',
+        author: 'James Clear',
+        buyPrice: 349,
+        rentPrice: 15,
+      );
       final notifier = container.read(bookDetailsControllerProvider(query).notifier);
 
       await container.read(bookDetailsControllerProvider(query).future);
@@ -101,7 +118,12 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      const query = BookDetailsQuery(bookTitle: 'Atomic Habits');
+      const query = BookDetailsQuery(
+        bookTitle: 'Atomic Habits',
+        author: 'James Clear',
+        buyPrice: 349,
+        rentPrice: 15,
+      );
 
       expect(
         () => container.read(bookDetailsControllerProvider(query).future),

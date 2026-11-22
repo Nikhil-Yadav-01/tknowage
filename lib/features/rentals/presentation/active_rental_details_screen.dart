@@ -20,7 +20,7 @@ class ActiveRentalDetailsScreen extends ConsumerWidget {
 
   const ActiveRentalDetailsScreen({
     super.key,
-    this.rentalId = 'atomic-habits',
+    required this.rentalId,
   });
 
   @override
@@ -38,16 +38,16 @@ class ActiveRentalDetailsScreen extends ConsumerWidget {
           icon: Icon(Icons.share_outlined, color: colors.onSurfaceVariant),
           onPressed: () async {
             final details = asyncDetails.valueOrNull;
-            final title = details?.bookTitle ?? 'Atomic Habits';
-            final author = details?.author ?? 'James Clear';
-            final cafeName = details?.cafeName ?? 'The Coffee Cup Cafe';
-            final totalPaid = details?.totalPaid ?? '\u00A340.50';
+            if (details == null) {
+              context.showInfoSnackBar('Rental details not loaded yet');
+              return;
+            }
 
             await Clipboard.setData(
               ClipboardData(
-                text: '$title by $author\n'
-                    'Return: $cafeName\n'
-                    'Total Paid: $totalPaid',
+                text: '${details.bookTitle} by ${details.author}\n'
+                    'Return: ${details.cafeName}\n'
+                    'Total Paid: ${details.totalPaid}',
               ),
             );
 

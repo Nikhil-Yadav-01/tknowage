@@ -30,7 +30,7 @@ class _RentalHistoryScreenState extends ConsumerState<RentalHistoryScreen> {
         bookTitle: item.title,
         imageUrl: item.image,
         returnedDate: item.description,
-        totalPaid: item.cost,
+        totalPaid: item.formattedCost,
       );
     } else {
       AppNavigator.toActiveRentalDetails(context);

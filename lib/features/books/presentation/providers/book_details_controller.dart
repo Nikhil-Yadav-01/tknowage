@@ -11,10 +11,10 @@ class BookDetailsQuery {
   final double rentPrice;
 
   const BookDetailsQuery({
-    this.bookTitle = 'Atomic Habits',
-    this.author = 'James Clear',
-    this.buyPrice = 349,
-    this.rentPrice = 15,
+    required this.bookTitle,
+    required this.author,
+    required this.buyPrice,
+    required this.rentPrice,
   });
 
   @override

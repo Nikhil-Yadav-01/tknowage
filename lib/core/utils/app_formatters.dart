@@ -20,11 +20,22 @@ class AppFormatters {
     return '$formattedRemaining,$lastThree';
   }
 
-  /// Formats numbers to Indian Rupee currency string, e.g. 1250 -> "₹1,250"
-  static String rupee(num amount, {int decimals = 0}) {
-    final isNegative = amount < 0;
-    final absAmount = amount.abs();
-    final fixed = absAmount.toStringAsFixed(decimals);
+  /// Formats numbers or numeric strings to Indian Rupee currency string, e.g. 1250 -> "₹1,250"
+  static String rupee(dynamic amount, {int? decimals}) {
+    final num numValue;
+    if (amount is num) {
+      numValue = amount;
+    } else if (amount is String) {
+      final sanitized = amount.replaceAll(RegExp(r'[^\d.]'), '');
+      numValue = num.tryParse(sanitized) ?? 0;
+    } else {
+      numValue = 0;
+    }
+    final isNegative = numValue < 0;
+    final absAmount = numValue.abs();
+    final effectiveDecimals =
+        decimals ?? (absAmount == absAmount.roundToDouble() ? 0 : 2);
+    final fixed = absAmount.toStringAsFixed(effectiveDecimals);
     final parts = fixed.split('.');
     final integerPart = _formatIndianNumber(parts[0]);
     final decimalPart = parts.length > 1 ? '.${parts[1]}' : '';

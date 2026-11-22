@@ -51,7 +51,7 @@ Widget createActiveRentalDetailsScreenTestApp({
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
-      home: const ActiveRentalDetailsScreen(),
+      home: const ActiveRentalDetailsScreen(rentalId: 'rental-1'),
     ),
   );
 }
@@ -109,7 +109,7 @@ void main() {
       expect(find.text('The Coffee Cup Cafe'), findsWidgets);
       expect(find.text('In Progress'), findsOneWidget);
       expect(find.text('Payment Summary'), findsOneWidget);
-      expect(find.text('\u00A340.50'), findsWidgets);
+      expect(find.text('\u20B9414'), findsWidgets);
     });
 
     testWidgets('renders error view and recovers on retry', (tester) async {

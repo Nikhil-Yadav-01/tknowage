@@ -41,7 +41,17 @@ class BookReviewsCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           if (displayReviews.isEmpty)
-            const BookReviewItem()
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'No reviews yet for this title.',
+                style: TextStyle(
+                  color: colors.outline,
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            )
           else
             ...List.generate(displayReviews.length, (index) {
               return Padding(
@@ -58,20 +68,17 @@ class BookReviewsCard extends StatelessWidget {
 }
 
 class BookReviewItem extends StatelessWidget {
-  final BookReview? review;
+  final BookReview review;
 
-  const BookReviewItem({super.key, this.review});
+  const BookReviewItem({super.key, required this.review});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final authorName = review?.authorName ?? 'Elena Rodriguez';
-    final timeAgo = review?.timeAgo ?? '2 days ago';
-    final reviewText = review?.reviewText ??
-        'The 1% rule changed my perspective on progress. '
-        'A must-read for anyone feeling stuck.';
-    final avatarUrl = review?.avatarUrl ??
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuAo_TDlFjcTmMnoQqPtMOOG9wvHi3xbdgIR7mTMopbC244bp-Y0_a05EETdLSwqSWqD19srWhCU-wt5awkTAa_vmNWtk0wUHS4konNYjlGKEMXCg0F69NZulexvku2mM6EZ2wzvm0KfeDUXCJiKztNOODwMoRC6fKyoBObXYJHWdR5SlNDqBGfEJcI0eh5hdnoSEBFIjW6S9Fc3iEYHTJ5JAP-rWpVpahEw3E0F3VZ8Vj138dyzA95aJA';
+    final authorName = review.authorName;
+    final timeAgo = review.timeAgo;
+    final reviewText = review.reviewText;
+    final avatarUrl = review.avatarUrl;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +91,17 @@ class BookReviewItem extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           child: ClipOval(
-            child: BookNetworkImage(imageUrl: avatarUrl),
+            child: (avatarUrl != null && avatarUrl.isNotEmpty)
+                ? BookNetworkImage(imageUrl: avatarUrl)
+                : Center(
+                    child: Text(
+                      authorName.isNotEmpty ? authorName[0].toUpperCase() : '?',
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
           ),
         ),
         const SizedBox(width: 14),

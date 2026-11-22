@@ -9,8 +9,8 @@ class ActiveRentalDestinationCard extends StatelessWidget {
 
   const ActiveRentalDestinationCard({
     super.key,
-    this.cafeName = 'The Coffee Cup Cafe',
-    this.address = '123 Brew St, London, UK',
+    required this.cafeName,
+    required this.address,
   });
 
   @override

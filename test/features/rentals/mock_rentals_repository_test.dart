@@ -95,7 +95,7 @@ void main() {
       expect(details.bookTitle, 'Atomic Habits');
       expect(details.author, 'James Clear');
       expect(details.cafeName, 'The Coffee Cup Cafe');
-      expect(details.totalPaid, '\u00A340.50');
+      expect(details.totalPaid, '\u20B9414');
       expect(details.categories, contains('Self-Help'));
     });
 
@@ -128,7 +128,7 @@ void main() {
 
       expect(details.bookTitle, 'The Great Gatsby');
       expect(details.author, 'F. Scott Fitzgerald');
-      expect(details.totalPaid, '\$3.00');
+      expect(details.totalPaid, '₹99');
     });
 
     test('getPastRentalDetails throws ServerFailure on forceError', () async {

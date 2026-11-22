@@ -23,7 +23,7 @@ void main() {
 
       expect(details.bookTitle, 'The Great Gatsby');
       expect(details.author, 'F. Scott Fitzgerald');
-      expect(details.totalPaid, '\$3.00');
+      expect(details.totalPaid, '₹99');
       expect(details.timeline, isNotEmpty);
     });
 

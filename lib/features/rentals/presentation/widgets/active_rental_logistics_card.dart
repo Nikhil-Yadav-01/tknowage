@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_network_images.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class ActiveRentalLogisticsCard extends StatelessWidget {
@@ -12,11 +11,11 @@ class ActiveRentalLogisticsCard extends StatelessWidget {
 
   const ActiveRentalLogisticsCard({
     super.key,
-    this.cafeImage = AppNetworkImages.cafeBlueTokai,
-    this.collectionPointName = 'The Coffee Cup (Collection Point)',
-    this.pickupDate = 'Oct 12, 2023 \u2022 10:30 AM',
-    this.returnDueDate = 'Oct 26, 2023 \u2022 06:00 PM',
-    this.verifiedUserName = 'Alex Reed (Verified)',
+    required this.cafeImage,
+    required this.collectionPointName,
+    required this.pickupDate,
+    required this.returnDueDate,
+    required this.verifiedUserName,
   });
 
   @override

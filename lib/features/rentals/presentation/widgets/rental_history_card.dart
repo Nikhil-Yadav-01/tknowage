@@ -162,7 +162,7 @@ class RentalHistoryCard extends StatelessWidget {
                                           ),
                                         ),
                                         TextSpan(
-                                          text: rental.cost,
+                                          text: rental.formattedCost,
                                           style: TextStyle(
                                             color: colors.onSurface,
                                             fontSize: 16,

@@ -11,10 +11,10 @@ class ActiveRentalPaymentCard extends StatelessWidget {
 
   const ActiveRentalPaymentCard({
     super.key,
-    this.rentalFee = '\u00A314.00',
-    this.securityDeposit = '\u00A325.00',
-    this.serviceCharge = '\u00A31.50',
-    this.totalPaid = '\u00A340.50',
+    required this.rentalFee,
+    required this.securityDeposit,
+    required this.serviceCharge,
+    required this.totalPaid,
   });
 
   @override

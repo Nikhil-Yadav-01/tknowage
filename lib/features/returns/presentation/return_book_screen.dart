@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_network_images.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
@@ -21,17 +20,11 @@ export 'providers/return_book_controller.dart';
 
 class ReturnBookScreen extends ConsumerStatefulWidget {
   final String bookTitle;
-  final String author;
-  final String dueText;
-  final String bookImageUrl;
   final String rentalId;
 
   const ReturnBookScreen({
     super.key,
-    this.bookTitle = 'The Midnight Library',
-    this.author = 'Matt Haig',
-    this.dueText = 'Due in 2 days',
-    this.bookImageUrl = AppNetworkImages.bookMidnightLibrary,
+    required this.bookTitle,
     this.rentalId = '',
   });
 
@@ -130,18 +123,10 @@ class _ReturnBookScreenState extends ConsumerState<ReturnBookScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ReturnBookSummary(
-                        bookImageUrl: order.bookImageUrl.isNotEmpty
-                            ? order.bookImageUrl
-                            : widget.bookImageUrl,
-                        bookTitle: order.bookTitle.isNotEmpty
-                            ? order.bookTitle
-                            : widget.bookTitle,
-                        author: order.author.isNotEmpty
-                            ? order.author
-                            : widget.author,
-                        dueText: order.dueText.isNotEmpty
-                            ? order.dueText
-                            : widget.dueText,
+                        bookImageUrl: order.bookImageUrl,
+                        bookTitle: order.bookTitle,
+                        author: order.author,
+                        dueText: order.dueText,
                       ),
                       const SizedBox(height: 30),
                       Text(

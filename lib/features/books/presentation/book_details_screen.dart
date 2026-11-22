@@ -17,10 +17,10 @@ import 'widgets/book_reviews_section.dart';
 class BookDetailsScreen extends ConsumerStatefulWidget {
   const BookDetailsScreen({
     super.key,
-    this.bookTitle = 'Atomic Habits',
-    this.author = 'James Clear',
-    this.buyPrice = 349,
-    this.rentPrice = 15,
+    required this.bookTitle,
+    required this.author,
+    required this.buyPrice,
+    required this.rentPrice,
   });
 
   final String bookTitle;
