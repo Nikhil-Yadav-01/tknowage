@@ -47,7 +47,22 @@ class WalletTransactionHistorySection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        ...List<Widget>.generate(transactions.length, (index) {
+        if (transactions.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: Text(
+                'No transactions yet',
+                style: TextStyle(
+                  color: colors.outline,
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          )
+        else
+          ...List<Widget>.generate(transactions.length, (index) {
           final WalletScreenTransaction transaction = transactions[index];
 
           return Padding(

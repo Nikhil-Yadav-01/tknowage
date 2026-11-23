@@ -40,6 +40,7 @@ class FailingKycRepository extends MockKycRepository {
 class TestKycNavigationService extends Fake implements AppNavigationService {
   bool didNavigateToKycAadhaar = false;
   bool didNavigateToKycPassport = false;
+  bool didNavigateToKycPan = false;
   bool didMaybePop = false;
 
   @override
@@ -50,6 +51,11 @@ class TestKycNavigationService extends Fake implements AppNavigationService {
   @override
   void toKycPassport(BuildContext context) {
     didNavigateToKycPassport = true;
+  }
+
+  @override
+  void toKycPan(BuildContext context) {
+    didNavigateToKycPan = true;
   }
 
   @override
@@ -171,6 +177,32 @@ void main() {
       await tester.pump();
 
       expect(testNav.didNavigateToKycPassport, true);
+    });
+
+    testWidgets('tapping PAN Card navigates via AppNavigator', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final testNav = TestKycNavigationService();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      final repo = MockKycRepository();
+
+      await tester.pumpWidget(buildTestWidget(repository: repo));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final panCard = find.text('PAN Card');
+      expect(panCard, findsOneWidget);
+
+      await tester.tap(panCard);
+      await tester.pump();
+
+      expect(testNav.didNavigateToKycPan, true);
     });
 
     testWidgets(

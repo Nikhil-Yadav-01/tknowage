@@ -12,8 +12,8 @@ class ProfileHeaderCard extends StatelessWidget {
   const ProfileHeaderCard({
     super.key,
     this.profileImage = AppNetworkImages.avatarProfile,
-    this.name = 'Alex Rivers',
-    this.membershipStatus = 'Premium Member',
+    required this.name,
+    required this.membershipStatus,
     required this.onEditProfile,
   });
 

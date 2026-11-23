@@ -1,3 +1,4 @@
+import '../../data/dto/kyc_dtos.dart';
 import '../models/kyc_status_data.dart';
 import '../models/verification_document_item.dart';
 import '../models/verification_status_data.dart';
@@ -38,11 +39,24 @@ abstract class KycRepository {
     int? fileSizeBytes,
   });
 
+  /// Verifies the provided PAN card information and uploaded document image.
+  Future<bool> verifyPan({
+    required String panNumber,
+    required String fullName,
+    required String documentPath,
+    DateTime? dateOfBirth,
+    String? documentName,
+    int? fileSizeBytes,
+  });
+
   /// Submits the captured selfie file and liveness progression for verification.
   Future<bool> submitSelfieVerification({
     required String selfiePath,
     int completedLivenessSteps = 4,
   });
+
+  /// Submits complete server-aligned KYC verification (Aadhaar + PAN + Bank Payout details)
+  Future<bool> submitFullKyc(KycSubmissionDto submission);
 
   /// Fetches verification status details, applying optional overrides.
   Future<VerificationStatusData> getVerificationStatusDetails({

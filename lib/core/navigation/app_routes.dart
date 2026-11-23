@@ -19,6 +19,7 @@ class AppRoutes {
   static const String profile = '/profile';
 
   // Books & Explore
+  static const String addBook = '/books/add-book';
   static const String bookDetails = '/books/details';
   static const String bookCart = '/books/cart';
   static const String bookCheckout = '/books/checkout';
@@ -29,8 +30,12 @@ class AppRoutes {
   static const String kycDocument = '/kyc/document';
   static const String kycAadhaar = '/kyc/aadhaar';
   static const String kycPassport = '/kyc/passport';
+  static const String kycPan = '/kyc/pan';
   static const String kycSelfie = '/kyc/selfie';
   static const String kycVerificationStatus = '/kyc/verification-status';
+
+  // Membership & Profile
+  static const String membershipPlans = '/profile/membership';
 
   // Wallet
   static const String payoutMethods = '/wallet/payout-methods';

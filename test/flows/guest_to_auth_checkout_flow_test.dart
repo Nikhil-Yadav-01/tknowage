@@ -88,6 +88,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
 
     // Step 7: Checkout screen renders successfully for authenticated user
     expect(find.byType(BookCheckoutScreen), findsOneWidget);

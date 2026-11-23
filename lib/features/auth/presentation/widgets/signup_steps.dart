@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/constants/app_options.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/context_extensions.dart';
 import 'auth_glass_card.dart';
@@ -408,18 +409,8 @@ class SignupStep3 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const List<String> categories = [
-      'Fiction',
-      'Technology',
-      'Business',
-      'Biography',
-      'History',
-      'Science',
-      'Psychology',
-      'Philosophy',
-    ];
-
-    const List<String> languages = ['English', 'Hindi', 'Spanish', 'French'];
+    const categories = AppOptions.interestCategories;
+    const languages = AppOptions.languages;
 
     return _StepScrollView(
       maxWidth: 640,
@@ -1060,7 +1051,7 @@ class _HabitSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    const List<String> habits = ['Rent', 'Buy', 'Both'];
+    const habits = AppOptions.readingHabits;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(

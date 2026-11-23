@@ -24,7 +24,22 @@ class MyBooksActiveTab extends StatelessWidget {
       key: const ValueKey('active'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LayoutBuilder(
+        if (books.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: Text(
+                'No active rented books.',
+                style: TextStyle(
+                  color: context.colors.outline,
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          )
+        else
+          LayoutBuilder(
           builder: (context, constraints) {
             final int columns = constraints.maxWidth >= 1050
                 ? 3

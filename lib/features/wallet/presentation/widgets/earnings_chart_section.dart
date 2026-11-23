@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../domain/models/wallet_payouts_data.dart';
 
 class EarningsChartSection extends StatelessWidget {
-  const EarningsChartSection({super.key});
+  final List<EarningsDataPoint> points;
+
+  const EarningsChartSection({
+    super.key,
+    this.points = const [],
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (points.isEmpty) return const SizedBox.shrink();
+
     final colors = context.colors;
 
     return Container(
@@ -38,7 +46,7 @@ class EarningsChartSection extends StatelessWidget {
                 ),
               ),
               Text(
-                'Last 7 Days',
+                'Recent Periods',
                 style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
               ),
             ],
@@ -49,6 +57,7 @@ class EarningsChartSection extends StatelessWidget {
             height: 155,
             child: CustomPaint(
               painter: EarningsChartPainter(
+                dataPoints: points,
                 lineColor: colors.primary,
                 fillColor: colors.primaryContainer,
               ),
@@ -57,36 +66,17 @@ class EarningsChartSection extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Mon',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
-              ),
-              Text(
-                'Tue',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
-              ),
-              Text(
-                'Wed',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
-              ),
-              Text(
-                'Thu',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
-              ),
-              Text(
-                'Fri',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
-              ),
-              Text(
-                'Sat',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
-              ),
-              Text(
-                'Sun',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
-              ),
-            ],
+            children: points
+                .map(
+                  (p) => Text(
+                    p.label,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 10,
+                    ),
+                  ),
+                )
+                .toList(),
           ),
         ],
       ),
@@ -95,25 +85,33 @@ class EarningsChartSection extends StatelessWidget {
 }
 
 class EarningsChartPainter extends CustomPainter {
+  final List<EarningsDataPoint> dataPoints;
   final Color lineColor;
   final Color fillColor;
 
   const EarningsChartPainter({
+    required this.dataPoints,
     required this.lineColor,
     required this.fillColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final points = [
-      const Offset(0, 0.80),
-      const Offset(0.16, 0.70),
-      const Offset(0.33, 0.85),
-      const Offset(0.50, 0.60),
-      const Offset(0.66, 0.55),
-      const Offset(0.83, 0.40),
-      const Offset(1, 0.20),
-    ];
+    if (dataPoints.isEmpty) return;
+
+    final maxAmount = dataPoints.fold<double>(
+      1.0,
+      (max, p) => p.amount > max ? p.amount : max,
+    );
+
+    final List<Offset> points = List.generate(dataPoints.length, (i) {
+      final double dx =
+          dataPoints.length == 1 ? 0.5 : i / (dataPoints.length - 1);
+      final double normalized =
+          maxAmount > 0 ? (dataPoints[i].amount / maxAmount) : 0.0;
+      final double dy = 1.0 - (normalized * 0.80);
+      return Offset(dx, dy.clamp(0.08, 0.95));
+    });
 
     final path = Path();
 
@@ -161,6 +159,7 @@ class EarningsChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant EarningsChartPainter oldDelegate) {
     return oldDelegate.lineColor != lineColor ||
-        oldDelegate.fillColor != fillColor;
+        oldDelegate.fillColor != fillColor ||
+        oldDelegate.dataPoints != dataPoints;
   }
 }

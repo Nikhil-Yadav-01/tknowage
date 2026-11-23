@@ -4,6 +4,7 @@ abstract class BookDetailsRepository {
   /// Fetches detailed book information by title and author.
   Future<BookDetails> getBookDetails(
     String bookTitle, {
+    int? listingId,
     String? author,
     double? defaultBuyPrice,
     double? defaultRentPrice,

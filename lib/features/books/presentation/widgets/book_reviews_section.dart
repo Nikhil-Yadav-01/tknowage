@@ -4,6 +4,7 @@ import '../../../../core/utils/context_extensions.dart';
 import '../../domain/models/book_review.dart';
 import 'book_content_card.dart';
 import 'book_network_image.dart';
+import 'write_review_bottom_sheet.dart';
 
 class BookReviewsCard extends StatelessWidget {
   final VoidCallback onSeeAllTap;
@@ -35,6 +36,16 @@ class BookReviewsCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+              ),
+              IconButton(
+                tooltip: 'Write a Review',
+                icon: Icon(Icons.rate_review_outlined, color: colors.primary),
+                onPressed: () {
+                  showWriteReviewBottomSheet(
+                    context,
+                    bookTitle: 'this book',
+                  );
+                },
               ),
               TextButton(onPressed: onSeeAllTap, child: const Text('See all')),
             ],

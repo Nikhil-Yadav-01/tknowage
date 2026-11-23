@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../auth/presentation/widgets/header_icon_button.dart';
 import 'providers/return_book_controller.dart';
@@ -95,6 +96,11 @@ class _ReturnBookScreenState extends ConsumerState<ReturnBookScreen> {
       ),
       body: AsyncStateView<ReturnBookOrder>(
         value: asyncOrder,
+        emptyChecker: (order) => order.isEmpty,
+        empty: const EmptyView(
+          title: 'Return Not Available',
+          message: 'Unable to locate an active rental eligible for return.',
+        ),
         loading: SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),

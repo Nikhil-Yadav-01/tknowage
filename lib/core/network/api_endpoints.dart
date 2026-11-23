@@ -1,9 +1,144 @@
-/// Centralized API Path Endpoints
+/// Centralized Production API Endpoints for T9A (tknowage)
+/// Matches live server: https://api.tknowage.in
 class ApiEndpoints {
   ApiEndpoints._();
 
-  static const String login = '/auth/login';
-  static const String refreshToken = '/auth/refresh';
-  static const String userProfile = '/user/profile';
-  static const String dashboardStats = '/dashboard/stats';
+  static const String baseUrl = 'https://api.tknowage.in';
+
+  // ==========================================
+  // 1. Authentication & OTP
+  // ==========================================
+  static const String sendOtp = '/send/otp';
+  static const String verifyOtp = '/verify/otp';
+  static const String register = '/api/Auth/register';
+  static const String login = '/api/Auth/login';
+  static const String forgetPassword = '/api/Auth/forget-password';
+  static const String profile = '/api/Auth/Profile';
+  static const String changePassword = '/api/Auth/change-password';
+  static const String roles = '/api/Auth/roles';
+  static const String checkReferralCode = '/api/Auth/CheckReferralCode';
+
+  // ==========================================
+  // 2. Books & Catalog
+  // ==========================================
+  static const String nearbyBooks = '/api/books/nearby';
+  static String bookDetails(int listingId) => '/api/books/details/$listingId';
+  static const String categories = '/api/books/categorie';
+  static const String listingTypes = '/api/books/ListingType';
+  static const String addBook = '/api/books/add-book';
+  static const String addBookBulk = '/api/books/add-book-bulk';
+  static String updateListing(int listingId) => '/api/books/update-listing/$listingId';
+  static const String userListedBooks = '/api/books/Get/user-listed-books';
+
+  // ==========================================
+  // 3. Shopping Cart
+  // ==========================================
+  static const String cartAdd = '/api/cart/cart/add';
+  static const String cartGet = '/api/cart/cart/get';
+  static const String cartRemove = '/api/cart/cart/remove';
+
+  // ==========================================
+  // 4. Wishlist
+  // ==========================================
+  static const String wishlistAdd = '/api/books/wishlist/add';
+  static const String wishlistGet = '/api/books/wishlist';
+  static const String wishlistRemove = '/api/books/wishlist/remove';
+
+  // ==========================================
+  // 5. User Delivery Addresses
+  // ==========================================
+  static const String addressAdd = '/api/UserAddress/add';
+  static String addressUpdate(int id) => '/api/UserAddress/update/$id';
+  static const String addressGet = '/api/UserAddress/get';
+
+  // ==========================================
+  // 6. Orders, Checkout & Razorpay Payments
+  // ==========================================
+  static const String orderCheckout = '/api/Order/Order/Checkout';
+  static const String orderCreate = '/api/Order/Order/Create';
+  static const String createRazorpayOrder = '/api/Order/Order/CreateRazorpayOrder';
+  static const String verifyRazorpayPayment = '/api/Order/Order/VerifyRazorpayPayment';
+  static const String updatePaymentStatus = '/api/Order/Order/UpdatePaymentStatus';
+  static const String processRefund = '/api/Order/Order/Refund';
+  static const String userOrders = '/api/Order/Order/user';
+  static const String updateRentalCondition = '/api/Order/Order/UpdateRentalBookCondition';
+  static const String adminOrders = '/api/Order/Order/admin';
+
+  // ==========================================
+  // 7. Coupons & Discounts
+  // ==========================================
+  static const String coupons = '/api/Coupon';
+  static const String applyCoupon = '/api/Coupon/apply-coupon';
+
+  // ==========================================
+  // 8. Membership Subscriptions
+  // ==========================================
+  static const String getMemberships = '/api/Membership/get-memberships';
+  static String getMembershipById(int id) => '/api/Membership/get-membership-by-id/$id';
+  static const String createMembership = '/api/Membership/create-membership';
+  static String updateMembership(int id) => '/api/Membership/$id';
+
+  // ==========================================
+  // 9. Reader Dashboard & Recommendations
+  // ==========================================
+  static const String readerDashboard = '/api/ReaderDashboard';
+  static const String membershipBenefits = '/api/ReaderDashboard/membership-benefits';
+  static const String addReadingHistory = '/api/ReaderRecommendation/AddReadingHistory';
+  static const String readerRecommendations = '/api/ReaderRecommendation/Recommendations';
+
+  // ==========================================
+  // 10. Book Movement Tracking
+  // ==========================================
+  static const String addMovement = '/api/BookTracking/AddMovement';
+  static String getBookMovement(int bookId) => '/api/BookTracking/$bookId';
+
+  // ==========================================
+  // 11. KYC Verification
+  // ==========================================
+  static const String submitKyc = '/api/KYC/kyc/submit';
+
+  // ==========================================
+  // 12. Book Donations
+  // ==========================================
+  static const String submitDonation = '/api/DonationBook/SubmitDonation';
+  static const String getDonations = '/api/DonationBook/GetDonations';
+  static const String updateDonationStatus = '/api/DonationBook/UpdateDonationStatus';
+
+  // ==========================================
+  // 13. Feedback & Reviews
+  // ==========================================
+  static const String addReview = '/api/review/review/add';
+  static String getReviews(int bookId) => '/api/review/reviews/$bookId';
+
+  // ==========================================
+  // 14. File Upload & Asset Management
+  // ==========================================
+  static const String uploadImages = '/api/FileUploadDelete/upload-images';
+  static const String deleteUploadedImage = '/api/FileUploadDelete/delete-uploaded-image';
+
+  // ==========================================
+  // 15. Seller Invoices & Reports
+  // ==========================================
+  static const String sellerInvoices = '/api/Seller/Invoice';
+  static String sellerInvoiceDetails(int orderId) => '/api/Seller/Invoice/$orderId';
+  static String downloadInvoice(int orderId) => '/api/Seller/Invoice/$orderId/download';
+  static const String sellerRevenue = '/api/SellerReport/Revenue';
+  static const String sellerRentals = '/api/SellerReport/Rentals';
+  static const String sellerSales = '/api/SellerReport/Sales';
+  static const String sellerTransactions = '/api/SellerReport/Transactions';
+
+  // ==========================================
+  // 16. Admin & Moderation
+  // ==========================================
+  static const String adminUserCounts = '/api/admin/dashboard/user-counts';
+  static const String adminDailySales = '/api/admin/reports/daily-sales';
+  static const String adminTransactions = '/api/admin/reports/transactions';
+  static const String adminCouponApplicableOn = '/api/admin/coupon-applicable-on';
+  static const String adminKycList = '/api/admin/kyc';
+  static const String adminKycUpdate = '/api/admin/kyc/update';
+  static const String adminBlockUser = '/api/admin/block-user';
+  static const String adminGetAllUsers = '/api/admin/GetAllUser';
+  static String adminDeleteReview(int reviewId) => '/api/admin/review/delete/$reviewId';
+  static const String adminCreateCoupon = '/api/admin/create/coupon';
+  static const String adminPricingRules = '/api/PricingRules/Create';
 }

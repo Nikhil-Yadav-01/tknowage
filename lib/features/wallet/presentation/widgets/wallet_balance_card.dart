@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class WalletBalanceCard extends StatelessWidget {
@@ -49,7 +50,7 @@ class WalletBalanceCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              '\$${balance.toStringAsFixed(2)}',
+              AppFormatters.rupee(balance),
               style: TextStyle(
                 color: colors.primary,
                 fontSize: 39,
@@ -63,7 +64,7 @@ class WalletBalanceCard extends StatelessWidget {
               Icon(Icons.schedule, color: colors.onSurfaceVariant, size: 16),
               const SizedBox(width: 5),
               Text(
-                'Pending: \$${pendingAmount.toStringAsFixed(2)}',
+                'Pending: ${AppFormatters.rupee(pendingAmount)}',
                 style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
               ),
             ],

@@ -11,6 +11,13 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     return repository.getUserProfile();
   }
 
+  /// Updates user membership plan after subscription.
+  void updateMembership(String planName) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(membershipStatus: planName));
+  }
+
   /// Updates personal info (name, email) and refreshes state.
   Future<void> updateProfile({
     required String name,

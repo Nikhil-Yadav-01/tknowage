@@ -70,6 +70,15 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
     }
   }
 
+  /// Adds a new book listing optimistically to the listed books list.
+  void addListing(ListedBook book) {
+    final currentData = state.value;
+    if (currentData != null) {
+      final updatedList = [book, ...currentData.listedBooks];
+      state = AsyncData(currentData.copyWith(listedBooks: updatedList));
+    }
+  }
+
   /// Pull-to-refresh handler that reloads the feed.
   Future<void> refresh() async {
     state = const AsyncLoading();

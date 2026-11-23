@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class RentalPriceCard extends StatelessWidget {
@@ -51,7 +52,7 @@ class RentalPriceCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '\$0.50 / day',
+                '${AppFormatters.rupeeSymbol}15 / day',
                 style: TextStyle(
                   color: colors.primary,
                   fontSize: 13,

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'providers/past_rental_controller.dart';
 import 'widgets/past_rental_book_hero.dart';
@@ -116,6 +117,11 @@ class _PastRentalDetailsScreenState
       ),
       body: AsyncStateView<PastRentalDetails>(
         value: asyncDetails,
+        emptyChecker: (details) => details.bookTitle.isEmpty,
+        empty: const EmptyView(
+          title: 'Rental Details Not Found',
+          message: 'Unable to locate details for this past rental.',
+        ),
         loading: SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),

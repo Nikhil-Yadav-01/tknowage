@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/books/data/dto/book_dtos.dart';
 import 'package:tknowage/features/books/data/repositories/mock_my_books_repository.dart';
 import 'package:tknowage/features/books/data/repositories/my_books_repository_provider.dart';
 import 'package:tknowage/features/books/domain/models/active_book.dart';
@@ -50,6 +51,9 @@ class DelayedMyBooksRepository implements MyBooksRepository {
 
   @override
   Future<void> removeListing(ListedBook book) async {}
+
+  @override
+  Future<void> addListing(AddBookRequestDto request) async {}
 }
 
 class FailingMyBooksRepository implements MyBooksRepository {
@@ -85,6 +89,11 @@ class FailingMyBooksRepository implements MyBooksRepository {
 
   @override
   Future<void> removeListing(ListedBook book) async {}
+
+  @override
+  Future<void> addListing(AddBookRequestDto request) async {
+    throw const SocketException('Connection lost');
+  }
 }
 
 Widget createMyBooksScreenTestApp({

@@ -17,12 +17,14 @@ import 'widgets/book_reviews_section.dart';
 class BookDetailsScreen extends ConsumerStatefulWidget {
   const BookDetailsScreen({
     super.key,
+    this.listingId = 1,
     required this.bookTitle,
     required this.author,
     required this.buyPrice,
     required this.rentPrice,
   });
 
+  final int listingId;
   final String bookTitle;
   final String author;
   final double buyPrice;
@@ -43,6 +45,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   void initState() {
     super.initState();
     _query = BookDetailsQuery(
+      listingId: widget.listingId,
       bookTitle: widget.bookTitle,
       author: widget.author,
       buyPrice: widget.buyPrice,
@@ -53,11 +56,13 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   @override
   void didUpdateWidget(covariant BookDetailsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.bookTitle != widget.bookTitle ||
+    if (oldWidget.listingId != widget.listingId ||
+        oldWidget.bookTitle != widget.bookTitle ||
         oldWidget.author != widget.author ||
         oldWidget.buyPrice != widget.buyPrice ||
         oldWidget.rentPrice != widget.rentPrice) {
       _query = BookDetailsQuery(
+        listingId: widget.listingId,
         bookTitle: widget.bookTitle,
         author: widget.author,
         buyPrice: widget.buyPrice,

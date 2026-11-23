@@ -19,6 +19,8 @@ class ExploreAffordableSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (books.isEmpty) return const SizedBox.shrink();
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
       child: Column(

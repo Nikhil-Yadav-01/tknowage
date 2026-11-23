@@ -9,6 +9,20 @@ abstract class CheckoutRepository {
     required String fullName,
     required String mobile,
     required String deliveryAddress,
+    String? couponCode,
+    String paymentMethod = 'Razorpay',
+    String? paymentId,
+  });
+
+  /// Simulates initiating a Razorpay order from backend
+  Future<String> createRazorpayOrder(String orderNo);
+
+  /// Simulates verifying a Razorpay payment signature
+  Future<bool> verifyRazorpayPayment({
+    required String orderNo,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
   });
 
   /// Retrieves the most recently placed order, if any.

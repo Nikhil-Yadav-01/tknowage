@@ -23,6 +23,9 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
     required String fullName,
     required String mobile,
     required String deliveryAddress,
+    String? couponCode,
+    String paymentMethod = 'Razorpay',
+    String? paymentId,
   }) async {
     state = const AsyncLoading();
     try {
@@ -34,6 +37,9 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
         fullName: fullName,
         mobile: mobile,
         deliveryAddress: deliveryAddress,
+        couponCode: couponCode,
+        paymentMethod: paymentMethod,
+        paymentId: paymentId,
       );
       state = AsyncData(order);
       return order;

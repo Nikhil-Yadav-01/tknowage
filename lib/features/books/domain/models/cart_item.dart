@@ -1,5 +1,7 @@
 class CartItem {
   final String id;
+  final int listingId;
+  final int transactionTypeId;
   final String bookId;
   final String title;
   final String author;
@@ -11,6 +13,8 @@ class CartItem {
 
   const CartItem({
     required this.id,
+    this.listingId = 1,
+    this.transactionTypeId = 1,
     required this.bookId,
     required this.title,
     required this.author,
@@ -47,6 +51,8 @@ class CartItem {
 
   CartItem copyWith({
     String? id,
+    int? listingId,
+    int? transactionTypeId,
     String? bookId,
     String? title,
     String? author,
@@ -58,6 +64,8 @@ class CartItem {
   }) {
     return CartItem(
       id: id ?? this.id,
+      listingId: listingId ?? this.listingId,
+      transactionTypeId: transactionTypeId ?? this.transactionTypeId,
       bookId: bookId ?? this.bookId,
       title: title ?? this.title,
       author: author ?? this.author,
@@ -72,6 +80,8 @@ class CartItem {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'listingId': listingId,
+      'transactionTypeId': transactionTypeId,
       'bookId': bookId,
       'title': title,
       'author': author,
@@ -86,6 +96,8 @@ class CartItem {
   factory CartItem.fromJson(Map<String, dynamic> json) {
     return CartItem(
       id: json['id'] as String,
+      listingId: json['listingId'] as int? ?? 1,
+      transactionTypeId: json['transactionTypeId'] as int? ?? 1,
       bookId: json['bookId'] as String,
       title: json['title'] as String,
       author: json['author'] as String,

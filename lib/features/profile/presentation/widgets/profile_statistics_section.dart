@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class ProfileStatisticsSection extends StatelessWidget {
@@ -11,9 +10,9 @@ class ProfileStatisticsSection extends StatelessWidget {
 
   const ProfileStatisticsSection({
     super.key,
-    this.booksRented = '12',
-    this.booksListed = '5',
-    this.earned = '${AppFormatters.rupeeSymbol}1,240',
+    required this.booksRented,
+    required this.booksListed,
+    required this.earned,
   });
 
   @override

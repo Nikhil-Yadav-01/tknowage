@@ -13,7 +13,7 @@ import 'package:tknowage/features/explore/presentation/widgets/search_models.dar
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
 
-class TestOtpNavigationService implements AppNavigationService {
+class TestOtpNavigationService extends Fake implements AppNavigationService {
   String? lastPushedPath;
   bool homeNavigated = false;
   bool maybePopCalled = false;
@@ -73,8 +73,13 @@ class TestOtpNavigationService implements AppNavigationService {
   @override
   void toOfflineBooks(BuildContext context) {}
   @override
+  void toAddBook(BuildContext context) {}
+  @override
+  void toMembershipPlans(BuildContext context) {}
+  @override
   void toBookDetails(BuildContext context,
-      {required String bookTitle,
+      {int? listingId,
+      required String bookTitle,
       required String author,
       double? buyPrice,
       double? rentPrice}) {}

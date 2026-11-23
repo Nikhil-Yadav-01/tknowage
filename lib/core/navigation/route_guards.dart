@@ -15,6 +15,8 @@ class RouteGuards {
     name: 'Aiden Pearce',
     email: 'aiden.pearce@example.com',
     phoneNumber: '+91 98765 43210',
+    token: 'jwt_mock_token_aiden',
+    roleId: 1,
     isEmailVerified: true,
     isPhoneVerified: true,
   );

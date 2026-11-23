@@ -5,12 +5,14 @@ import '../../domain/models/book_details.dart';
 
 /// Immutable query parameter for loading a specific book's details.
 class BookDetailsQuery {
+  final int listingId;
   final String bookTitle;
   final String author;
   final double buyPrice;
   final double rentPrice;
 
   const BookDetailsQuery({
+    this.listingId = 1,
     required this.bookTitle,
     required this.author,
     required this.buyPrice,
@@ -22,13 +24,14 @@ class BookDetailsQuery {
       identical(this, other) ||
       other is BookDetailsQuery &&
           runtimeType == other.runtimeType &&
+          listingId == other.listingId &&
           bookTitle == other.bookTitle &&
           author == other.author &&
           buyPrice == other.buyPrice &&
           rentPrice == other.rentPrice;
 
   @override
-  int get hashCode => Object.hash(bookTitle, author, buyPrice, rentPrice);
+  int get hashCode => Object.hash(listingId, bookTitle, author, buyPrice, rentPrice);
 }
 
 /// Provider for [BookDetailsController] family keyed by [BookDetailsQuery].
@@ -45,6 +48,7 @@ class BookDetailsController
     final repository = ref.watch(bookDetailsRepositoryProvider);
     return repository.getBookDetails(
       arg.bookTitle,
+      listingId: arg.listingId,
       author: arg.author,
       defaultBuyPrice: arg.buyPrice,
       defaultRentPrice: arg.rentPrice,

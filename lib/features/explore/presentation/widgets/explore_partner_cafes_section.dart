@@ -19,6 +19,8 @@ class ExplorePartnerCafesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (cafes.isEmpty) return const SizedBox.shrink();
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
       child: Column(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'providers/active_rental_controller.dart';
 import 'widgets/active_rental_book_header.dart';
@@ -60,6 +61,12 @@ class ActiveRentalDetailsScreen extends ConsumerWidget {
       ],
       body: AsyncStateView<ActiveRentalDetails>(
         value: asyncDetails,
+        emptyChecker: (details) =>
+            details.rentalId.isEmpty && details.bookTitle.isEmpty,
+        empty: const EmptyView(
+          title: 'Rental Not Found',
+          message: 'Unable to locate details for this rental order.',
+        ),
         loading: SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),

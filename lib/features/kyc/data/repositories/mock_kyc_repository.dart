@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../dto/kyc_dtos.dart';
 import '../../domain/models/kyc_status_data.dart';
 import '../../domain/models/verification_document_item.dart';
 import '../../domain/models/verification_status_data.dart';
@@ -59,7 +60,7 @@ class MockKycRepository implements KycRepository {
       title: 'PAN Card',
       subtitle: 'Permanent Account Number for tax identity',
       iconKey: 'credit_card',
-      isAvailable: false,
+      isAvailable: true,
     ),
   ];
 
@@ -254,6 +255,41 @@ class MockKycRepository implements KycRepository {
   }
 
   @override
+  Future<bool> verifyPan({
+    required String panNumber,
+    required String fullName,
+    required String documentPath,
+    DateTime? dateOfBirth,
+    String? documentName,
+    int? fileSizeBytes,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure(
+        'PAN verification failed. Connect an authorized KYC provider.',
+      );
+    }
+    final sanitizedPan = panNumber.trim().toUpperCase();
+    final panRegex = RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$');
+    if (!panRegex.hasMatch(sanitizedPan)) {
+      throw const ServerFailure('Enter a valid 10-character PAN (e.g. ABCDE1234F)');
+    }
+    if (fullName.trim().isEmpty) {
+      throw const ServerFailure('Enter your full name as printed on PAN Card');
+    }
+    if (documentPath.isEmpty) {
+      throw const ServerFailure('Please upload a clear photo of your PAN Card');
+    }
+
+    _currentStatusData = _currentStatusData.copyWith(
+      status: KycReviewStatus.underReview,
+    );
+    return true;
+  }
+
+  @override
   Future<bool> submitSelfieVerification({
     required String selfiePath,
     int completedLivenessSteps = 4,
@@ -270,6 +306,20 @@ class MockKycRepository implements KycRepository {
       throw const ServerFailure('No selfie file provided');
     }
 
+    _currentStatusData = _currentStatusData.copyWith(
+      status: KycReviewStatus.underReview,
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> submitFullKyc(KycSubmissionDto submission) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure('KYC document submission failed. Please try again.');
+    }
     _currentStatusData = _currentStatusData.copyWith(
       status: KycReviewStatus.underReview,
     );

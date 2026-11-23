@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,10 +27,6 @@ class GoRouterNavigationService implements AppNavigationService {
   @override
   Future<T?> push<T>(BuildContext context, String path, {Object? extra}) {
     _history.add(path);
-    if (kIsWeb && T == dynamic) {
-      go(context, path, extra: extra);
-      return Future.value(null);
-    }
     try {
       if (context.mounted) {
         return context.push<T>(path, extra: extra);
@@ -101,6 +96,11 @@ class GoRouterNavigationService implements AppNavigationService {
       return;
     }
 
+    if (_history.isNotEmpty && _history.last.startsWith('/kyc')) {
+      toProfile(context);
+      return;
+    }
+
     toHome(context);
   }
 
@@ -133,6 +133,11 @@ class GoRouterNavigationService implements AppNavigationService {
       _history.removeLast();
       final prev = _history.last;
       go(context, prev);
+      return;
+    }
+
+    if (_history.isNotEmpty && _history.last.startsWith('/kyc')) {
+      toProfile(context);
       return;
     }
 
@@ -212,10 +217,21 @@ class GoRouterNavigationService implements AppNavigationService {
     );
   }
 
+  @override
+  void toAddBook(BuildContext context) {
+    push(context, AppRoutes.addBook);
+  }
+
+  @override
+  void toMembershipPlans(BuildContext context) {
+    push(context, AppRoutes.membershipPlans);
+  }
+
   // Books & Explore Routes
   @override
   void toBookDetails(
     BuildContext context, {
+    int listingId = 1,
     required String bookTitle,
     required String author,
     double? buyPrice,
@@ -223,11 +239,12 @@ class GoRouterNavigationService implements AppNavigationService {
   }) {
     final qTitle = Uri.encodeQueryComponent(bookTitle);
     final qAuthor = Uri.encodeQueryComponent(author);
-    final path = '${AppRoutes.bookDetails}?title=$qTitle&author=$qAuthor';
+    final path = '${AppRoutes.bookDetails}?id=$listingId&title=$qTitle&author=$qAuthor';
     push(
       context,
       path,
       extra: BookDetailsQuery(
+        listingId: listingId,
         bookTitle: bookTitle,
         author: author,
         buyPrice: buyPrice ?? 349.0,
@@ -307,6 +324,9 @@ class GoRouterNavigationService implements AppNavigationService {
 
   @override
   void toKycPassport(BuildContext context) => push(context, AppRoutes.kycPassport);
+
+  @override
+  void toKycPan(BuildContext context) => push(context, AppRoutes.kycPan);
 
   @override
   void toKycSelfie(BuildContext context, {bool replace = false}) {

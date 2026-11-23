@@ -15,7 +15,7 @@ import 'package:tknowage/features/explore/presentation/widgets/search_models.dar
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
 
-class TestAuthNavigationService implements AppNavigationService {
+class TestAuthNavigationService extends Fake implements AppNavigationService {
   String? lastPushedPath;
   bool otpNavigated = false;
   String? otpPhoneNumber;
@@ -80,8 +80,13 @@ class TestAuthNavigationService implements AppNavigationService {
   @override
   void toOfflineBooks(BuildContext context) {}
   @override
+  void toAddBook(BuildContext context) {}
+  @override
+  void toMembershipPlans(BuildContext context) {}
+  @override
   void toBookDetails(BuildContext context,
-      {required String bookTitle,
+      {int? listingId,
+      required String bookTitle,
       required String author,
       double? buyPrice,
       double? rentPrice}) {}
@@ -209,8 +214,9 @@ void main() {
       expect(find.byType(AuthTextField), findsNWidgets(2));
       expect(find.byType(AuthGradientButton), findsOneWidget);
       expect(find.text('Login'), findsOneWidget);
-      expect(find.text('Continue with Google'), findsOneWidget);
-      expect(find.text('Continue with Apple'), findsOneWidget);
+      // Google and Apple OAuth sign-in commented out for later
+      // expect(find.text('Continue with Google'), findsOneWidget);
+      // expect(find.text('Continue with Apple'), findsOneWidget);
       expect(find.byType(AuthFooter), findsOneWidget);
       expect(find.text('Sign Up'), findsOneWidget);
     });

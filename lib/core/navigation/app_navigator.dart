@@ -62,9 +62,16 @@ class AppNavigator {
   static void toOfflineBooks(BuildContext context) =>
       service.toOfflineBooks(context);
 
+  static void toAddBook(BuildContext context) =>
+      service.toAddBook(context);
+
+  static void toMembershipPlans(BuildContext context) =>
+      service.toMembershipPlans(context);
+
   // Books & Explore Routes
   static void toBookDetails(
     BuildContext context, {
+    int listingId = 1,
     required String bookTitle,
     required String author,
     double? buyPrice,
@@ -72,6 +79,7 @@ class AppNavigator {
   }) =>
       service.toBookDetails(
         context,
+        listingId: listingId,
         bookTitle: bookTitle,
         author: author,
         buyPrice: buyPrice,
@@ -128,6 +136,8 @@ class AppNavigator {
 
   static void toKycPassport(BuildContext context) =>
       service.toKycPassport(context);
+
+  static void toKycPan(BuildContext context) => service.toKycPan(context);
 
   static void toKycSelfie(BuildContext context, {bool replace = false}) =>
       service.toKycSelfie(context, replace: replace);

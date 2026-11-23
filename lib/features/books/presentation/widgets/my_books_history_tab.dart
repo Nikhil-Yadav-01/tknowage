@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 import 'my_books_glass_card.dart';
 import 'my_books_models.dart';
@@ -21,6 +22,29 @@ class MyBooksHistoryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+
+    if (books.isEmpty) {
+      return Column(
+        key: const ValueKey('history'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: Text(
+                'No reading history yet.',
+                style: TextStyle(
+                  color: colors.outline,
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     final Map<String, List<HistoryBook>> grouped = {};
 
     for (final HistoryBook book in books) {
@@ -62,7 +86,10 @@ class MyBooksHistoryTab extends StatelessWidget {
             ),
           );
         }),
-        MyBooksHistorySummary(onDownloadStatement: onDownloadStatement),
+        MyBooksHistorySummary(
+          books: books,
+          onDownloadStatement: onDownloadStatement,
+        ),
       ],
     );
   }
@@ -115,7 +142,7 @@ class MyBooksHistoryBookCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        book.price,
+                        AppFormatters.rupee(book.price),
                         style: TextStyle(
                           color: colors.primary,
                           fontSize: 12,
@@ -181,13 +208,27 @@ class MyBooksHistoryBookCard extends StatelessWidget {
 }
 
 class MyBooksHistorySummary extends StatelessWidget {
+  final List<HistoryBook> books;
   final VoidCallback onDownloadStatement;
 
-  const MyBooksHistorySummary({super.key, required this.onDownloadStatement});
+  const MyBooksHistorySummary({
+    super.key,
+    required this.books,
+    required this.onDownloadStatement,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final purchases = books.where((b) => b.type == HistoryType.purchase).length;
+    final rentals = books.where((b) => b.type == HistoryType.rental).length;
+    final totalSpent = books.fold<double>(
+      0.0,
+      (sum, b) {
+        final sanitized = b.price.replaceAll(RegExp(r'[^\d.]'), '');
+        return sum + (double.tryParse(sanitized) ?? 0.0);
+      },
+    );
 
     return MyBooksGlassCard(
       child: Column(
@@ -202,13 +243,13 @@ class MyBooksHistorySummary extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          const MyBooksSummaryRow(title: 'Purchases', value: '12 Books'),
+          MyBooksSummaryRow(title: 'Purchases', value: '$purchases Books'),
           const SizedBox(height: 14),
-          const MyBooksSummaryRow(title: 'Rentals', value: '8 Books'),
+          MyBooksSummaryRow(title: 'Rentals', value: '$rentals Books'),
           const Divider(height: 28),
-          const MyBooksSummaryRow(
+          MyBooksSummaryRow(
             title: 'Total Spent',
-            value: '\$243.85',
+            value: AppFormatters.rupee(totalSpent),
             bold: true,
           ),
           const SizedBox(height: 18),

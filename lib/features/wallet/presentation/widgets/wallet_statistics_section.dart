@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class WalletStatisticsSection extends StatelessWidget {
@@ -9,7 +10,7 @@ class WalletStatisticsSection extends StatelessWidget {
 
   const WalletStatisticsSection({
     super.key,
-    this.monthEarnings = '\$320.80',
+    this.monthEarnings = '${AppFormatters.rupeeSymbol}3,200',
     this.monthEarningsGrowth = '+12%',
     this.totalBooksRented = '42',
     this.activeRentalsLabel = 'active rentals',

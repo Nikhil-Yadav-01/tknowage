@@ -4,12 +4,12 @@ import 'wallet_models.dart';
 
 class WalletRecentActivitySection extends StatelessWidget {
   final List<WalletTransaction> transactions;
-  final VoidCallback onSeeAllTap;
+  final VoidCallback onViewAllTap;
 
   const WalletRecentActivitySection({
     super.key,
     required this.transactions,
-    required this.onSeeAllTap,
+    required this.onViewAllTap,
   });
 
   @override
@@ -31,8 +31,8 @@ class WalletRecentActivitySection extends StatelessWidget {
               ),
             ),
             TextButton(
-              onPressed: onSeeAllTap,
-              child: Text('See All', style: TextStyle(color: colors.primary)),
+              onPressed: onViewAllTap,
+              child: Text('View All', style: TextStyle(color: colors.primary)),
             ),
           ],
         ),

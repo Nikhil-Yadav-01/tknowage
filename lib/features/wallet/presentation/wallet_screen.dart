@@ -165,7 +165,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 monthlyRevenue: feed.formattedMonthlyRevenue,
               ),
               const SizedBox(height: 24),
-              const EarningsChartSection(),
+              EarningsChartSection(points: feed.earningsPoints),
               const SizedBox(height: 28),
               WalletTransactionHistorySection(
                 transactions: screenTransactions,

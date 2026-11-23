@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/features/books/data/repositories/mock_my_books_repository.dart';
 import 'package:tknowage/features/books/data/repositories/my_books_repository_provider.dart';
+import 'package:tknowage/features/books/data/dto/book_dtos.dart';
 import 'package:tknowage/features/books/domain/models/active_book.dart';
 import 'package:tknowage/features/books/domain/models/history_book.dart';
 import 'package:tknowage/features/books/domain/models/listed_book.dart';
@@ -42,6 +43,11 @@ class FailingMyBooksRepository implements MyBooksRepository {
   @override
   Future<void> removeListing(ListedBook book) async {
     throw const ServerFailure('Failed to remove listing', 500);
+  }
+
+  @override
+  Future<void> addListing(AddBookRequestDto request) async {
+    throw const ServerFailure('Failed to add listing', 500);
   }
 }
 

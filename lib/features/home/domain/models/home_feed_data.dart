@@ -14,6 +14,7 @@ class HomeFeedData {
   final List<AffordableBook> affordableBooks;
   final List<CommunityBook> communityBooks;
   final Set<int> favoriteTrendingIndices;
+  final BookItem? continueReadingBook;
 
   const HomeFeedData({
     required this.dashboardItems,
@@ -22,6 +23,7 @@ class HomeFeedData {
     required this.affordableBooks,
     required this.communityBooks,
     required this.favoriteTrendingIndices,
+    this.continueReadingBook,
   });
 
   HomeFeedData copyWith({
@@ -31,6 +33,8 @@ class HomeFeedData {
     List<AffordableBook>? affordableBooks,
     List<CommunityBook>? communityBooks,
     Set<int>? favoriteTrendingIndices,
+    BookItem? continueReadingBook,
+    bool clearContinueReading = false,
   }) {
     return HomeFeedData(
       dashboardItems: dashboardItems ?? this.dashboardItems,
@@ -40,6 +44,9 @@ class HomeFeedData {
       communityBooks: communityBooks ?? this.communityBooks,
       favoriteTrendingIndices:
           favoriteTrendingIndices ?? this.favoriteTrendingIndices,
+      continueReadingBook: clearContinueReading
+          ? null
+          : continueReadingBook ?? this.continueReadingBook,
     );
   }
 
@@ -50,6 +57,8 @@ class HomeFeedData {
     'affordableBooks': affordableBooks.map((e) => e.toJson()).toList(),
     'communityBooks': communityBooks.map((e) => e.toJson()).toList(),
     'favoriteTrendingIndices': favoriteTrendingIndices.toList(),
+    if (continueReadingBook != null)
+      'continueReadingBook': continueReadingBook!.toJson(),
   };
 
   factory HomeFeedData.fromJson(Map<String, dynamic> json) {
@@ -78,6 +87,9 @@ class HomeFeedData {
               ?.map((e) => e as int)
               .toSet() ??
           const {},
+      continueReadingBook: json['continueReadingBook'] != null
+          ? BookItem.fromJson(json['continueReadingBook'] as Map<String, dynamic>)
+          : null,
     );
   }
 }

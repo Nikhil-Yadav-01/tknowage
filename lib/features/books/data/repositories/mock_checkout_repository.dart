@@ -29,6 +29,9 @@ class MockCheckoutRepository implements CheckoutRepository {
     required String fullName,
     required String mobile,
     required String deliveryAddress,
+    String? couponCode,
+    String paymentMethod = 'Razorpay',
+    String? paymentId,
   }) async {
     if (simulatedDelay > Duration.zero) {
       await Future<void>.delayed(simulatedDelay);
@@ -60,10 +63,39 @@ class MockCheckoutRepository implements CheckoutRepository {
       deliveryAddress: deliveryAddress,
       status: 'Confirmed',
       placedAt: DateTime.now(),
+      paymentId: paymentId ?? 'pay_sim_${DateTime.now().millisecondsSinceEpoch}',
+      paymentMethod: paymentMethod,
     );
 
     _lastOrder = order;
     return order;
+  }
+
+  @override
+  Future<String> createRazorpayOrder(String orderNo) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure('Failed to generate Razorpay order.');
+    }
+    return 'rzp_order_mock_${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  @override
+  Future<bool> verifyRazorpayPayment({
+    required String orderNo,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure('Payment signature verification failed.');
+    }
+    return true;
   }
 
   @override

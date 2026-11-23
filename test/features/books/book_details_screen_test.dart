@@ -19,6 +19,7 @@ class LoadingBookDetailsRepository implements BookDetailsRepository {
   @override
   Future<BookDetails> getBookDetails(
     String bookTitle, {
+    int? listingId,
     String? author,
     double? defaultBuyPrice,
     double? defaultRentPrice,
@@ -39,6 +40,7 @@ class RecoverableBookDetailsRepository implements BookDetailsRepository {
   @override
   Future<BookDetails> getBookDetails(
     String bookTitle, {
+    int? listingId,
     String? author,
     double? defaultBuyPrice,
     double? defaultRentPrice,

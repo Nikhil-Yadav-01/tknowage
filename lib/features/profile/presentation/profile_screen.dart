@@ -96,6 +96,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         onTap: () => _openEditProfile(user),
                       ),
                       ProfileSettingsTile(
+                        icon: Icons.workspace_premium_outlined,
+                        title: 'Membership & Reading Perks',
+                        subtitle: 'View plans & active benefits',
+                        onTap: () => AppNavigator.toMembershipPlans(context),
+                      ),
+                      ProfileSettingsTile(
                         icon: Icons.how_to_reg_outlined,
                         title: 'My KYC Status',
                         subtitle: user.kycStatus,

@@ -3,6 +3,7 @@ import 'book_review.dart';
 
 class BookDetails {
   final String id;
+  final int listingId;
   final String title;
   final String author;
   final String category;
@@ -24,6 +25,7 @@ class BookDetails {
 
   const BookDetails({
     required this.id,
+    this.listingId = 1,
     required this.title,
     required this.author,
     this.category = 'Self-help',
@@ -53,6 +55,7 @@ class BookDetails {
 
   BookDetails copyWith({
     String? id,
+    int? listingId,
     String? title,
     String? author,
     String? category,
@@ -74,6 +77,7 @@ class BookDetails {
   }) {
     return BookDetails(
       id: id ?? this.id,
+      listingId: listingId ?? this.listingId,
       title: title ?? this.title,
       author: author ?? this.author,
       category: category ?? this.category,
@@ -99,6 +103,7 @@ class BookDetails {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'listingId': listingId,
       'title': title,
       'author': author,
       'category': category,
@@ -124,6 +129,7 @@ class BookDetails {
   factory BookDetails.fromJson(Map<String, dynamic> json) {
     return BookDetails(
       id: json['id'] as String,
+      listingId: json['listingId'] as int? ?? 1,
       title: json['title'] as String,
       author: json['author'] as String,
       category: json['category'] as String? ?? 'Self-help',

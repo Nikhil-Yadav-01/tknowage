@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../domain/models/wallet_transaction_item.dart';
 
 export '../../domain/models/wallet_feed_data.dart';
@@ -70,7 +71,9 @@ extension WalletTransactionItemX on WalletTransactionItem {
       subtitle: date,
       amount: amount.startsWith('+') || amount.startsWith('-')
           ? amount
-          : (type == TransactionType.credit ? '+\$$amount' : '-\$$amount'),
+          : (type == TransactionType.credit
+              ? '+${AppFormatters.rupeeSymbol}$amount'
+              : '-${AppFormatters.rupeeSymbol}$amount'),
       income: type == TransactionType.credit,
       icon: icon,
     );

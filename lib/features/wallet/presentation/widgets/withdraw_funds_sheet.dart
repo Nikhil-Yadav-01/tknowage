@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/navigation/app_navigator.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 Future<void> showWithdrawFundsSheet({
@@ -93,7 +94,7 @@ class _WithdrawFundsSheetContentState extends State<WithdrawFundsSheetContent> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Available Balance: \$${widget.balance.toStringAsFixed(2)}',
+                    'Available Balance: ${AppFormatters.rupee(widget.balance)}',
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
                       fontSize: 14,
@@ -107,7 +108,7 @@ class _WithdrawFundsSheetContentState extends State<WithdrawFundsSheetContent> {
                     ),
                     decoration: InputDecoration(
                       labelText: 'Withdrawal Amount',
-                      prefixText: '\$ ',
+                      prefixText: '${AppFormatters.rupeeSymbol} ',
                       filled: true,
                       fillColor: colors.surfaceContainer,
                       border: OutlineInputBorder(

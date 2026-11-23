@@ -39,6 +39,7 @@ dependencies:
   camera: any
   go_router: ^14.8.0
   flutter_riverpod: ^2.6.1
+  dio: ^5.7.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

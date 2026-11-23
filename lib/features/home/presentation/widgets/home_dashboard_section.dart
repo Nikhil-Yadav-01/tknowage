@@ -10,6 +10,8 @@ class HomeDashboardSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: SizedBox(

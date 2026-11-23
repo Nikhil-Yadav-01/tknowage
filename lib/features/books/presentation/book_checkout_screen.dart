@@ -6,8 +6,13 @@ import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/custom_button.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../address/presentation/providers/saved_addresses_controller.dart';
+import '../../address/presentation/widgets/address_form_sheet.dart';
+import '../../wallet/data/repositories/fake_razorpay_repository.dart';
 import '../domain/models/checkout_order.dart';
 import 'providers/checkout_controller.dart';
+import 'widgets/checkout_address_selector.dart';
+import 'widgets/razorpay_payment_sheet.dart';
 
 class BookCheckoutScreen extends ConsumerStatefulWidget {
   const BookCheckoutScreen({
@@ -31,6 +36,9 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
   final address = TextEditingController();
   final formKey = GlobalKey<FormState>();
 
+  SavedAddress? _selectedAddress;
+  bool _initializedDefaultAddress = false;
+
   @override
   void dispose() {
     name.dispose();
@@ -39,10 +47,79 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
     super.dispose();
   }
 
+  void _onAddressSelected(SavedAddress selected) {
+    setState(() {
+      _selectedAddress = selected;
+      address.text = selected.address;
+    });
+  }
+
+  Future<void> _openNewAddressForm() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => AddressFormSheet(
+        onSave: (title, fullAddress) async {
+          AppNavigator.pop(sheetContext);
+          final added = await ref
+              .read(savedAddressesControllerProvider.notifier)
+              .addAddress(title: title, address: fullAddress);
+          if (added != null && mounted) {
+            _onAddressSelected(added);
+          }
+        },
+      ),
+    );
+  }
+
   Future<void> _handleSubmit() async {
     if (!formKey.currentState!.validate()) return;
 
     try {
+      // 1. Initiate Razorpay Order Simulation
+      final razorpayRepo = ref.read(razorpayRepositoryProvider);
+      final rzpOrderId = await razorpayRepo.createRazorpayOrder(
+        orderNo: 'ORD-${DateTime.now().millisecondsSinceEpoch}',
+        amount: widget.total,
+      );
+
+      if (!mounted) return;
+
+      // 2. Open Razorpay Payment Bottom Sheet
+      final paymentResult = await RazorpayPaymentSheet.show(
+        context,
+        amount: widget.total,
+        bookTitle: widget.bookTitle,
+        razorpayOrderId: rzpOrderId,
+        isRental: widget.isRental,
+      );
+
+      if (!mounted) return;
+
+      if (paymentResult == null || !paymentResult.success) {
+        context.showErrorSnackBar(
+          paymentResult?.errorMessage ??
+              'Payment cancelled. Order was not placed.',
+        );
+        return;
+      }
+
+      // 3. Verify Razorpay Payment Signature
+      final verified = await razorpayRepo.verifyRazorpayPayment(
+        orderNo: rzpOrderId,
+        razorpayOrderId: paymentResult.razorpayOrderId ?? rzpOrderId,
+        razorpayPaymentId: paymentResult.razorpayPaymentId ?? 'pay_sim_000',
+        razorpaySignature: paymentResult.razorpaySignature ?? 'sig_sim_000',
+      );
+
+      if (!verified) {
+        if (!mounted) return;
+        context.showErrorSnackBar('Payment verification failed.');
+        return;
+      }
+
+      // 4. Place Confirmed Order
       final order = await ref
           .read(checkoutControllerProvider.notifier)
           .placeOrder(
@@ -52,6 +129,8 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
             fullName: name.text.trim(),
             mobile: mobile.text.trim(),
             deliveryAddress: address.text.trim(),
+            paymentId: paymentResult.razorpayPaymentId,
+            paymentMethod: 'Razorpay',
           );
 
       if (!mounted) return;
@@ -90,6 +169,17 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
                 'Order ID: ${order.orderId}',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
+              if (order.paymentId != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Razorpay Payment ID: ${order.paymentId}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: colors.primary,
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Text(
                 '${order.orderTypeLabel}: ${order.bookTitle}',
@@ -128,6 +218,21 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
     final colors = context.colors;
     final checkoutState = ref.watch(checkoutControllerProvider);
     final isSubmitting = checkoutState.isLoading;
+
+    final addressesState = ref.watch(savedAddressesControllerProvider);
+    final savedAddresses = addressesState.valueOrNull?.addresses ?? const [];
+
+    if (!_initializedDefaultAddress && savedAddresses.isNotEmpty) {
+      _initializedDefaultAddress = true;
+      final defaultAddr = savedAddresses.firstWhere(
+        (a) => a.isDefault,
+        orElse: () => savedAddresses.first,
+      );
+      _selectedAddress = defaultAddr;
+      if (address.text.isEmpty) {
+        address.text = defaultAddr.address;
+      }
+    }
 
     return FullPageShell(
       title: 'Checkout',
@@ -170,6 +275,12 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
                       : null,
             ),
             const SizedBox(height: 12),
+            CheckoutAddressSelector(
+              addresses: savedAddresses,
+              selectedAddress: _selectedAddress,
+              onAddressSelected: _onAddressSelected,
+              onAddNewAddress: _openNewAddressForm,
+            ),
             TextFormField(
               controller: address,
               maxLines: 3,

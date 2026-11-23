@@ -1,3 +1,4 @@
+import '../../data/dto/book_dtos.dart';
 import '../models/active_book.dart';
 import '../models/history_book.dart';
 import '../models/listed_book.dart';
@@ -30,4 +31,7 @@ abstract class MyBooksRepository {
 
   /// Removes a book listing from peer rental.
   Future<void> removeListing(ListedBook book);
+
+  /// Adds a book listing for peer rental/sale.
+  Future<void> addListing(AddBookRequestDto request);
 }

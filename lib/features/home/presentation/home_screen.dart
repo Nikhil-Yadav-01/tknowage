@@ -188,11 +188,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onJoinClubTap: () => _showMessage('Club membership selected.'),
               ),
               ContinueReadingSection(
-                onTap: () => _openBook(
-                  'The Psychology of Money',
-                  author: 'Morgan Housel',
-                ),
+                book: feed.continueReadingBook,
+                onTap: feed.continueReadingBook != null
+                    ? () => _openBook(
+                          feed.continueReadingBook!.title,
+                          author: feed.continueReadingBook!.author,
+                        )
+                    : null,
                 onViewAll: () => _showMessage('Continue reading clicked.'),
+                onExploreTap: () => AppNavigator.toExplore(context),
               ),
               TrendingBooksSection(
                 books: feed.trendingBooks,
@@ -211,7 +215,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               AffordableReadsSection(
                 books: feed.affordableBooks,
-                onBookTap: (book) => _openBook(book.title, author: book.author ?? '='),
+                onBookTap: (book) => _openBook(book.title, author: book.author ?? ''),
                 onFilterTap: () => _showMessage('Filter options clicked.'),
               ),
               CommunitySpotlightSection(

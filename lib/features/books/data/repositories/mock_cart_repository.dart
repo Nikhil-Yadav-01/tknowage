@@ -26,6 +26,8 @@ class MockCartRepository implements CartRepository {
   static const List<CartItem> defaultCartItems = [
     CartItem(
       id: 'cart-item-1',
+      listingId: 1,
+      transactionTypeId: 2,
       bookId: 'book-atomic-habits',
       title: 'Atomic Habits',
       author: 'James Clear',

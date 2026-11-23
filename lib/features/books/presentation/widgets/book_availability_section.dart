@@ -32,7 +32,20 @@ class BookAvailabilityCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          ...List<Widget>.generate(items.length, (index) {
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'Available for doorstep delivery and peer shipping.',
+                style: TextStyle(
+                  color: colors.outline,
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            )
+          else
+            ...List<Widget>.generate(items.length, (index) {
             final AvailabilityItem item = items[index];
 
             return Padding(

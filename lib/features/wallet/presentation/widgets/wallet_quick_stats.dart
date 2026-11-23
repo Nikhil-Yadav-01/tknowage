@@ -8,8 +8,8 @@ class WalletQuickStatsSection extends StatelessWidget {
 
   const WalletQuickStatsSection({
     super.key,
-    this.pendingPayouts = '₹450.00',
-    this.totalEarned = '₹12,890.00',
+    required this.pendingPayouts,
+    required this.totalEarned,
     this.monthlyRevenue,
   });
 

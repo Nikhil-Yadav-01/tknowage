@@ -1,47 +1,88 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../domain/models/my_books_feed_data.dart';
 import 'my_books_glass_card.dart';
 import 'my_books_models.dart';
 
 class MyBooksSummaryCard extends StatelessWidget {
+  final MyBooksFeedData? feed;
   final MyBooksTab selectedTab;
   final int wishlistCount;
 
   const MyBooksSummaryCard({
     super.key,
-    required this.selectedTab,
+    this.feed,
+    this.selectedTab = MyBooksTab.active,
     this.wishlistCount = 0,
   });
+
+  static double _parseEarned(String earned) {
+    final sanitized = earned.replaceAll(RegExp(r'[^\d.]'), '');
+    return double.tryParse(sanitized) ?? 0.0;
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final currentTab = feed?.selectedTab ?? selectedTab;
 
     String firstTitle = 'Total Rented';
-    String firstValue = '12';
+    String firstValue = '0';
     String secondTitle = 'Active';
-    String secondValue = '2';
+    String secondValue = '0';
 
-    if (selectedTab == MyBooksTab.listed) {
-      firstTitle = 'Active Listings';
-      firstValue = '12';
-      secondTitle = 'Total Earnings';
-      secondValue = '\$142.50';
-    } else if (selectedTab == MyBooksTab.purchased) {
-      firstTitle = 'Purchased';
-      firstValue = '8';
-      secondTitle = 'Lifetime Access';
-      secondValue = '8';
-    } else if (selectedTab == MyBooksTab.history) {
-      firstTitle = 'Purchases';
-      firstValue = '12';
-      secondTitle = 'Rentals';
-      secondValue = '8';
-    } else if (selectedTab == MyBooksTab.wishlist) {
-      firstTitle = 'Wishlist';
-      firstValue = '$wishlistCount';
-      secondTitle = 'Available';
-      secondValue = '$wishlistCount';
+    if (feed != null) {
+      final f = feed!;
+      switch (currentTab) {
+        case MyBooksTab.active:
+          firstTitle = 'Active Rentals';
+          firstValue = '${f.activeBooks.length}';
+          secondTitle = 'Total Active';
+          secondValue = '${f.activeBooks.length}';
+        case MyBooksTab.listed:
+          firstTitle = 'Active Listings';
+          firstValue = '${f.listedBooks.length}';
+          secondTitle = 'Total Earnings';
+          final totalEarnings = f.listedBooks.fold<double>(
+            0.0,
+            (sum, b) => sum + _parseEarned(b.earned),
+          );
+          secondValue = AppFormatters.rupee(totalEarnings);
+        case MyBooksTab.purchased:
+          firstTitle = 'Purchased';
+          firstValue = '${f.purchasedBooks.length}';
+          secondTitle = 'Lifetime Access';
+          secondValue = '${f.purchasedBooks.length}';
+        case MyBooksTab.history:
+          final purchases = f.historyBooks
+              .where((b) => b.type == HistoryType.purchase)
+              .length;
+          final rentals = f.historyBooks
+              .where((b) => b.type == HistoryType.rental)
+              .length;
+          firstTitle = 'Purchases';
+          firstValue = '$purchases';
+          secondTitle = 'Rentals';
+          secondValue = '$rentals';
+        case MyBooksTab.wishlist:
+          firstTitle = 'Wishlist';
+          firstValue = '${f.wishlistBooks.length}';
+          secondTitle = 'Available';
+          secondValue = '${f.wishlistBooks.length}';
+      }
+    } else {
+      if (currentTab == MyBooksTab.listed) {
+        firstTitle = 'Active Listings';
+        firstValue = '0';
+        secondTitle = 'Total Earnings';
+        secondValue = AppFormatters.rupee(0);
+      } else if (currentTab == MyBooksTab.wishlist) {
+        firstTitle = 'Wishlist';
+        firstValue = '$wishlistCount';
+        secondTitle = 'Available';
+        secondValue = '$wishlistCount';
+      }
     }
 
     return MyBooksGlassCard(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/app_formatters.dart';
 import '../../domain/models/onboarding_model.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -474,7 +475,7 @@ class _StandardRentalCard extends StatelessWidget {
               ),
               SizedBox(height: 2),
               Text(
-                '\$0.50 / day',
+                '${AppFormatters.rupeeSymbol}15 / day',
                 style: TextStyle(
                   color: Color(0xFF00658E),
                   fontSize: 13,

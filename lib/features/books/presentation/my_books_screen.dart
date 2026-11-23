@@ -123,9 +123,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
       ],
       floatingActionButton: selectedTab == MyBooksTab.listed
           ? FloatingActionButton.extended(
-              onPressed: () {
-                _showMessage('List a Book clicked');
-              },
+              onPressed: () => AppNavigator.toAddBook(context),
               backgroundColor: colors.primary,
               foregroundColor: colors.onPrimary,
               icon: const Icon(Icons.add_rounded),
@@ -148,8 +146,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               MyBooksSummaryCard(
-                selectedTab: feed.selectedTab,
-                wishlistCount: feed.wishlistBooks.length,
+                feed: feed,
               ),
               const SizedBox(height: 20),
               MyBooksTabBar(
@@ -185,7 +182,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
               bookImageUrl: book.imageUrl,
             );
           },
-          onExploreTap: () => _showMessage('Explore Catalog clicked'),
+          onExploreTap: () => AppNavigator.toExplore(context),
         );
 
       case MyBooksTab.listed:
@@ -200,7 +197,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
           books: feed.purchasedBooks,
           onRead: (book) => _showMessage('Read now: ${book.title}'),
           onDownload: (book) => _showMessage('Download: ${book.title}'),
-          onExploreTap: () => _showMessage('Explore Catalog clicked'),
+          onExploreTap: () => AppNavigator.toExplore(context),
         );
 
       case MyBooksTab.history:

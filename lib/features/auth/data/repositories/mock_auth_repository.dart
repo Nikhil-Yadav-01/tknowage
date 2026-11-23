@@ -26,6 +26,7 @@ class MockAuthRepository implements AuthRepository {
     email: 'aarav.sharma@example.com',
     phoneNumber: '+91 98XXX XXX01',
     token: 'jwt_mock_token_abc123',
+    roleId: 1,
     isEmailVerified: true,
     isPhoneVerified: true,
   );

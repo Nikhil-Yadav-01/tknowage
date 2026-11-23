@@ -19,6 +19,8 @@ class AffordableReadsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (books.isEmpty) return const SizedBox.shrink();
+
     final colors = context.colors;
 
     return Padding(

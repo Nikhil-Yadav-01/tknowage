@@ -167,6 +167,12 @@ class MockHomeRepository implements HomeRepository {
         ),
       ],
       favoriteTrendingIndices: Set<int>.from(_favorites),
+      continueReadingBook: const BookItem(
+        title: 'The Psychology of Money',
+        author: 'Morgan Housel',
+        imageUrl:
+            'https://lh3.googleusercontent.com/aida-public/AB6AXuBxropy0E8BZJq37A62UHd0Rnjn0ZnOsSxAP0GLEh7pp-Edto0iT8DVFIvBXe9hofrpewhXK1ZvfR6ibSv5I41EEgbrCxw9ieSmpNv9SCKqJT14FW0FsSIhUmmT3nS95RfIwtYMStzP3SGwXZPx1RSNTlVKrf6beGqDhTZCHQqs1uy6qjmijU_So3WMHhV_fwgXzG07E0zdqIrR-GqSGTNAYTgLDYYh3vpPNEb107jcWKjQEcHSvBnxfnvDL_YXyCm8WGdWQUkPrrI3',
+      ),
     );
   }
 

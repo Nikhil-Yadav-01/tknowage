@@ -15,7 +15,7 @@ import 'package:tknowage/features/kyc/presentation/widgets/passport_progress_hea
 import 'package:tknowage/features/kyc/presentation/widgets/passport_upload_section.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
 
-class TestPassportNavigationService implements AppNavigationService {
+class TestPassportNavigationService extends Fake implements AppNavigationService {
   String? lastPushedPath;
   bool selfieNavigated = false;
   bool didMaybePop = false;
@@ -77,8 +77,13 @@ class TestPassportNavigationService implements AppNavigationService {
   @override
   void toOfflineBooks(BuildContext context) {}
   @override
+  void toAddBook(BuildContext context) {}
+  @override
+  void toMembershipPlans(BuildContext context) {}
+  @override
   void toBookDetails(BuildContext context,
-      {required String bookTitle,
+      {int? listingId,
+      required String bookTitle,
       required String author,
       double? buyPrice,
       double? rentPrice}) {}

@@ -8,6 +8,8 @@ class CheckoutOrder {
   final String deliveryAddress;
   final String status;
   final DateTime placedAt;
+  final String? paymentId;
+  final String paymentMethod;
 
   const CheckoutOrder({
     required this.orderId,
@@ -19,6 +21,8 @@ class CheckoutOrder {
     required this.deliveryAddress,
     this.status = 'Confirmed',
     required this.placedAt,
+    this.paymentId,
+    this.paymentMethod = 'Razorpay',
   });
 
   String get formattedTotal => '₹${total.toInt()}';
@@ -34,6 +38,8 @@ class CheckoutOrder {
     String? deliveryAddress,
     String? status,
     DateTime? placedAt,
+    String? paymentId,
+    String? paymentMethod,
   }) {
     return CheckoutOrder(
       orderId: orderId ?? this.orderId,
@@ -45,6 +51,8 @@ class CheckoutOrder {
       deliveryAddress: deliveryAddress ?? this.deliveryAddress,
       status: status ?? this.status,
       placedAt: placedAt ?? this.placedAt,
+      paymentId: paymentId ?? this.paymentId,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
     );
   }
 
@@ -59,6 +67,8 @@ class CheckoutOrder {
       'deliveryAddress': deliveryAddress,
       'status': status,
       'placedAt': placedAt.toIso8601String(),
+      'paymentId': paymentId,
+      'paymentMethod': paymentMethod,
     };
   }
 
@@ -73,6 +83,8 @@ class CheckoutOrder {
       deliveryAddress: json['deliveryAddress'] as String,
       status: json['status'] as String? ?? 'Confirmed',
       placedAt: DateTime.parse(json['placedAt'] as String),
+      paymentId: json['paymentId'] as String?,
+      paymentMethod: json['paymentMethod'] as String? ?? 'Razorpay',
     );
   }
 

@@ -24,7 +24,22 @@ class MyBooksPurchasedTab extends StatelessWidget {
       key: const ValueKey('purchased'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LayoutBuilder(
+        if (books.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: Text(
+                'No purchased books yet.',
+                style: TextStyle(
+                  color: context.colors.outline,
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          )
+        else
+          LayoutBuilder(
           builder: (context, constraints) {
             final int columns = constraints.maxWidth >= 1050
                 ? 3

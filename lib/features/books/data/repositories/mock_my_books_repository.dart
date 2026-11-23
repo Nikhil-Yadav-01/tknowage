@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/utils/app_formatters.dart';
+import '../dto/book_dtos.dart';
 import '../../domain/models/active_book.dart';
 import '../../domain/models/history_book.dart';
 import '../../domain/models/listed_book.dart';
@@ -53,7 +54,7 @@ class MockMyBooksRepository implements MyBooksRepository {
       title: 'The Great Gatsby',
       location: 'Brew & Bindings Cafe',
       status: 'Available',
-      earned: '\$24.00',
+      earned: '${AppFormatters.rupeeSymbol}2,400',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuDSjiDQQkWy22cooYYV_VQlEf-d3-Rmbz91ohr7c3jvz7yNVNRSVW__PnKwNApWYGvJQUHYUCSq310ZEENOHfDJ-kwCosU7iLndDvNWtnY5NOVQUEgbn3_RzNq6_0KRTZS2CiOg09jZ1e2yYss-8dxuW9zMOlMM9zVZ-H-22fQdg8ezqsnSdv1zdflRCCsAu4aa34swLEW_Le014HXhJ6PE7WbP_V7w7YLCZ0h-3d46cxYFKR37SIA8hg',
       type: ListingStatus.available,
@@ -62,7 +63,7 @@ class MockMyBooksRepository implements MyBooksRepository {
       title: 'Silent Spring',
       location: 'The Reading Nook',
       status: 'Rented out',
-      earned: '\$18.50',
+      earned: '${AppFormatters.rupeeSymbol}1,850',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuCc5ISpw3fpiCFNvpyhBE5z1a49giVqIPAPIPJs-NRBUAz3jLexU92YCeqRRHxEcG8qh87FG9L1wGPciwTAwTxdd-SH8fvUpbDyAHEfj3YGtCcOUBG75ZzZpKN6I10MZXJ6aIgaxL4xiAE8dFKLJFmMBG514CMs4GnVFysd5Tor1ekfciSr_d5yypDrhUWbGAY6KlVN4XAhmJyKVhmlPUQFnZtEWVs5UDrkCjzvVnInLqiMItLYDrgOyg',
       type: ListingStatus.rentedOut,
@@ -71,7 +72,7 @@ class MockMyBooksRepository implements MyBooksRepository {
       title: 'Dune: Deluxe Edition',
       location: 'Espresso & Epilogues',
       status: 'Pending Pick-up',
-      earned: '\$42.00',
+      earned: '${AppFormatters.rupeeSymbol}4,200',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuBWRox3j-VMpkpQOSGUNImw_UVgCCt_oMxWezyFJyuHSiplor2icogpnq9O5-3n1WI98yklC5QW_gtjtOftb5Y87ySDURxyEYjyr0gG7zDUr6lx1VyV5thT5uMxWtscT8ANxr2pocrR8GohzQEPmcGhr3YNJ2CTCMAEiycOJu5KHXkObEEA8da3-7ULS08q3heCMiuv7DYOlPX2o7yb4mQUYPpeH5apPbe1QWrWk0qsUCKM4RL_PGkF-Q',
       type: ListingStatus.pending,
@@ -100,7 +101,7 @@ class MockMyBooksRepository implements MyBooksRepository {
       month: 'October 2023',
       title: 'The Whispering Shadows',
       date: 'Oct 24, 2023',
-      price: '\$14.99',
+      price: '${AppFormatters.rupeeSymbol}149',
       type: HistoryType.purchase,
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuCXwS0TuVEan4iPxV_P1umSu3YywjLuQ15K8MN2xibH62rL6cK3TUYKfdMg3cB-IzQd2BEu_47AoFUO6xpRVRhY8MIl8SlKxeggr2ZlldZI18ZRnO-GFDawhMuyXWygzGc1kvjGx15_KQjl2NIngTtjfhxqEbJIS4uNLvdYulOsIwa7_GPhu-UyurI6IgRqc8rmjwKB4QFxiaIyvnpcYQOvFSrhNybeuWXGfsMHYv1GOLn41AAdHclQTg',
@@ -109,7 +110,7 @@ class MockMyBooksRepository implements MyBooksRepository {
       month: 'October 2023',
       title: 'Modern Minimalism',
       date: 'Oct 12, 2023',
-      price: '\$3.50',
+      price: '${AppFormatters.rupeeSymbol}35',
       type: HistoryType.rental,
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuDlgY0ue6G6gGeV-IUP5Eqh_5UzAwbEYrfjQJjLmtKG8vpfl9JxJs9x-2Ch8kzjfu6rfdrpxpwEPfmcdQXsLrPbsCw-ZN0afM-02a5xskfuV5HdOv8KRIY9m70blz2uqUxnC3wH7kY_u_E2TtD6XMZoZeE3mObOqhZaGRpNaDgBWWnTT-LozjlRsfUUye3m3-QWdwfz_sTwM2nB0nR5JvobprrEY-whLDpq9M8cC72O6uqCuUTOauhVtg',
@@ -118,7 +119,7 @@ class MockMyBooksRepository implements MyBooksRepository {
       month: 'September 2023',
       title: 'The Secret Orchard',
       date: 'Sep 28, 2023',
-      price: '\$18.00',
+      price: '${AppFormatters.rupeeSymbol}180',
       type: HistoryType.purchase,
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuBNDiMTDOCR3kNK00Xv4bqGJLfn3XdoMKsOOLa8mlXNk9oLKT-hlXvbRYvbYIN6Zp5TJJNt0uq_C0yTx4fsq3HEXP2CWsPaodi_dGMNrOaY42m2C10m5NYMIjsn3Xc5u7Za7zX7N2ZyaAJoQYl_UoXnoUgMWPB7YS-CTp8rcWdTfSkkYBJV8BPNr-JKpchYSE0AR6tUB5oesQ52jMsINDFltMFtl39yInMWub692zfI3oTYMbHm1u0bsw',
@@ -127,7 +128,7 @@ class MockMyBooksRepository implements MyBooksRepository {
       month: 'September 2023',
       title: 'Neon Horizon',
       date: 'Sep 05, 2023',
-      price: '\$4.25',
+      price: '${AppFormatters.rupeeSymbol}42',
       type: HistoryType.rental,
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuA8qnNtevWHAbfbbq3oMX--R6IGvMp1YSE184Bfv7CyCnTBXSYMaZ7rfUZlr3jR3f6hNkK9EOwgUYAB9trwSMsUNDiWA4rOgt63TF4BYQn3nMKWP5UqAuwivmM8y0TSOPM9jnF1JLIG4f177w_s8qxcyxsf_peY1KHBofML8jmUJhxuigOfjK6C4hCgPWwZ4fFO6Wdm25LS0MHRjGU0hQJsC3ZIL9i-vvMDh-pm4guVSz0pukD3mmGgxQ',
@@ -265,5 +266,27 @@ class MockMyBooksRepository implements MyBooksRepository {
       throw const ServerFailure('Failed to remove listing.', 500);
     }
     _listed.removeWhere((b) => b.title == book.title);
+  }
+
+  @override
+  Future<void> addListing(AddBookRequestDto request) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to add listing.', 500);
+    }
+    _listed.insert(
+      0,
+      ListedBook(
+        title: request.title,
+        location: 'My Bookshelf',
+        status: 'Available',
+        earned: '₹0.00',
+        imageUrl: request.coverImage ??
+            'https://lh3.googleusercontent.com/aida-public/AB6AXuDSjiDQQkWy22cooYYV_VQlEf-d3-Rmbz91ohr7c3jvz7yNVNRSVW__PnKwNApWYGvJQUHYUCSq310ZEENOHfDJ-kwCosU7iLndDvNWtnY5NOVQUEgbn3_RzNq6_0KRTZS2CiOg09jZ1e2yYss-8dxuW9zMOlMM9zVZ-H-22fQdg8ezqsnSdv1zdflRCCsAu4aa34swLEW_Le014HXhJ6PE7WbP_V7w7YLCZ0h-3d46cxYFKR37SIA8hg',
+        type: ListingStatus.available,
+      ),
+    );
   }
 }

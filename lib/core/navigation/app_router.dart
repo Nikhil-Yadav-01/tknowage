@@ -19,6 +19,8 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/books/presentation/my_books_screen.dart';
 import '../../features/wallet/presentation/wallet_screen.dart';
+import '../../features/books/presentation/add_book_screen.dart';
+import '../../features/profile/presentation/membership_plans_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 
 import '../../features/books/domain/models/checkout_order.dart';
@@ -34,6 +36,7 @@ import '../../features/kyc/domain/models/verification_status_data.dart';
 import '../../features/kyc/presentation/aadhaar_verification_screen.dart';
 import '../../features/kyc/presentation/kyc_status_screen.dart';
 import '../../features/kyc/presentation/passport_verification_screen.dart';
+import '../../features/kyc/presentation/pan_verification_screen.dart';
 import '../../features/kyc/presentation/selfie_verification_screen.dart';
 import '../../features/kyc/presentation/verification_document_screen.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
@@ -201,12 +204,22 @@ class AppRouter {
 
       // Books & Explore Details
       GoRoute(
+        path: AppRoutes.addBook,
+        builder: (context, state) => const AddBookScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.membershipPlans,
+        builder: (context, state) => const MembershipPlansScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.bookDetails,
         builder: (context, state) {
           final query = state.extra as BookDetailsQuery?;
+          final idParam = int.tryParse(state.uri.queryParameters['id'] ?? '');
           final titleParam = state.uri.queryParameters['title'];
           final authorParam = state.uri.queryParameters['author'];
           return BookDetailsScreen(
+            listingId: query?.listingId ?? idParam ?? 1,
             bookTitle: query?.bookTitle ?? titleParam ?? '',
             author: query?.author ?? authorParam ?? '',
             buyPrice: query?.buyPrice ?? 0,
@@ -266,6 +279,10 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.kycPassport,
         builder: (context, state) => const PassportVerificationScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.kycPan,
+        builder: (context, state) => const PanVerificationScreen(),
       ),
       GoRoute(
         path: AppRoutes.kycSelfie,

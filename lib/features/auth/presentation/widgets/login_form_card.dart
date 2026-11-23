@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/context_extensions.dart';
-import '../../../../shared/presentation/components/social_auth_button.dart';
 import 'auth_glass_card.dart';
 import 'auth_gradient_button.dart';
 import 'auth_text_field.dart';
-import 'or_divider.dart';
 
 class LoginFormCard extends StatelessWidget {
   final TextEditingController usernameController;
@@ -67,12 +65,13 @@ class LoginFormCard extends StatelessWidget {
             loading: isLoading,
             onPressed: onLogin,
           ),
-          const SizedBox(height: 22),
-          const OrDivider(),
-          const SizedBox(height: 22),
-          SocialAuthButton.google(onPressed: onGoogleLogin),
-          const SizedBox(height: 14),
-          SocialAuthButton.apple(onPressed: onAppleLogin),
+          // Note: Google and Apple OAuth sign-in commented out for later implementation
+          // const SizedBox(height: 22),
+          // const OrDivider(),
+          // const SizedBox(height: 22),
+          // SocialAuthButton.google(onPressed: onGoogleLogin),
+          // const SizedBox(height: 14),
+          // SocialAuthButton.apple(onPressed: onAppleLogin),
         ],
       ),
     );

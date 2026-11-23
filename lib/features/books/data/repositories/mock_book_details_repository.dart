@@ -86,6 +86,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
   @override
   Future<BookDetails> getBookDetails(
     String bookTitle, {
+    int? listingId,
     String? author,
     double? defaultBuyPrice,
     double? defaultRentPrice,
@@ -143,6 +144,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
 
     _currentDetails = _currentDetails.copyWith(
       id: 'book-${bookTitle.toLowerCase().replaceAll(' ', '-')}',
+      listingId: listingId ?? _currentDetails.listingId,
       title: bookTitle,
       author: author ?? _currentDetails.author,
       buyPrice: defaultBuyPrice ?? _currentDetails.buyPrice,

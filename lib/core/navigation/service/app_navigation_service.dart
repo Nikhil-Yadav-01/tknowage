@@ -28,10 +28,13 @@ abstract class AppNavigationService {
   void toWallet(BuildContext context);
   void toProfile(BuildContext context);
   void toOfflineBooks(BuildContext context);
+  void toAddBook(BuildContext context);
+  void toMembershipPlans(BuildContext context);
 
   // Books & Explore Routes
   void toBookDetails(
     BuildContext context, {
+    int listingId = 1,
     required String bookTitle,
     required String author,
     double? buyPrice,
@@ -61,6 +64,7 @@ abstract class AppNavigationService {
   void toKycDocument(BuildContext context);
   void toKycAadhaar(BuildContext context);
   void toKycPassport(BuildContext context);
+  void toKycPan(BuildContext context);
   void toKycSelfie(BuildContext context, {bool replace = false});
   void toKycVerificationStatus(
     BuildContext context, {

@@ -26,6 +26,8 @@ class VerificationDocumentScreen extends ConsumerWidget {
       AppNavigator.toKycAadhaar(context);
     } else if (document.id == 'passport' || document.title == 'Passport') {
       AppNavigator.toKycPassport(context);
+    } else if (document.id == 'pan-card' || document.title == 'PAN Card') {
+      AppNavigator.toKycPan(context);
     } else {
       context.showInfoSnackBar(
         '${document.title} verification screen not connected',

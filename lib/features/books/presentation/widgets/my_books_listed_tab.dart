@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 import 'my_books_glass_card.dart';
 import 'my_books_models.dart';
@@ -44,7 +45,22 @@ class MyBooksListedTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        LayoutBuilder(
+        if (books.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: Text(
+                'No books listed yet.',
+                style: TextStyle(
+                  color: colors.outline,
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          )
+        else
+          LayoutBuilder(
           builder: (context, constraints) {
             final int columns = constraints.maxWidth >= 1050
                 ? 3
@@ -184,7 +200,7 @@ class MyBooksListedBookCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            book.earned,
+                            AppFormatters.rupee(book.earned),
                             style: TextStyle(
                               color: colors.primary,
                               fontSize: 21,

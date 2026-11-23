@@ -11,7 +11,7 @@ import 'package:tknowage/features/splash/presentation/widgets/footer.dart';
 import 'package:tknowage/features/splash/presentation/widgets/loading_bar.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
 
-class TestSplashNavService implements AppNavigationService {
+class TestSplashNavService extends Fake implements AppNavigationService {
   String? lastPushedPath;
   bool onboardingNavigated = false;
 
@@ -70,8 +70,13 @@ class TestSplashNavService implements AppNavigationService {
   @override
   void toOfflineBooks(BuildContext context) {}
   @override
+  void toAddBook(BuildContext context) {}
+  @override
+  void toMembershipPlans(BuildContext context) {}
+  @override
   void toBookDetails(BuildContext context,
-      {required String bookTitle,
+      {int? listingId,
+      required String bookTitle,
       required String author,
       double? buyPrice,
       double? rentPrice}) {}
