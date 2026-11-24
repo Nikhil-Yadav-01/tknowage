@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../shared/data/result.dart';
+import '../storage/token_storage.dart';
 import 'api_endpoints.dart';
 import 'api_exception.dart';
 
@@ -23,7 +24,13 @@ final dioProvider = Provider<Dio>((ref) {
 /// Riverpod provider for ApiClient wrapper
 final apiClientProvider = Provider<ApiClient>((ref) {
   final dio = ref.watch(dioProvider);
-  return ApiClient(dio);
+  final tokenStorage = ref.watch(tokenStorageProvider);
+  final client = ApiClient(dio);
+  final savedToken = tokenStorage.getAuthToken();
+  if (savedToken != null && savedToken.isNotEmpty) {
+    client.setAuthToken(savedToken);
+  }
+  return client;
 });
 
 /// Production-ready Dio Network Client with automatic envelope unwrapping,
@@ -47,6 +54,9 @@ class ApiClient {
       ),
     );
   }
+
+  /// Current active authentication token
+  String? get authToken => _authToken;
 
   /// Sets or updates the active JWT Bearer token
   void setAuthToken(String? token) {

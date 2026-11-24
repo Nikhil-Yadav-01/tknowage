@@ -231,11 +231,15 @@ class GoRouterNavigationService implements AppNavigationService {
   @override
   void toBookDetails(
     BuildContext context, {
-    int listingId = 1,
+    required int listingId,
     required String bookTitle,
     required String author,
     double? buyPrice,
     double? rentPrice,
+    String? coverImageUrl,
+    int? listingTypeId,
+    String? condition,
+    double? securityMoney,
   }) {
     final qTitle = Uri.encodeQueryComponent(bookTitle);
     final qAuthor = Uri.encodeQueryComponent(author);
@@ -247,8 +251,12 @@ class GoRouterNavigationService implements AppNavigationService {
         listingId: listingId,
         bookTitle: bookTitle,
         author: author,
-        buyPrice: buyPrice ?? 349.0,
-        rentPrice: rentPrice ?? 15.0,
+        buyPrice: buyPrice,
+        rentPrice: rentPrice,
+        coverImageUrl: coverImageUrl,
+        listingTypeId: listingTypeId,
+        condition: condition,
+        securityMoney: securityMoney,
       ),
     );
   }
@@ -403,7 +411,11 @@ class GoRouterNavigationService implements AppNavigationService {
   void toRentalHistory(BuildContext context) => push(context, AppRoutes.rentalHistory);
 
   @override
-  void toActiveRentalDetails(BuildContext context) => push(context, AppRoutes.activeRentalDetails);
+  void toActiveRentalDetails(
+    BuildContext context, {
+    required String rentalId,
+  }) =>
+      push(context, AppRoutes.activeRentalDetails, extra: rentalId);
 
   @override
   void toPastRentalDetails(

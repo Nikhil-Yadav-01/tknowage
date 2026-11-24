@@ -26,6 +26,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
 
   static const BookDetails defaultBook = BookDetails(
     id: 'book-atomic-habits',
+    listingId: 1,
     title: 'Atomic Habits',
     author: 'James Clear',
     category: 'Self-help',
@@ -104,6 +105,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
     if (returnEmpty || scenario == MockScenario.forceEmpty) {
       return const BookDetails(
         id: '',
+        listingId: 0,
         title: '',
         author: '',
         buyPrice: 0,
@@ -124,6 +126,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
       } else if (randomVal < 0.40) {
         return const BookDetails(
           id: '',
+          listingId: 0,
           title: '',
           author: '',
           buyPrice: 0,
@@ -136,20 +139,40 @@ class MockBookDetailsRepository implements BookDetailsRepository {
       }
     }
 
-    if (bookTitle.toLowerCase().contains('atomic') || bookTitle.isEmpty) {
+    if (bookTitle.toLowerCase().contains('atomic')) {
       return _currentDetails.copyWith(
+        title: 'Atomic Habits',
+        author: 'James Clear',
         coverImageUrl: AppNetworkImages.bookAtomicHabits,
+        securityMoney: 120.0,
+        condition: 'Like New',
+        listingTypeId: 3,
+        listingTypeName: 'Sale & Rent',
       );
     }
 
+    final String cleanTitle = bookTitle.isEmpty ? 'The Psychology of Money' : bookTitle;
+    final double computedBuy = defaultBuyPrice ?? 299;
+    final double computedRent = defaultRentPrice ?? 15;
+    final double deposit = (computedBuy * 0.4).roundToDouble();
+
     _currentDetails = _currentDetails.copyWith(
-      id: 'book-${bookTitle.toLowerCase().replaceAll(' ', '-')}',
+      id: 'book-${cleanTitle.toLowerCase().replaceAll(' ', '-')}',
       listingId: listingId ?? _currentDetails.listingId,
-      title: bookTitle,
+      title: cleanTitle,
       author: author ?? _currentDetails.author,
-      buyPrice: defaultBuyPrice ?? _currentDetails.buyPrice,
-      rentPrice: defaultRentPrice ?? _currentDetails.rentPrice,
-      coverImageUrl: AppNetworkImages.coverForTitle(bookTitle),
+      buyPrice: computedBuy,
+      rentPrice: computedRent,
+      securityMoney: deposit,
+      condition: 'Like New',
+      edition: 'Paperback 2nd Ed.',
+      publisher: 'HarperCollins',
+      language: 'English',
+      pages: 280,
+      listingTypeId: 3,
+      listingTypeName: 'Sale & Rent',
+      summary: 'An insightful exploration of how people think about wealth, greed, and happiness, and the critical decisions that shape personal success.',
+      coverImageUrl: AppNetworkImages.coverForTitle(cleanTitle),
     );
 
     return _currentDetails;

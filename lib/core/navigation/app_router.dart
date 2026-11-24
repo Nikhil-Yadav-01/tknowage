@@ -219,11 +219,11 @@ class AppRouter {
           final titleParam = state.uri.queryParameters['title'];
           final authorParam = state.uri.queryParameters['author'];
           return BookDetailsScreen(
-            listingId: query?.listingId ?? idParam ?? 1,
+            listingId: query?.listingId ?? idParam ?? 0,
             bookTitle: query?.bookTitle ?? titleParam ?? '',
             author: query?.author ?? authorParam ?? '',
-            buyPrice: query?.buyPrice ?? 0,
-            rentPrice: query?.rentPrice ?? 0,
+            buyPrice: query?.buyPrice,
+            rentPrice: query?.rentPrice,
           );
         },
       ),
@@ -341,7 +341,11 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.activeRentalDetails,
-        builder: (context, state) => const ActiveRentalDetailsScreen(rentalId: '',),
+        builder: (context, state) {
+          final rentalId = state.extra as String? ??
+              (state.uri.queryParameters['rentalId'] ?? '');
+          return ActiveRentalDetailsScreen(rentalId: rentalId);
+        },
       ),
       GoRoute(
         path: AppRoutes.pastRentalDetails,

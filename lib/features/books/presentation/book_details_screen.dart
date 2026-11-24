@@ -17,18 +17,18 @@ import 'widgets/book_reviews_section.dart';
 class BookDetailsScreen extends ConsumerStatefulWidget {
   const BookDetailsScreen({
     super.key,
-    this.listingId = 1,
+    required this.listingId,
     required this.bookTitle,
     required this.author,
-    required this.buyPrice,
-    required this.rentPrice,
+    this.buyPrice,
+    this.rentPrice,
   });
 
   final int listingId;
   final String bookTitle;
   final String author;
-  final double buyPrice;
-  final double rentPrice;
+  final double? buyPrice;
+  final double? rentPrice;
 
   @override
   ConsumerState<BookDetailsScreen> createState() => _BookDetailsScreenState();
@@ -166,6 +166,9 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
         data: (book) => BookActionButtons(
           buyPrice: book.buyPrice,
           rentPrice: book.rentPrice,
+          securityDeposit: book.securityMoney,
+          isRentable: book.isRentable,
+          isPurchasable: book.isPurchasable,
           isAddingToCart: _isAddingToCart,
           isBuying: _isBuying,
           isRenting: _isRenting,
@@ -214,11 +217,17 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
               BookAboutCard(
                 summary: book.summary,
                 extraSummary: book.extraSummary,
+                condition: book.condition,
+                publisher: book.publisher,
+                language: book.language,
+                edition: book.edition,
+                listingTypeName: book.listingTypeName,
+                pages: book.pages,
               ),
               const SizedBox(height: 20),
               BookReviewsCard(
                 reviews: book.reviews,
-                onSeeAllTap: () =>
+                onViewAllTap: () =>
                     context.showInfoSnackBar('Showing all reviews'),
               ),
               const SizedBox(height: 20),
@@ -245,11 +254,17 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                   BookAboutCard(
                     summary: book.summary,
                     extraSummary: book.extraSummary,
+                    condition: book.condition,
+                    publisher: book.publisher,
+                    language: book.language,
+                    edition: book.edition,
+                    listingTypeName: book.listingTypeName,
+                    pages: book.pages,
                   ),
                   const SizedBox(height: 20),
                   BookReviewsCard(
                     reviews: book.reviews,
-                    onSeeAllTap: () =>
+                    onViewAllTap: () =>
                         context.showInfoSnackBar('Showing all reviews'),
                   ),
                 ],

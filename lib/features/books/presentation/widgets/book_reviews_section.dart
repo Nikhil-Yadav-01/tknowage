@@ -7,12 +7,12 @@ import 'book_network_image.dart';
 import 'write_review_bottom_sheet.dart';
 
 class BookReviewsCard extends StatelessWidget {
-  final VoidCallback onSeeAllTap;
+  final VoidCallback onViewAllTap;
   final List<BookReview>? reviews;
 
   const BookReviewsCard({
     super.key,
-    required this.onSeeAllTap,
+    required this.onViewAllTap,
     this.reviews,
   });
 
@@ -47,7 +47,7 @@ class BookReviewsCard extends StatelessWidget {
                   );
                 },
               ),
-              TextButton(onPressed: onSeeAllTap, child: const Text('See all')),
+              TextButton(onPressed: onViewAllTap, child: const Text('View all')),
             ],
           ),
           const SizedBox(height: 20),

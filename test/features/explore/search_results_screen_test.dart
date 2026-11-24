@@ -15,6 +15,7 @@ import 'package:tknowage/features/explore/domain/models/explore_feed_data.dart';
 import 'package:tknowage/features/explore/domain/models/explore_filter.dart';
 import 'package:tknowage/features/explore/domain/repositories/explore_repository.dart';
 import 'package:tknowage/features/explore/presentation/search_results_screen.dart';
+import 'package:tknowage/features/explore/presentation/widgets/advanced_filter_sheet.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_book_card.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_empty_state.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_loading_skeleton.dart';
@@ -241,6 +242,61 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.text('Under ₹20/day'), findsOneWidget);
+    });
+
+    testWidgets('tapping filter button in header opens AdvancedFilterSheet',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const repo = MockExploreRepository();
+
+      await tester.pumpWidget(
+        createSearchResultsScreenTestApp(
+          repository: repo,
+          initialQuery: 'Atomic',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final filterButton = find.byIcon(Icons.tune_rounded);
+      expect(filterButton, findsOneWidget);
+
+      await tester.tap(filterButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AdvancedFilterSheet), findsOneWidget);
+      expect(find.text('Filters'), findsOneWidget);
+    });
+
+    testWidgets(
+        'tapping Change Filters in SearchEmptyState opens AdvancedFilterSheet',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const repo = MockExploreRepository();
+
+      await tester.pumpWidget(
+        createSearchResultsScreenTestApp(
+          repository: repo,
+          initialQuery: 'NonExistentBookXYZ',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final changeFiltersButton = find.text('Change Filters');
+      expect(changeFiltersButton, findsOneWidget);
+
+      await tester.tap(changeFiltersButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AdvancedFilterSheet), findsOneWidget);
+      expect(find.text('Filters'), findsOneWidget);
     });
   });
 }

@@ -1,5 +1,7 @@
 /// Pure Dart domain model representing an actively rented book in My Books.
 class ActiveBook {
+  final String rentalId;
+  final int listingId;
   final String title;
   final String author;
   final String remainingText;
@@ -8,6 +10,8 @@ class ActiveBook {
   final bool urgent;
 
   const ActiveBook({
+    required this.rentalId,
+    required this.listingId,
     required this.title,
     required this.author,
     required this.remainingText,
@@ -17,6 +21,8 @@ class ActiveBook {
   });
 
   ActiveBook copyWith({
+    String? rentalId,
+    int? listingId,
     String? title,
     String? author,
     String? remainingText,
@@ -25,6 +31,8 @@ class ActiveBook {
     bool? urgent,
   }) {
     return ActiveBook(
+      rentalId: rentalId ?? this.rentalId,
+      listingId: listingId ?? this.listingId,
       title: title ?? this.title,
       author: author ?? this.author,
       remainingText: remainingText ?? this.remainingText,
@@ -35,6 +43,8 @@ class ActiveBook {
   }
 
   Map<String, dynamic> toJson() => {
+    'rentalId': rentalId,
+    'listingId': listingId,
     'title': title,
     'author': author,
     'remainingText': remainingText,
@@ -44,6 +54,8 @@ class ActiveBook {
   };
 
   factory ActiveBook.fromJson(Map<String, dynamic> json) => ActiveBook(
+    rentalId: json['rentalId'] as String? ?? 'RENT-0',
+    listingId: json['listingId'] as int? ?? 0,
     title: json['title'] as String,
     author: json['author'] as String,
     remainingText: json['remainingText'] as String,
@@ -57,6 +69,8 @@ class ActiveBook {
       identical(this, other) ||
       other is ActiveBook &&
           runtimeType == other.runtimeType &&
+          rentalId == other.rentalId &&
+          listingId == other.listingId &&
           title == other.title &&
           author == other.author &&
           remainingText == other.remainingText &&
@@ -66,6 +80,8 @@ class ActiveBook {
 
   @override
   int get hashCode => Object.hash(
+    rentalId,
+    listingId,
     title,
     author,
     remainingText,

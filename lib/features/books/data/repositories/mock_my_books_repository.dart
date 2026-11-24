@@ -30,6 +30,8 @@ class MockMyBooksRepository implements MyBooksRepository {
 
   static const List<ActiveBook> defaultActiveBooks = [
     ActiveBook(
+      rentalId: 'RENT-8801',
+      listingId: 301,
       title: 'The Quiet Mind',
       author: 'Marcus Aurelius Modern',
       remainingText: '4 days remaining',
@@ -39,6 +41,8 @@ class MockMyBooksRepository implements MyBooksRepository {
       urgent: false,
     ),
     ActiveBook(
+      rentalId: 'RENT-8802',
+      listingId: 302,
       title: 'Architecture of Tomorrow',
       author: 'Elena Rodriguez',
       remainingText: '1 day remaining',

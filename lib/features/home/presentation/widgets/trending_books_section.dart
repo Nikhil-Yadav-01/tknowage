@@ -37,7 +37,7 @@ class TrendingBooksSection extends StatelessWidget {
               trailing: TextButton(
                 onPressed: onSeeAll,
                 child: Text(
-                  'See All',
+                  'View All',
                   style: TextStyle(
                     color: colors.primary,
                     fontWeight: FontWeight.w700,

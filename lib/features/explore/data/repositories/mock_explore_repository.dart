@@ -40,14 +40,17 @@ class MockExploreRepository implements ExploreRepository {
 
   static const List<ExploreBook> allTrendingBooks = [
     ExploreBook(
+      listingId: 201,
       title: 'Atomic Habits',
       author: 'James Clear',
       rentPrice: '${AppFormatters.rupeeSymbol}12/day',
       rating: '4.9',
       rentals: '2.4k rentals',
       imageUrl: AppNetworkImages.bookAtomicHabits,
+      numericRentPrice: 12.0,
     ),
     ExploreBook(
+      listingId: 202,
       title: 'The Psychology of Money',
       author: 'Morgan Housel',
       rentPrice: '${AppFormatters.rupeeSymbol}15/day',
@@ -55,8 +58,10 @@ class MockExploreRepository implements ExploreRepository {
       rentals: '1.8k rentals',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuBMw8q5dL1Qg_ynm8F0aSlykIv2d5EqxR-_t75VlHgAwCvRtXkoBdLUev40AOjiVx_PNCgwUO9KuZr_MiLhQaOW0L1hEm_rO5Je4B3d19izwDQDEJNCbTEivGoyPme2KHXNceVB_CaDO7yBTQzcDhdXZ68e0FSfqW7T3l2SiKo7BnPpZRYLKWTMha8rO4xMXerhZ4ydXheIk5OFw9YlT8GixlTQ-MbJZEJuU9t1JKLWTDdltxgOVlVoSA',
+      numericRentPrice: 15.0,
     ),
     ExploreBook(
+      listingId: 203,
       title: 'Essentialism',
       author: 'Greg McKeown',
       rentPrice: '${AppFormatters.rupeeSymbol}10/day',
@@ -64,6 +69,7 @@ class MockExploreRepository implements ExploreRepository {
       rentals: '900 rentals',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuCU9E5TlcvDDoZEnUoZhn4okSitskW2QSegkx1VP72Cs9KdCwo3V21HTyw-G_M4Ne6QOGcKHnd_bDuPfgocQ6zsghi3S7TGMxQ2FxFCcke0jWJJcYeqEr0CQRaQcpa4DD4xOSvdCrPIbDYdxR__SvExUHZi3_5qrJ0nmHdvILD6ZDlCtEYcibbx6ek5D-s8llnGnJApc_3qv2z6-UIzpo_DvMMlg6Bn06z7KK_NtOnC_giuNsyIqXO0UA',
+      numericRentPrice: 10.0,
     ),
   ];
 
@@ -91,45 +97,56 @@ class MockExploreRepository implements ExploreRepository {
 
   static const List<AffordableBook> allAffordableBooks = [
     AffordableBook(
+      listingId: 204,
       title: 'The Alchemist',
       author: 'Paulo Coelho',
       price: '${AppFormatters.rupeeSymbol}29/day',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuC3kCul_5W_oElV9BJTx-qtY1bMoZzPAcEGNw_9ko-yalbChXHaNarjKznc1erqc-_-SNmnvUFitz-fM6Mf35dVlWyny9Lu4ytMbClNK-zXfCOrRRlgDTUq-BVlnTGabx5N2pWoGE_pAVYeztj_dhVjgJTqMhNqpb3qC5UuJu-OdKdtAED6gYTKnS6ZnWldwf63902hU3FxcwTqntJjkyxlGzYvpnsnWE3czMdB8BMgc43zktY0jyvjOA',
+      numericPrice: 29.0,
     ),
     AffordableBook(
+      listingId: 205,
       title: '1984',
       author: 'George Orwell',
       price: '${AppFormatters.rupeeSymbol}19/day',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuDHPHP-KXuhmin_LggsAsByYWLemgJb464PSqEdP1xVVLScVoRRS8hhFb6C8EpoqSiB6GCR1PSjRW1M2tvzf_6Fu9_K5Ip3UpJHzPunATeE3KmTL0tcue7VSaE2x8rsOBYuNwY36t5ICF7DtyfHqWjw_1uH8MfAuMS8h6D6GOOFGDo5GRQs0KbaUHk_nqgBYnUpSyrYjFfVvAEjuWtzLptbYDkMxEAiwHFD-u3ngU_D9M2yUbaNbEm9iA',
+      numericPrice: 19.0,
     ),
     AffordableBook(
+      listingId: 206,
       title: 'Pride and Prejudice',
       author: 'Jane Austen',
       price: '${AppFormatters.rupeeSymbol}35/day',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuBeLYD_UFwjQ9edsv_9xtwjZnzyKSy6w56agiHccHN3ej2PpHbzi7EV1Esry-4DY73LYibckeYRHqQRoHINfbxLvyNx-XpWhSGNjoq1j_UMpPErTVBRPI3TrEMbfz2zUIQ5fvZIWBTa5xVPQWOd4IP8hqFhcbCBCrKUeWfRImhX8TK7vXrHmzv7SsPYpaRjrvNrO722ljJQZDd7QdiBNLMgI5jAxuFPRWGPw1ZM_PdF0eucdBYISjIiiw',
+      numericPrice: 35.0,
     ),
     AffordableBook(
+      listingId: 207,
       title: 'Start With Why',
       author: 'Simon Sinek',
       price: '${AppFormatters.rupeeSymbol}45/day',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuCe-e2gZw3rcV0WB5M-nUpur2Diy4c3diWkcl4mBZoKjj_wRDz-lzhAZu1N98xsLCXizj0FI8FW0NIxNdqp3lsJp2OKSPOoq9uw6TE0bJ6ime-9bzzSA3YlygUpQp4iExhW-J4tRfbvozLI_whvAb_9X25ApxVZxH06bcQVSuo9IFbIe1EpsmKUGr3T_DfRyR0gONsOkt-rJe_Hgy6U4Xtj66jBZ9VERJ3nNOe_Ix64W2LN-60GAHGyFw',
+      numericPrice: 45.0,
     ),
     AffordableBook(
+      listingId: 208,
       title: 'The Great Gatsby',
       author: 'F. Scott Fitzgerald',
       price: '${AppFormatters.rupeeSymbol}39/day',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuBEmMrDystDKX4KZbTydhGtDnnoedUkB0R9kTUpoGi5ZuU6LkWL3cR91t7xtFvldmjiMbag3TX4kiRkK54UNy05ba-3rmNOUam8lj2W5pggbw09BbYe5_63ks33tosQHGgPgfbTR_V1pzaK6ov5eip4AMM9zjADNXbFV3RD2j9ftKTt7ZrnJmvv1Dq8PBFpuprE_gPpll4CDx05nigZdA3Rqbpd3gIXuQcd3xjTEpkD1iAdEZH1LleAKg',
+      numericPrice: 39.0,
     ),
   ];
 
   static const List<SearchBookItem> allSearchBooks = [
     SearchBookItem(
       id: 'psychology-money',
+      listingId: 201,
       title: 'The Psychology of Money',
       author: 'Morgan Housel',
       imageUrl:
@@ -143,6 +160,7 @@ class MockExploreRepository implements ExploreRepository {
     ),
     SearchBookItem(
       id: 'atomic-habits',
+      listingId: 202,
       title: 'Atomic Habits',
       author: 'James Clear',
       imageUrl:
@@ -307,18 +325,33 @@ class MockExploreRepository implements ExploreRepository {
       }
     }
 
-    if (query == null || query.isEmpty) {
-      return List.unmodifiable(_dynamicSearchBooks);
+    Iterable<SearchBookItem> results = _dynamicSearchBooks;
+
+    if (query != null && query.isNotEmpty) {
+      final lowerQuery = query.toLowerCase();
+      results = results.where(
+        (b) =>
+            b.title.toLowerCase().contains(lowerQuery) ||
+            b.author.toLowerCase().contains(lowerQuery),
+      );
     }
 
-    final lowerQuery = query.toLowerCase();
-    return _dynamicSearchBooks
-        .where(
-          (b) =>
-              b.title.toLowerCase().contains(lowerQuery) ||
-              b.author.toLowerCase().contains(lowerQuery),
-        )
-        .toList();
+    if (filter != null) {
+      results = results.where((b) {
+        if (b.rentPrice < filter.minPrice) {
+          return false;
+        }
+        if (b.rentPrice > filter.maxPrice) {
+          return false;
+        }
+        if (b.distanceKm > filter.maxDistance) {
+          return false;
+        }
+        return true;
+      });
+    }
+
+    return results.toList();
   }
 
   @override

@@ -93,19 +93,28 @@ class MockHomeRepository implements HomeRepository {
       ],
       trendingBooks: const [
         BookItem(
+          listingId: 101,
           title: 'Modern Tech Trends',
           author: 'Sarah Jenkins',
           imageUrl: AppNetworkImages.bookModernTech,
+          buyPrice: 399.0,
+          rentPrice: 20.0,
         ),
         BookItem(
+          listingId: 102,
           title: 'The Psychology of Money',
           author: 'Morgan Housel',
           imageUrl: AppNetworkImages.bookPsychologyOfMoney,
+          buyPrice: 299.0,
+          rentPrice: 15.0,
         ),
         BookItem(
+          listingId: 103,
           title: 'Atomic Habits',
           author: 'James Clear',
           imageUrl: AppNetworkImages.bookAtomicHabits,
+          buyPrice: 349.0,
+          rentPrice: 15.0,
         ),
       ],
       partnerCafes: const [
@@ -128,24 +137,32 @@ class MockHomeRepository implements HomeRepository {
       ],
       affordableBooks: const [
         AffordableBook(
+          listingId: 103,
           title: 'Atomic Habits',
           price: '${AppFormatters.rupeeSymbol}39',
           imageUrl: AppNetworkImages.bookAtomicHabits,
+          numericPrice: 39.0,
         ),
         AffordableBook(
+          listingId: 104,
           title: 'Deep Work',
           price: '${AppFormatters.rupeeSymbol}45',
           imageUrl: AppNetworkImages.bookDeepWork,
+          numericPrice: 45.0,
         ),
         AffordableBook(
+          listingId: 105,
           title: '1984',
           price: '${AppFormatters.rupeeSymbol}29',
           imageUrl: AppNetworkImages.book1984,
+          numericPrice: 29.0,
         ),
         AffordableBook(
+          listingId: 106,
           title: 'Think & Grow Rich',
           price: '${AppFormatters.rupeeSymbol}49',
           imageUrl: AppNetworkImages.bookThinkAndGrowRich,
+          numericPrice: 49.0,
         ),
       ],
       communityBooks: const [
@@ -168,10 +185,13 @@ class MockHomeRepository implements HomeRepository {
       ],
       favoriteTrendingIndices: Set<int>.from(_favorites),
       continueReadingBook: const BookItem(
+        listingId: 102,
         title: 'The Psychology of Money',
         author: 'Morgan Housel',
         imageUrl:
             'https://lh3.googleusercontent.com/aida-public/AB6AXuBxropy0E8BZJq37A62UHd0Rnjn0ZnOsSxAP0GLEh7pp-Edto0iT8DVFIvBXe9hofrpewhXK1ZvfR6ibSv5I41EEgbrCxw9ieSmpNv9SCKqJT14FW0FsSIhUmmT3nS95RfIwtYMStzP3SGwXZPx1RSNTlVKrf6beGqDhTZCHQqs1uy6qjmijU_So3WMHhV_fwgXzG07E0zdqIrR-GqSGTNAYTgLDYYh3vpPNEb107jcWKjQEcHSvBnxfnvDL_YXyCm8WGdWQUkPrrI3',
+        buyPrice: 299.0,
+        rentPrice: 15.0,
       ),
     );
   }

@@ -4,6 +4,14 @@ import 'book_review.dart';
 class BookDetails {
   final String id;
   final int listingId;
+  final int listingTypeId;
+  final String listingTypeName;
+  final String condition;
+  final double securityMoney;
+  final int stockQuantity;
+  final bool isPhysicalAvailable;
+  final bool isOnlineAvailable;
+  final List<String> images;
   final String title;
   final String author;
   final String category;
@@ -25,23 +33,29 @@ class BookDetails {
 
   const BookDetails({
     required this.id,
-    this.listingId = 1,
+    required this.listingId,
+    this.listingTypeId = 3,
+    this.listingTypeName = '',
+    this.condition = '',
+    this.securityMoney = 0.0,
+    this.stockQuantity = 1,
+    this.isPhysicalAvailable = true,
+    this.isOnlineAvailable = true,
+    this.images = const [],
     required this.title,
     required this.author,
-    this.category = 'Self-help',
+    this.category = '',
     required this.buyPrice,
     required this.rentPrice,
-    this.rating = 4.8,
-    this.reviewsCount = 2410,
-    this.pages = 320,
-    this.language = 'English',
-    this.publisher = 'Avery Publishing',
-    this.publishedDate = 'October 2018',
-    this.edition = "Hardcover Collector's Ed.",
-    this.summary =
-        'No matter your goals, Atomic Habits offers a proven framework for improving—every day. James Clear, one of the world\'s leading experts on habit formation, reveals practical strategies that will teach you exactly how to form good habits, break bad ones, and master the tiny behaviors that lead to remarkable results.',
-    this.extraSummary =
-        ' Drawing on proven ideas from biology, psychology, and neuroscience, the book provides a practical guide for making good habits inevitable and bad habits impossible.',
+    this.rating = 0.0,
+    this.reviewsCount = 0,
+    this.pages = 0,
+    this.language = '',
+    this.publisher = '',
+    this.publishedDate = '',
+    this.edition = '',
+    this.summary = '',
+    this.extraSummary = '',
     this.coverImageUrl,
     this.isFavorite = false,
     this.reviews = const [],
@@ -50,12 +64,23 @@ class BookDetails {
 
   String get formattedBuyPrice => '₹${buyPrice.toInt()}';
   String get formattedRentPrice => '₹${rentPrice.toInt()}/day';
+  String get formattedSecurityMoney => '₹${securityMoney.toInt()}';
+  bool get isRentable => listingTypeId == 2 || listingTypeId == 3;
+  bool get isPurchasable => listingTypeId == 1 || listingTypeId == 3;
   bool get hasReviews => reviews.isNotEmpty;
   bool get hasAvailabilityLocations => availabilityLocations.isNotEmpty;
 
   BookDetails copyWith({
     String? id,
     int? listingId,
+    int? listingTypeId,
+    String? listingTypeName,
+    String? condition,
+    double? securityMoney,
+    int? stockQuantity,
+    bool? isPhysicalAvailable,
+    bool? isOnlineAvailable,
+    List<String>? images,
     String? title,
     String? author,
     String? category,
@@ -78,6 +103,14 @@ class BookDetails {
     return BookDetails(
       id: id ?? this.id,
       listingId: listingId ?? this.listingId,
+      listingTypeId: listingTypeId ?? this.listingTypeId,
+      listingTypeName: listingTypeName ?? this.listingTypeName,
+      condition: condition ?? this.condition,
+      securityMoney: securityMoney ?? this.securityMoney,
+      stockQuantity: stockQuantity ?? this.stockQuantity,
+      isPhysicalAvailable: isPhysicalAvailable ?? this.isPhysicalAvailable,
+      isOnlineAvailable: isOnlineAvailable ?? this.isOnlineAvailable,
+      images: images ?? this.images,
       title: title ?? this.title,
       author: author ?? this.author,
       category: category ?? this.category,
@@ -104,6 +137,14 @@ class BookDetails {
     return {
       'id': id,
       'listingId': listingId,
+      'listingTypeId': listingTypeId,
+      'listingTypeName': listingTypeName,
+      'condition': condition,
+      'securityMoney': securityMoney,
+      'stockQuantity': stockQuantity,
+      'isPhysicalAvailable': isPhysicalAvailable,
+      'isOnlineAvailable': isOnlineAvailable,
+      'images': images,
       'title': title,
       'author': author,
       'category': category,
@@ -128,20 +169,31 @@ class BookDetails {
 
   factory BookDetails.fromJson(Map<String, dynamic> json) {
     return BookDetails(
-      id: json['id'] as String,
-      listingId: json['listingId'] as int? ?? 1,
-      title: json['title'] as String,
-      author: json['author'] as String,
-      category: json['category'] as String? ?? 'Self-help',
-      buyPrice: (json['buyPrice'] as num).toDouble(),
-      rentPrice: (json['rentPrice'] as num).toDouble(),
-      rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
+      id: json['id'] as String? ?? 'book-${json['listingId'] ?? 0}',
+      listingId: json['listingId'] as int? ?? 0,
+      listingTypeId: json['listingTypeId'] as int? ?? 3,
+      listingTypeName: json['listingTypeName'] as String? ?? '',
+      condition: json['condition'] as String? ?? '',
+      securityMoney: (json['securityMoney'] as num?)?.toDouble() ?? 0.0,
+      stockQuantity: json['stockQuantity'] as int? ?? 1,
+      isPhysicalAvailable: json['isPhysicalAvailable'] as bool? ?? true,
+      isOnlineAvailable: json['isOnlineAvailable'] as bool? ?? true,
+      images: (json['images'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      title: json['title'] as String? ?? '',
+      author: json['author'] as String? ?? '',
+      category: json['category'] as String? ?? '',
+      buyPrice: (json['buyPrice'] as num?)?.toDouble() ?? 0.0,
+      rentPrice: (json['rentPrice'] as num?)?.toDouble() ?? 0.0,
+      rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
       reviewsCount: json['reviewsCount'] as int? ?? 0,
-      pages: json['pages'] as int? ?? 320,
-      language: json['language'] as String? ?? 'English',
-      publisher: json['publisher'] as String? ?? 'Avery Publishing',
-      publishedDate: json['publishedDate'] as String? ?? 'October 2018',
-      edition: json['edition'] as String? ?? "Hardcover Collector's Ed.",
+      pages: json['pages'] as int? ?? 0,
+      language: json['language'] as String? ?? '',
+      publisher: json['publisher'] as String? ?? '',
+      publishedDate: json['publishedDate'] as String? ?? '',
+      edition: json['edition'] as String? ?? '',
       summary: json['summary'] as String? ?? '',
       extraSummary: json['extraSummary'] as String? ?? '',
       coverImageUrl: json['coverImageUrl'] as String?,

@@ -36,7 +36,12 @@ void main() {
 
     // Now navigate to Book Details
     final BuildContext homeContext = tester.element(find.byType(MaterialApp));
-    AppNavigator.toBookDetails(homeContext, bookTitle: 'Test Book', author: 'Test Author');
+    AppNavigator.toBookDetails(
+      homeContext,
+      listingId: 101,
+      bookTitle: 'Test Book',
+      author: 'Test Author',
+    );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 

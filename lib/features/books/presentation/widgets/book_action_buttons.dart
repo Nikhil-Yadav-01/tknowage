@@ -6,6 +6,9 @@ import 'book_details_models.dart';
 class BookActionButtons extends StatelessWidget {
   final double buyPrice;
   final double rentPrice;
+  final double securityDeposit;
+  final bool isRentable;
+  final bool isPurchasable;
   final bool isAddingToCart;
   final bool isBuying;
   final bool isRenting;
@@ -15,6 +18,9 @@ class BookActionButtons extends StatelessWidget {
     super.key,
     required this.buyPrice,
     required this.rentPrice,
+    this.securityDeposit = 0.0,
+    this.isRentable = true,
+    this.isPurchasable = true,
     required this.isAddingToCart,
     required this.isBuying,
     required this.isRenting,
@@ -39,7 +45,7 @@ class BookActionButtons extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'SELECTED EDITION',
+                      'BOOK PRICING & OPTIONS',
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
                         fontSize: 10,
@@ -49,10 +55,12 @@ class BookActionButtons extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Hardcover Collector\'s Ed.',
+                      isRentable && securityDeposit > 0
+                          ? 'Refundable Deposit: ${AppFormatters.rupee(securityDeposit)}'
+                          : 'Immediate Dispatch',
                       style: TextStyle(
                         color: colors.onSurface,
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -108,91 +116,98 @@ class BookActionButtons extends StatelessWidget {
                       ),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: SizedBox(
-                height: 52,
-                child: OutlinedButton(
-                  onPressed: isBuying ? null : () => onAction(BookAction.buy),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colors.primary,
-                    side: BorderSide(color: colors.primary),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+            if (isPurchasable) ...[
+              const SizedBox(width: 10),
+              Expanded(
+                flex: isRentable ? 1 : 2,
+                child: SizedBox(
+                  height: 52,
+                  child: OutlinedButton(
+                    onPressed: isBuying ? null : () => onAction(BookAction.buy),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.primary),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
+                    child: isBuying
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: colors.primary,
+                            ),
+                          )
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Buy @ ${AppFormatters.rupee(buyPrice)}',
+                              maxLines: 1,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
                   ),
-                  child: isBuying
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colors.primary,
-                          ),
-                        )
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'Buy @ ${AppFormatters.rupee(buyPrice)}',
-                            maxLines: 1,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: isRenting ? null : () => onAction(BookAction.rent),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    disabledBackgroundColor: colors.primary.withValues(
-                      alpha: 0.6,
+            ],
+            if (isRentable) ...[
+              const SizedBox(width: 10),
+              Expanded(
+                flex: isPurchasable ? 2 : 3,
+                child: SizedBox(
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: isRenting ? null : () => onAction(BookAction.rent),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      disabledBackgroundColor: colors.primary.withValues(
+                        alpha: 0.6,
+                      ),
+                      elevation: 6,
+                      shadowColor: colors.primary.withValues(alpha: 0.3),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                    elevation: 6,
-                    shadowColor: colors.primary.withValues(alpha: 0.3),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: isRenting
-                      ? SizedBox(
-                          width: 19,
-                          height: 19,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colors.onPrimary,
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.auto_stories_rounded, size: 20),
-                            const SizedBox(width: 7),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  'Rent @ ${AppFormatters.rupee(rentPrice)}/day',
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
+                    child: isRenting
+                        ? SizedBox(
+                            width: 19,
+                            height: 19,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: colors.onPrimary,
+                            ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.auto_stories_rounded, size: 20),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    securityDeposit > 0
+                                        ? 'Rent @ ${AppFormatters.rupee(rentPrice)}/day'
+                                        : 'Rent @ ${AppFormatters.rupee(rentPrice)}/day',
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         );
       },

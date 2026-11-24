@@ -33,7 +33,7 @@ class _RentalHistoryScreenState extends ConsumerState<RentalHistoryScreen> {
         totalPaid: item.formattedCost,
       );
     } else {
-      AppNavigator.toActiveRentalDetails(context);
+      AppNavigator.toActiveRentalDetails(context, rentalId: item.id);
     }
   }
 

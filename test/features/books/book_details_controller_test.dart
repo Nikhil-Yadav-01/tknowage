@@ -18,6 +18,7 @@ void main() {
       addTearDown(container.dispose);
 
       const query = BookDetailsQuery(
+        listingId: 101,
         bookTitle: 'Atomic Habits',
         author: 'James Clear',
         buyPrice: 349,
@@ -42,6 +43,7 @@ void main() {
       addTearDown(container.dispose);
 
       const query = BookDetailsQuery(
+        listingId: 101,
         bookTitle: 'Atomic Habits',
         author: 'James Clear',
         buyPrice: 349,
@@ -68,6 +70,7 @@ void main() {
       addTearDown(container.dispose);
 
       const query = BookDetailsQuery(
+        listingId: 101,
         bookTitle: 'Atomic Habits',
         author: 'James Clear',
         buyPrice: 349,
@@ -96,6 +99,7 @@ void main() {
       addTearDown(container.dispose);
 
       const query = BookDetailsQuery(
+        listingId: 101,
         bookTitle: 'Atomic Habits',
         author: 'James Clear',
         buyPrice: 349,
@@ -119,6 +123,7 @@ void main() {
       addTearDown(container.dispose);
 
       const query = BookDetailsQuery(
+        listingId: 101,
         bookTitle: 'Atomic Habits',
         author: 'James Clear',
         buyPrice: 349,

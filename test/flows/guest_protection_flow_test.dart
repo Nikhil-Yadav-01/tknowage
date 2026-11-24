@@ -51,6 +51,7 @@ void main() {
     final exploreContext = tester.element(find.byType(ExploreScreen));
     AppNavigator.toBookDetails(
       exploreContext,
+      listingId: 202,
       bookTitle: 'Atomic Habits',
       author: 'James Clear',
     );

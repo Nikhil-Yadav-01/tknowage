@@ -1,0 +1,209 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tknowage/core/network/api_client.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
+import 'package:tknowage/core/storage/token_storage.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
+
+void main() {
+  const testUser = AuthUser(
+    id: 'user_101',
+    name: 'Rohit Sharma',
+    email: 'rohit@example.com',
+    phoneNumber: '+91 98765 43210',
+    token: 'jwt_mock_token_abc123',
+    roleId: 2,
+    isEmailVerified: true,
+    isPhoneVerified: true,
+  );
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TokenStorage.reset();
+    LocalStorage.reset();
+  });
+
+  group('TokenStorage Unit Tests', () {
+    test('inMemory fallback works without SharedPreferences initialization', () async {
+      final storage = TokenStorage.inMemory();
+
+      expect(storage.getAuthToken(), isNull);
+      expect(storage.hasValidToken, isFalse);
+      expect(storage.getAuthUser(), isNull);
+
+      await storage.saveAuthData(
+        token: 'test_token_123',
+        refreshToken: 'refresh_token_456',
+        user: testUser,
+      );
+
+      expect(storage.getAuthToken(), 'test_token_123');
+      expect(storage.getRefreshToken(), 'refresh_token_456');
+      expect(storage.hasValidToken, isTrue);
+
+      final restoredUser = storage.getAuthUser();
+      expect(restoredUser, isNotNull);
+      expect(restoredUser!.id, 'user_101');
+      expect(restoredUser.name, 'Rohit Sharma');
+      expect(restoredUser.email, 'rohit@example.com');
+      expect(storage.isGuest, isFalse);
+
+      await storage.clearAuthData();
+      expect(storage.getAuthToken(), isNull);
+      expect(storage.getRefreshToken(), isNull);
+      expect(storage.getAuthUser(), isNull);
+      expect(storage.hasValidToken, isFalse);
+      expect(storage.isGuest, isTrue);
+    });
+
+    test('persistent storage backed by SharedPreferences saves and restores data', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      TokenStorage.init(prefs);
+
+      final storage = TokenStorage.instance;
+      expect(storage.getAuthToken(), isNull);
+
+      await storage.saveAuthData(
+        token: 'jwt_persistent_999',
+        refreshToken: 'refresh_persistent_888',
+        user: testUser,
+      );
+
+      // Verify directly in SharedPreferences
+      expect(prefs.getString('t9a_auth_token'), 'jwt_persistent_999');
+      expect(prefs.getString('t9a_refresh_token'), 'refresh_persistent_888');
+      expect(prefs.getString('t9a_auth_user'), contains('user_101'));
+      expect(prefs.getBool('t9a_is_guest'), isFalse);
+
+      // Verify retrieval through TokenStorage
+      expect(storage.getAuthToken(), 'jwt_persistent_999');
+      expect(storage.getRefreshToken(), 'refresh_persistent_888');
+      expect(storage.getAuthUser()?.name, 'Rohit Sharma');
+
+      // Purge
+      await storage.clearAuthData();
+      expect(storage.getAuthToken(), isNull);
+      expect(storage.getAuthUser(), isNull);
+      expect(storage.isGuest, isTrue);
+      expect(prefs.getString('t9a_auth_token'), isNull);
+    });
+
+    test('getAuthUser gracefully handles corrupted JSON string without crashing', () async {
+      SharedPreferences.setMockInitialValues({
+        't9a_auth_user': '{ invalid_json :::: }',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      TokenStorage.init(prefs);
+
+      final storage = TokenStorage.instance;
+      expect(storage.getAuthUser(), isNull);
+    });
+  });
+
+  group('LocalStorage Tests', () {
+    test('delegates to SharedPreferences when initialized', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      LocalStorage.init(prefs);
+
+      await LocalStorage.setString('pref_key', 'pref_value');
+      expect(LocalStorage.getString('pref_key'), 'pref_value');
+      expect(prefs.getString('pref_key'), 'pref_value');
+
+      await LocalStorage.setBool('pref_bool', true);
+      expect(LocalStorage.getBool('pref_bool'), isTrue);
+
+      await LocalStorage.remove('pref_key');
+      expect(LocalStorage.getString('pref_key'), isNull);
+
+      await LocalStorage.clear();
+      expect(LocalStorage.getBool('pref_bool'), isNull);
+    });
+
+    test('operates in memory when uninitialized', () async {
+      LocalStorage.reset();
+
+      await LocalStorage.setString('mem_key', 'mem_val');
+      expect(LocalStorage.getString('mem_key'), 'mem_val');
+
+      await LocalStorage.setBool('mem_flag', false);
+      expect(LocalStorage.getBool('mem_flag'), isFalse);
+
+      await LocalStorage.clear();
+      expect(LocalStorage.getString('mem_key'), isNull);
+    });
+  });
+
+  group('Riverpod Providers Lifecycle & Session Integration', () {
+    test('apiClientProvider auto-injects saved token from TokenStorage', () async {
+      SharedPreferences.setMockInitialValues({
+        't9a_auth_token': 'restored_token_555',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      TokenStorage.init(prefs);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final client = container.read(apiClientProvider);
+      expect(client.authToken, 'restored_token_555');
+    });
+
+    test('AuthSessionNotifier restores saved session on startup', () async {
+      final userJson = testUser.copyWith(token: 'active_token_777');
+      SharedPreferences.setMockInitialValues({
+        't9a_auth_token': 'active_token_777',
+        't9a_auth_user': userJson.toJson().toString(),
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final storage = TokenStorage.withPrefs(prefs);
+      await storage.saveAuthData(
+        token: 'active_token_777',
+        user: testUser.copyWith(token: 'active_token_777'),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          tokenStorageProvider.overrideWithValue(storage),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final session = container.read(authSessionProvider);
+      expect(session.isAuthenticated, isTrue);
+      expect(session.user?.id, 'user_101');
+      expect(session.user?.token, 'active_token_777');
+    });
+
+    test('AuthSessionNotifier signIn and logout lifecycle persists and clears', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = TokenStorage.withPrefs(prefs);
+
+      final container = ProviderContainer(
+        overrides: [
+          tokenStorageProvider.overrideWithValue(storage),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final sessionNotifier = container.read(authSessionProvider.notifier);
+
+      // 1. Sign In
+      await sessionNotifier.signIn(testUser);
+      expect(container.read(authSessionProvider).isAuthenticated, isTrue);
+      expect(storage.getAuthToken(), testUser.token);
+      expect(container.read(apiClientProvider).authToken, testUser.token);
+
+      // 2. Logout
+      await sessionNotifier.logout();
+      expect(container.read(authSessionProvider).isAuthenticated, isFalse);
+      expect(container.read(authSessionProvider).isGuest, isTrue);
+      expect(storage.getAuthToken(), isNull);
+      expect(container.read(apiClientProvider).authToken, isNull);
+    });
+  });
+}

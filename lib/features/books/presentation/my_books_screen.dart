@@ -172,6 +172,10 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
       case MyBooksTab.active:
         return MyBooksActiveTab(
           books: feed.activeBooks,
+          onBookTap: (book) => AppNavigator.toActiveRentalDetails(
+            context,
+            rentalId: book.rentalId,
+          ),
           onExtend: (book) => _showMessage('Extend rental: ${book.title}'),
           onReturn: (book) {
             AppNavigator.toReturnBook(

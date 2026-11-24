@@ -8,6 +8,7 @@ class MyBooksActiveTab extends StatelessWidget {
   final List<ActiveBook> books;
   final ValueChanged<ActiveBook> onExtend;
   final ValueChanged<ActiveBook> onReturn;
+  final ValueChanged<ActiveBook>? onBookTap;
   final VoidCallback onExploreTap;
 
   const MyBooksActiveTab({
@@ -15,6 +16,7 @@ class MyBooksActiveTab extends StatelessWidget {
     required this.books,
     required this.onExtend,
     required this.onReturn,
+    this.onBookTap,
     required this.onExploreTap,
   });
 
@@ -62,6 +64,7 @@ class MyBooksActiveTab extends StatelessWidget {
 
                 return MyBooksActiveBookCard(
                   book: book,
+                  onTap: () => onBookTap?.call(book),
                   onExtend: () => onExtend(book),
                   onReturn: () => onReturn(book),
                 );
@@ -80,12 +83,14 @@ class MyBooksActiveBookCard extends StatelessWidget {
   final ActiveBook book;
   final VoidCallback onExtend;
   final VoidCallback onReturn;
+  final VoidCallback? onTap;
 
   const MyBooksActiveBookCard({
     super.key,
     required this.book,
     required this.onExtend,
     required this.onReturn,
+    this.onTap,
   });
 
   @override
@@ -97,100 +102,104 @@ class MyBooksActiveBookCard extends StatelessWidget {
       child: Column(
         children: [
           Expanded(
-            child: Row(
-              children: [
-                MyBooksBookImage(
-                  imageUrl: book.imageUrl,
-                  width: 92,
-                  height: 138,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        book.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        book.author,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: colors.outline, fontSize: 11),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            book.urgent
-                                ? Icons.priority_high_rounded
-                                : Icons.schedule_rounded,
-                            color: book.urgent ? colors.error : colors.primary,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              book.remainingText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: book.urgent
-                                    ? colors.error
-                                    : colors.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Reading Progress',
-                              style: TextStyle(
-                                color: colors.outline,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${(book.progress * 100).round()}%',
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: LinearProgressIndicator(
-                          value: book.progress,
-                          minHeight: 5,
-                          backgroundColor: colors.surfaceContainer,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            colors.primary,
-                          ),
-                        ),
-                      ),
-                    ],
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(10),
+              child: Row(
+                children: [
+                  MyBooksBookImage(
+                    imageUrl: book.imageUrl,
+                    width: 92,
+                    height: 138,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          book.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          book.author,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: colors.outline, fontSize: 11),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(
+                              book.urgent
+                                  ? Icons.priority_high_rounded
+                                  : Icons.schedule_rounded,
+                              color: book.urgent ? colors.error : colors.primary,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                book.remainingText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: book.urgent
+                                      ? colors.error
+                                      : colors.primary,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Reading Progress',
+                                style: TextStyle(
+                                  color: colors.outline,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${(book.progress * 100).round()}%',
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: LinearProgressIndicator(
+                            value: book.progress,
+                            minHeight: 5,
+                            backgroundColor: colors.surfaceContainer,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              colors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 14),

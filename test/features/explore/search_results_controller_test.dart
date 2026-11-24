@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/features/explore/data/repositories/explore_repository_provider.dart';
 import 'package:tknowage/features/explore/data/repositories/mock_explore_repository.dart';
+import 'package:tknowage/features/explore/domain/models/explore_filter.dart';
 import 'package:tknowage/features/explore/domain/models/search_book_item.dart';
 import 'package:tknowage/features/explore/presentation/providers/search_results_controller.dart';
 
@@ -39,6 +40,7 @@ void main() {
         () async {
       const customBook = SearchBookItem(
         id: 'custom-1',
+        listingId: 205,
         title: 'Custom Test Book',
         author: 'Test Author',
         imageUrl: 'https://example.com/cover.jpg',
@@ -112,6 +114,23 @@ void main() {
           container.read(searchResultsControllerProvider(query)).value!;
       expect(state.activeFilters.length, 1);
       expect(state.activeFilters.first.id, '2');
+    });
+
+    test('applyFilter updates books and activeFilters', () async {
+      const query = SearchResultsQuery(query: '');
+      await container.read(searchResultsControllerProvider(query).future);
+
+      final notifier =
+          container.read(searchResultsControllerProvider(query).notifier);
+      await notifier.applyFilter(
+        const ExploreFilter(maxPrice: 20),
+        const [SearchFilterChipData(id: 'price', label: '< ₹20/day')],
+      );
+
+      final state =
+          container.read(searchResultsControllerProvider(query)).value!;
+      expect(state.activeFilters.length, 1);
+      expect(state.activeFilters.first.label, '< ₹20/day');
     });
 
     test('toggleFavorite updates favorite state optimistically', () async {

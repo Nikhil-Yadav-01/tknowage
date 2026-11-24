@@ -82,12 +82,18 @@ class TestSignupNavigationService extends Fake implements AppNavigationService {
   @override
   void toMembershipPlans(BuildContext context) {}
   @override
-  void toBookDetails(BuildContext context,
-      {int? listingId,
-      required String bookTitle,
-      required String author,
-      double? buyPrice,
-      double? rentPrice}) {}
+  void toBookDetails(
+    BuildContext context, {
+    required int listingId,
+    required String bookTitle,
+    required String author,
+    double? buyPrice,
+    double? rentPrice,
+    String? coverImageUrl,
+    int? listingTypeId,
+    String? condition,
+    double? securityMoney,
+  }) {}
   @override
   void toBookCart(BuildContext context,
       {required String bookTitle,
@@ -106,7 +112,10 @@ class TestSignupNavigationService extends Fake implements AppNavigationService {
   @override
   void toRentalHistory(BuildContext context) {}
   @override
-  void toActiveRentalDetails(BuildContext context) {}
+  void toActiveRentalDetails(
+    BuildContext context, {
+    required String rentalId,
+  }) {}
   @override
   void toPastRentalDetails(
     BuildContext context, {

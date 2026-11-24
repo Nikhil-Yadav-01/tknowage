@@ -200,6 +200,22 @@ class MockRentalsRepository implements RentalsRepository {
       }
     }
 
+    if (rentalId != null && rentalId.isNotEmpty) {
+      final match = defaultRentals.cast<RentalHistoryItem?>().firstWhere(
+            (r) => r?.id.toLowerCase() == rentalId.toLowerCase(),
+            orElse: () => null,
+          );
+      if (match != null) {
+        return defaultActiveRentalDetails.copyWith(
+          rentalId: match.id,
+          bookTitle: match.title,
+          author: match.author,
+          bookImage: match.image,
+        );
+      }
+      return defaultActiveRentalDetails.copyWith(rentalId: rentalId);
+    }
+
     return defaultActiveRentalDetails;
   }
 

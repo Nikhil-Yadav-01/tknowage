@@ -48,10 +48,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 
   void _openBookDetails({
+    required int listingId,
     required String title,
     required String author,
+    double? buyPrice,
+    double? rentPrice,
+    String? coverImageUrl,
   }) {
-    AppNavigator.toBookDetails(context, bookTitle: title, author: author);
+    AppNavigator.toBookDetails(
+      context,
+      listingId: listingId,
+      bookTitle: title,
+      author: author,
+      buyPrice: buyPrice,
+      rentPrice: rentPrice,
+      coverImageUrl: coverImageUrl,
+    );
   }
 
   Future<void> _openFilters() async {
@@ -152,11 +164,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ExploreTrendingSection(
                     books: feed.trendingBooks,
                     onViewAllTap: () {
-                      _showMessage('Showing all trending books.');
+                      AppNavigator.toSearchResults(
+                        context,
+                        initialQuery: 'Trending Books',
+                        books: feed.searchBooks,
+                        activeFilters: const [
+                          SearchFilterChipData(id: 'sort', label: 'Trending'),
+                          SearchFilterChipData(id: 'service', label: 'Rent'),
+                        ],
+                      );
                     },
                     onBookTap: (item) => _openBookDetails(
+                      listingId: item.listingId,
                       title: item.title,
                       author: item.author,
+                      rentPrice: item.numericRentPrice,
+                      coverImageUrl: item.imageUrl,
                     ),
                   ),
                   ExplorePartnerCafesSection(
@@ -171,13 +194,33 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ExploreAffordableSection(
                     books: feed.affordableBooks,
                     onBookTap: (item) => _openBookDetails(
+                      listingId: item.listingId,
                       title: item.title,
                       author: item.author,
+                      rentPrice: item.numericPrice,
+                      coverImageUrl: item.imageUrl,
                     ),
                     onRentTap: (item) => _openBookDetails(
+                      listingId: item.listingId,
                       title: item.title,
                       author: item.author,
+                      rentPrice: item.numericPrice,
+                      coverImageUrl: item.imageUrl,
                     ),
+                    onViewAllTap: () {
+                      AppNavigator.toSearchResults(
+                        context,
+                        initialQuery: '',
+                        books: feed.searchBooks,
+                        activeFilters: const [
+                          SearchFilterChipData(
+                            id: 'price',
+                            label: '< ${AppFormatters.rupeeSymbol}49/day',
+                          ),
+                          SearchFilterChipData(id: 'service', label: 'Rent'),
+                        ],
+                      );
+                    },
                   ),
                 ],
               );

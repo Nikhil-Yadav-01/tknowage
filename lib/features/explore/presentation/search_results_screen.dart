@@ -6,6 +6,7 @@ import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'providers/search_results_controller.dart';
+import 'widgets/advanced_filter_sheet.dart';
 import 'widgets/search_book_card.dart';
 import 'widgets/search_empty_state.dart';
 import 'widgets/search_loading_skeleton.dart';
@@ -46,6 +47,7 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
 class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   late final TextEditingController _searchController;
   late final SearchResultsQuery _query;
+  AdvancedFilterResult? _selectedFilter;
 
   @override
   void initState() {
@@ -96,16 +98,97 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     } else {
       AppNavigator.toBookDetails(
         context,
+        listingId: book.listingId,
         bookTitle: book.title,
         author: book.author,
         buyPrice: book.buyPrice,
         rentPrice: book.rentPrice,
+        coverImageUrl: book.imageUrl,
       );
     }
   }
 
   void _handleBack() {
     AppNavigator.maybePop(context);
+  }
+
+  AdvancedFilterResult _createInitialFilter(List<SearchFilterChipData> filters) {
+    var service = FilterServiceType.rent;
+    var maxPrice = 2000.0;
+    var distance = 12.0;
+
+    for (final chip in filters) {
+      if (chip.id == 'service') {
+        final lower = chip.label.toLowerCase();
+        if (lower.contains('both') || lower.contains('rent & buy')) {
+          service = FilterServiceType.both;
+        } else if (lower.contains('buy')) {
+          service = FilterServiceType.buy;
+        } else {
+          service = FilterServiceType.rent;
+        }
+      } else if (chip.id == 'price') {
+        final match = RegExp(r'(\d+)').firstMatch(chip.label);
+        if (match != null) {
+          final val = double.tryParse(match.group(1)!);
+          if (val != null) {
+            maxPrice = val;
+          }
+        }
+      } else if (chip.id == 'distance') {
+        final match = RegExp(r'(\d+)').firstMatch(chip.label);
+        if (match != null) {
+          final val = double.tryParse(match.group(1)!);
+          if (val != null) {
+            distance = val;
+          }
+        }
+      }
+    }
+
+    return AdvancedFilterResult(
+      serviceType: service,
+      priceRange: RangeValues(0, maxPrice),
+      distance: distance,
+      condition: FilterBookCondition.newBook,
+      availableNow: true,
+      cafePickup: true,
+      homeDelivery: false,
+    );
+  }
+
+  Future<void> _openFilters() async {
+    if (widget.onFilterPressed != null) {
+      widget.onFilterPressed!();
+      return;
+    }
+
+    final asyncData =
+        ref.read(searchResultsControllerProvider(_query)).valueOrNull;
+    final int count = asyncData?.books.length ?? 0;
+
+    final AdvancedFilterResult? result = await showAdvancedFilterSheet(
+      context: context,
+      initialValue:
+          _selectedFilter ?? _createInitialFilter(widget.activeFilters),
+      resultCount: count > 0 ? count : 124,
+      minPrice: 0,
+      maxPrice: 2000,
+      maxDistance: 20,
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _selectedFilter = result;
+    });
+
+    final exploreFilter = result.toExploreFilter();
+    final filterChips = result.toFilterChips();
+
+    await ref
+        .read(searchResultsControllerProvider(_query).notifier)
+        .applyFilter(exploreFilter, filterChips);
   }
 
   @override
@@ -124,7 +207,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
           SearchResultsHeader(
             searchController: _searchController,
             onBack: _handleBack,
-            onFilterPressed: widget.onFilterPressed,
+            onFilterPressed: _openFilters,
             onSearchSubmit: _submitSearch,
             onSearchClear: _clearSearch,
             onSearchChanged: (_) => setState(() {}),
@@ -139,7 +222,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                   .refresh(),
               loading: const SearchLoadingSkeleton(),
               emptyChecker: (data) => data.books.isEmpty,
-              empty: SearchEmptyState(onFilterPressed: widget.onFilterPressed),
+              empty: SearchEmptyState(onFilterPressed: _openFilters),
               builder: (data) => RefreshIndicator(
                 onRefresh: () => ref
                     .read(searchResultsControllerProvider(_query).notifier)

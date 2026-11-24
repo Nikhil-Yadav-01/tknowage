@@ -9,26 +9,39 @@ class ExploreAffordableSection extends StatelessWidget {
   final List<AffordableBook> books;
   final ValueChanged<AffordableBook> onBookTap;
   final ValueChanged<AffordableBook> onRentTap;
+  final VoidCallback? onViewAllTap;
 
   const ExploreAffordableSection({
     super.key,
     required this.books,
     required this.onBookTap,
     required this.onRentTap,
+    this.onViewAllTap,
   });
 
   @override
   Widget build(BuildContext context) {
     if (books.isEmpty) return const SizedBox.shrink();
 
+    final colors = context.colors;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ExploreSectionHeader(
+          ExploreSectionHeader(
             title: 'Books Under ${AppFormatters.rupeeSymbol}49',
             subtitle: 'Pocket-friendly reads for your weekend',
+            trailing: onViewAllTap != null
+                ? TextButton.icon(
+                    onPressed: onViewAllTap,
+                    iconAlignment: IconAlignment.end,
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: const Text('View all'),
+                    style: TextButton.styleFrom(foregroundColor: colors.primary),
+                  )
+                : null,
           ),
           const SizedBox(height: 16),
           LayoutBuilder(

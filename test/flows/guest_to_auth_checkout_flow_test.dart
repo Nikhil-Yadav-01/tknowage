@@ -42,6 +42,7 @@ void main() {
     final homeContext = tester.element(find.byType(HomeScreen));
     AppNavigator.toBookDetails(
       homeContext,
+      listingId: 101,
       bookTitle: 'Atomic Habits',
       author: 'James Clear',
       buyPrice: 349,

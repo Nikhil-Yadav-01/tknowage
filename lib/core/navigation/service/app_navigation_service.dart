@@ -34,11 +34,15 @@ abstract class AppNavigationService {
   // Books & Explore Routes
   void toBookDetails(
     BuildContext context, {
-    int listingId = 1,
+    required int listingId,
     required String bookTitle,
     required String author,
     double? buyPrice,
     double? rentPrice,
+    String? coverImageUrl,
+    int? listingTypeId,
+    String? condition,
+    double? securityMoney,
   });
   void toBookCart(
     BuildContext context, {
@@ -94,7 +98,10 @@ abstract class AppNavigationService {
 
   // Rentals & Returns Routes
   void toRentalHistory(BuildContext context);
-  void toActiveRentalDetails(BuildContext context);
+  void toActiveRentalDetails(
+    BuildContext context, {
+    required String rentalId,
+  });
   void toPastRentalDetails(
     BuildContext context, {
     required String bookTitle,

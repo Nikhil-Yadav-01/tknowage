@@ -99,7 +99,7 @@ class OtpVerificationController
         isVerifying: false,
         isSuccess: true,
       );
-      ref.read(authSessionProvider.notifier).signIn(user);
+      await ref.read(authSessionProvider.notifier).signIn(user);
       return true;
     } catch (e) {
       final msg = e is AppFailure ? e.message : e.toString();

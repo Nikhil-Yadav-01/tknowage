@@ -8,15 +8,23 @@ class BookDetailsQuery {
   final int listingId;
   final String bookTitle;
   final String author;
-  final double buyPrice;
-  final double rentPrice;
+  final double? buyPrice;
+  final double? rentPrice;
+  final String? coverImageUrl;
+  final int? listingTypeId;
+  final String? condition;
+  final double? securityMoney;
 
   const BookDetailsQuery({
-    this.listingId = 1,
+    required this.listingId,
     required this.bookTitle,
     required this.author,
-    required this.buyPrice,
-    required this.rentPrice,
+    this.buyPrice,
+    this.rentPrice,
+    this.coverImageUrl,
+    this.listingTypeId,
+    this.condition,
+    this.securityMoney,
   });
 
   @override
@@ -28,10 +36,24 @@ class BookDetailsQuery {
           bookTitle == other.bookTitle &&
           author == other.author &&
           buyPrice == other.buyPrice &&
-          rentPrice == other.rentPrice;
+          rentPrice == other.rentPrice &&
+          coverImageUrl == other.coverImageUrl &&
+          listingTypeId == other.listingTypeId &&
+          condition == other.condition &&
+          securityMoney == other.securityMoney;
 
   @override
-  int get hashCode => Object.hash(listingId, bookTitle, author, buyPrice, rentPrice);
+  int get hashCode => Object.hash(
+        listingId,
+        bookTitle,
+        author,
+        buyPrice,
+        rentPrice,
+        coverImageUrl,
+        listingTypeId,
+        condition,
+        securityMoney,
+      );
 }
 
 /// Provider for [BookDetailsController] family keyed by [BookDetailsQuery].
@@ -46,12 +68,19 @@ class BookDetailsController
   @override
   FutureOr<BookDetails> build(BookDetailsQuery arg) async {
     final repository = ref.watch(bookDetailsRepositoryProvider);
-    return repository.getBookDetails(
+    final book = await repository.getBookDetails(
       arg.bookTitle,
       listingId: arg.listingId,
       author: arg.author,
       defaultBuyPrice: arg.buyPrice,
       defaultRentPrice: arg.rentPrice,
+    );
+    return book.copyWith(
+      listingId: arg.listingId,
+      listingTypeId: arg.listingTypeId ?? book.listingTypeId,
+      condition: arg.condition ?? book.condition,
+      securityMoney: arg.securityMoney ?? book.securityMoney,
+      coverImageUrl: arg.coverImageUrl ?? book.coverImageUrl,
     );
   }
 

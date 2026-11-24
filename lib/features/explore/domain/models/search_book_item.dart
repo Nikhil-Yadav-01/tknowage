@@ -1,6 +1,7 @@
 /// Pure Dart domain model representing a book in search results and explore discovery.
 class SearchBookItem {
   final String id;
+  final int listingId;
   final String title;
   final String author;
   final String imageUrl;
@@ -15,6 +16,7 @@ class SearchBookItem {
 
   const SearchBookItem({
     required this.id,
+    required this.listingId,
     required this.title,
     required this.author,
     required this.imageUrl,
@@ -30,6 +32,7 @@ class SearchBookItem {
 
   SearchBookItem copyWith({
     String? id,
+    int? listingId,
     String? title,
     String? author,
     String? imageUrl,
@@ -44,6 +47,7 @@ class SearchBookItem {
   }) {
     return SearchBookItem(
       id: id ?? this.id,
+      listingId: listingId ?? this.listingId,
       title: title ?? this.title,
       author: author ?? this.author,
       imageUrl: imageUrl ?? this.imageUrl,
@@ -60,6 +64,7 @@ class SearchBookItem {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'listingId': listingId,
     'title': title,
     'author': author,
     'imageUrl': imageUrl,
@@ -75,6 +80,7 @@ class SearchBookItem {
 
   factory SearchBookItem.fromJson(Map<String, dynamic> json) => SearchBookItem(
     id: json['id'] as String,
+    listingId: json['listingId'] as int? ?? 0,
     title: json['title'] as String,
     author: json['author'] as String,
     imageUrl: json['imageUrl'] as String,
@@ -94,6 +100,7 @@ class SearchBookItem {
       other is SearchBookItem &&
           runtimeType == other.runtimeType &&
           id == other.id &&
+          listingId == other.listingId &&
           title == other.title &&
           author == other.author &&
           imageUrl == other.imageUrl &&
@@ -109,6 +116,7 @@ class SearchBookItem {
   @override
   int get hashCode => Object.hash(
     id,
+    listingId,
     title,
     author,
     imageUrl,

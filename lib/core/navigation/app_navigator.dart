@@ -71,11 +71,15 @@ class AppNavigator {
   // Books & Explore Routes
   static void toBookDetails(
     BuildContext context, {
-    int listingId = 1,
+    required int listingId,
     required String bookTitle,
     required String author,
     double? buyPrice,
     double? rentPrice,
+    String? coverImageUrl,
+    int? listingTypeId,
+    String? condition,
+    double? securityMoney,
   }) =>
       service.toBookDetails(
         context,
@@ -84,6 +88,10 @@ class AppNavigator {
         author: author,
         buyPrice: buyPrice,
         rentPrice: rentPrice,
+        coverImageUrl: coverImageUrl,
+        listingTypeId: listingTypeId,
+        condition: condition,
+        securityMoney: securityMoney,
       );
 
   static void toBookCart(
@@ -198,8 +206,11 @@ class AppNavigator {
   static void toRentalHistory(BuildContext context) =>
       service.toRentalHistory(context);
 
-  static void toActiveRentalDetails(BuildContext context) =>
-      service.toActiveRentalDetails(context);
+  static void toActiveRentalDetails(
+    BuildContext context, {
+    required String rentalId,
+  }) =>
+      service.toActiveRentalDetails(context, rentalId: rentalId);
 
   static void toPastRentalDetails(
     BuildContext context, {

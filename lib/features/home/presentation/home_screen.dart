@@ -8,6 +8,7 @@ import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../explore/presentation/widgets/search_models.dart';
 import 'providers/home_controller.dart';
 import 'widgets/affordable_reads_section.dart';
 import 'widgets/community_spotlight_section.dart';
@@ -28,8 +29,23 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  void _openBook(String title, {String author = ''}) {
-    AppNavigator.toBookDetails(context, bookTitle: title, author: author);
+  void _openBook({
+    required int listingId,
+    required String title,
+    String author = '',
+    double? buyPrice,
+    double? rentPrice,
+    String? coverImageUrl,
+  }) {
+    AppNavigator.toBookDetails(
+      context,
+      listingId: listingId,
+      bookTitle: title,
+      author: author,
+      buyPrice: buyPrice,
+      rentPrice: rentPrice,
+      coverImageUrl: coverImageUrl,
+    );
   }
 
   void _searchBooks(String query) {
@@ -191,23 +207,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 book: feed.continueReadingBook,
                 onTap: feed.continueReadingBook != null
                     ? () => _openBook(
-                          feed.continueReadingBook!.title,
+                          listingId: feed.continueReadingBook!.listingId,
+                          title: feed.continueReadingBook!.title,
                           author: feed.continueReadingBook!.author,
+                          buyPrice: feed.continueReadingBook!.buyPrice,
+                          rentPrice: feed.continueReadingBook!.rentPrice,
+                          coverImageUrl: feed.continueReadingBook!.imageUrl,
                         )
                     : null,
-                onViewAll: () => _showMessage('Continue reading clicked.'),
+                onViewAll: () => AppNavigator.toMyBooks(context),
                 onExploreTap: () => AppNavigator.toExplore(context),
               ),
               TrendingBooksSection(
                 books: feed.trendingBooks,
                 favorites: feed.favoriteTrendingIndices,
-                onBookTap: (book) => _openBook(book.title, author: book.author),
+                onBookTap: (book) => _openBook(
+                  listingId: book.listingId,
+                  title: book.title,
+                  author: book.author,
+                  buyPrice: book.buyPrice,
+                  rentPrice: book.rentPrice,
+                  coverImageUrl: book.imageUrl,
+                ),
                 onFavoriteToggle: (index) {
                   ref
                       .read(homeControllerProvider.notifier)
                       .toggleFavorite(index);
                 },
-                onSeeAll: () => _showMessage('Showing all trending books.'),
+                onSeeAll: () => AppNavigator.toExplore(context),
               ),
               PartnerCafesSection(
                 cafes: feed.partnerCafes,
@@ -215,8 +242,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               AffordableReadsSection(
                 books: feed.affordableBooks,
-                onBookTap: (book) => _openBook(book.title, author: book.author ?? ''),
-                onFilterTap: () => _showMessage('Filter options clicked.'),
+                onBookTap: (book) => _openBook(
+                  listingId: book.listingId,
+                  title: book.title,
+                  author: book.author ?? '',
+                  rentPrice: book.numericPrice,
+                  coverImageUrl: book.imageUrl,
+                ),
+                onFilterTap: () {
+                  AppNavigator.toSearchResults(
+                    context,
+                    initialQuery: '',
+                    activeFilters: const [
+                      SearchFilterChipData(
+                        id: 'price',
+                        label: '< ₹49/day',
+                      ),
+                      SearchFilterChipData(id: 'service', label: 'Rent'),
+                    ],
+                  );
+                },
               ),
               CommunitySpotlightSection(
                 books: feed.communityBooks,

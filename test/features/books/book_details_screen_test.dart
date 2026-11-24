@@ -72,6 +72,7 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.lightTheme,
         home: const BookDetailsScreen(
+          listingId: 101,
           bookTitle: 'Atomic Habits',
           author: 'James Clear',
           buyPrice: 349,
