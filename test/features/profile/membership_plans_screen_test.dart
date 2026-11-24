@@ -8,6 +8,7 @@ import 'package:tknowage/features/profile/data/repositories/mock_profile_reposit
 import 'package:tknowage/features/profile/data/repositories/profile_repository_provider.dart';
 import 'package:tknowage/features/profile/domain/repositories/membership_repository.dart';
 import 'package:tknowage/features/profile/presentation/membership_plans_screen.dart';
+import 'package:tknowage/features/profile/presentation/widgets/luxury_subscription_dialog.dart';
 
 Widget createMembershipPlansTestApp({MembershipRepository? membershipRepository}) {
   return ProviderScope(
@@ -36,7 +37,7 @@ void main() {
       await tester.pumpWidget(createMembershipPlansTestApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Membership & Reading Perks'), findsOneWidget);
+      expect(find.text('Membership'), findsOneWidget);
       expect(find.text('Choose a Reading Plan'), findsOneWidget);
       expect(find.text('Silver Reader'), findsOneWidget);
       expect(find.text('Gold Bibliophile'), findsOneWidget);
@@ -56,19 +57,20 @@ void main() {
       await tester.pumpWidget(createMembershipPlansTestApp());
       await tester.pumpAndSettle();
 
-      final subscribeButtons = find.text('Subscribe with Razorpay');
+      final subscribeButtons = find.text('Subscribe');
       expect(subscribeButtons, findsWidgets);
 
       await tester.tap(subscribeButtons.first);
       await tester.pumpAndSettle();
 
-      expect(find.text('Pay via Razorpay'), findsOneWidget);
+      expect(find.byType(LuxurySubscriptionDialog), findsOneWidget);
+      expect(find.text('Confirm & Pay'), findsOneWidget);
       expect(find.text('Cancel'), findsOneWidget);
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Pay via Razorpay'), findsNothing);
+      expect(find.byType(LuxurySubscriptionDialog), findsNothing);
     });
 
     testWidgets('renders empty view when membership repository returns empty list', (tester) async {

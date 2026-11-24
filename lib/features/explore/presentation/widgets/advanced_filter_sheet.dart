@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
 import '../../domain/models/explore_filter.dart';
+import '../../domain/models/search_filter_chip_data.dart';
 
 enum FilterServiceType { rent, buy, both }
 
@@ -84,6 +85,70 @@ extension AdvancedFilterResultX on AdvancedFilterResult {
       cafePickup: cafePickup,
       homeDelivery: homeDelivery,
     );
+  }
+
+  List<SearchFilterChipData> toFilterChips() {
+    final chips = <SearchFilterChipData>[];
+    chips.add(
+      SearchFilterChipData(
+        id: 'service',
+        label: switch (serviceType) {
+          FilterServiceType.rent => 'Rent',
+          FilterServiceType.buy => 'Buy',
+          FilterServiceType.both => 'Rent & Buy',
+        },
+      ),
+    );
+    if (priceRange.start > 0 || priceRange.end < 2000) {
+      if (priceRange.start == 0) {
+        chips.add(
+          SearchFilterChipData(
+            id: 'price',
+            label: '< ₹${priceRange.end.round()}',
+          ),
+        );
+      } else {
+        chips.add(
+          SearchFilterChipData(
+            id: 'price',
+            label: '₹${priceRange.start.round()} - ₹${priceRange.end.round()}',
+          ),
+        );
+      }
+    }
+    if (distance < 20) {
+      chips.add(
+        SearchFilterChipData(
+          id: 'distance',
+          label: 'Within ${distance.round()} km',
+        ),
+      );
+    }
+    if (availableNow) {
+      chips.add(
+        const SearchFilterChipData(
+          id: 'available',
+          label: 'Available Now',
+        ),
+      );
+    }
+    if (cafePickup) {
+      chips.add(
+        const SearchFilterChipData(
+          id: 'pickup',
+          label: 'Cafe Pickup',
+        ),
+      );
+    }
+    if (homeDelivery) {
+      chips.add(
+        const SearchFilterChipData(
+          id: 'delivery',
+          label: 'Home Delivery',
+        ),
+      );
+    }
+    return chips;
   }
 }
 

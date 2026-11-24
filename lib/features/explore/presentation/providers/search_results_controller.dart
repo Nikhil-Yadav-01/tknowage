@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/explore_repository_provider.dart';
+import '../../domain/models/explore_filter.dart';
 import '../../domain/models/search_book_item.dart';
 import '../../domain/models/search_filter_chip_data.dart';
 import '../../domain/models/search_results_feed_data.dart';
@@ -78,6 +79,29 @@ class SearchResultsController
   /// Clears the active search query.
   Future<void> clearSearch() async {
     await search('');
+  }
+
+  /// Applies an [ExploreFilter] and updates active filter chips and book list.
+  Future<void> applyFilter(
+    ExploreFilter filter,
+    List<SearchFilterChipData> activeFilters,
+  ) async {
+    final currentQuery = state.valueOrNull?.query ?? arg.query;
+
+    state = const AsyncLoading();
+
+    state = await AsyncValue.guard(() async {
+      final repo = ref.read(exploreRepositoryProvider);
+      final books = await repo.getSearchBooks(
+        query: currentQuery,
+        filter: filter,
+      );
+      return SearchResultsFeedData(
+        query: currentQuery,
+        books: books,
+        activeFilters: activeFilters,
+      );
+    });
   }
 
   /// Removes an active filter chip.
