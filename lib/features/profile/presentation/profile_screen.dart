@@ -58,7 +58,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
-      title: 'Profile',
+      showHeader: false,
+      // title: 'Profile',
       maxWidth: 700,
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       onRefresh: () => ref.read(profileControllerProvider.notifier).refresh(),

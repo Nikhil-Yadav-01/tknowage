@@ -8,6 +8,7 @@ class WalletSummaryCard extends StatelessWidget {
   final bool isAddingMoney;
   final VoidCallback onWithdraw;
   final VoidCallback onAddMoney;
+  final VoidCallback? onPayoutMethods;
 
   const WalletSummaryCard({
     super.key,
@@ -16,6 +17,7 @@ class WalletSummaryCard extends StatelessWidget {
     required this.isAddingMoney,
     required this.onWithdraw,
     required this.onAddMoney,
+    this.onPayoutMethods,
   });
 
   @override
@@ -28,9 +30,7 @@ class WalletSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.35)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D000000),
@@ -101,9 +101,8 @@ class WalletSummaryCard extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: colors.primary,
                         foregroundColor: colors.onPrimary,
-                        disabledBackgroundColor: colors.primary.withValues(
-                          alpha: 0.65,
-                        ),
+                        disabledBackgroundColor:
+                            colors.primary.withValues(alpha: 0.65),
                         elevation: 4,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -160,6 +159,21 @@ class WalletSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (onPayoutMethods != null)
+            Positioned(
+              top: -8,
+              right: -8,
+              child: IconButton(
+                tooltip: 'Payout Methods',
+                onPressed: onPayoutMethods,
+                style: IconButton.styleFrom(
+                  backgroundColor:
+                      colors.primaryContainer.withValues(alpha: 0.45),
+                  foregroundColor: colors.primary,
+                ),
+                icon: const Icon(Icons.account_balance_rounded, size: 20),
+              ),
+            ),
         ],
       ),
     );

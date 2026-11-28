@@ -85,57 +85,50 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    // final colors = context.colors;
     final walletState = ref.watch(walletControllerProvider);
 
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
-      title: 'Wallet & Payouts',
-      actions: [
-        IconButton(
-          tooltip: 'Payout Methods',
-          onPressed: () => AppNavigator.toPayoutMethods(context),
-          icon: Icon(
-            Icons.account_balance_rounded,
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        IconButton(
-          tooltip: 'Help',
-          onPressed: () {
-            _showMessage('Wallet help');
-          },
-          icon: Icon(
-            Icons.help_outline_rounded,
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(width: 4),
-        InkWell(
-          onTap: () => AppNavigator.toProfile(context),
-          borderRadius: BorderRadius.circular(21),
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.primaryContainer, width: 2),
-            ),
-            child: ClipOval(
-              child: Image.network(
-                'https://lh3.googleusercontent.com/aida-public/AB6AXuAlc5no8RCtBF8ZhBdUVvsPzYHsv99F9-ZnUE9dREsoW1mCyIwlVbYzEQ0QlxmQ_5jzsMrK9dCdQgFTrJeOChDKjXF6izLRfCoSzxBXbQFDoVwneqrhCtT1WRwQK3rc-sAAOU4yfJ5o1COvCZ0SPQpmREqJaH20DqB0nia4uSnmBKvflpU5scOOOVlMNvOyunGKmAeOwPNRG-H0iJ_tRiXYKFzf9hsM0cozJpKJumRqHbH4noeRZfNFUA',
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return ColoredBox(
-                    color: colors.surfaceContainer,
-                    child: Icon(Icons.person_rounded, color: colors.primary),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
-      ],
+      showHeader: false,
+      // title: 'Wallet & Payouts',
+      // actions: [
+      //   IconButton(
+      //     tooltip: 'Help',
+      //     onPressed: () {
+      //       _showMessage('Wallet help');
+      //     },
+      //     icon: Icon(
+      //       Icons.help_outline_rounded,
+      //       color: colors.onSurfaceVariant,
+      //     ),
+      //   ),
+      //   const SizedBox(width: 4),
+      //   InkWell(
+      //     onTap: () => AppNavigator.toProfile(context),
+      //     borderRadius: BorderRadius.circular(21),
+      //     child: Container(
+      //       width: 42,
+      //       height: 42,
+      //       decoration: BoxDecoration(
+      //         shape: BoxShape.circle,
+      //         border: Border.all(color: colors.primaryContainer, width: 2),
+      //       ),
+      //       child: ClipOval(
+      //         child: Image.network(
+      //           'https://lh3.googleusercontent.com/aida-public/AB6AXuAlc5no8RCtBF8ZhBdUVvsPzYHsv99F9-ZnUE9dREsoW1mCyIwlVbYzEQ0QlxmQ_5jzsMrK9dCdQgFTrJeOChDKjXF6izLRfCoSzxBXbQFDoVwneqrhCtT1WRwQK3rc-sAAOU4yfJ5o1COvCZ0SPQpmREqJaH20DqB0nia4uSnmBKvflpU5scOOOVlMNvOyunGKmAeOwPNRG-H0iJ_tRiXYKFzf9hsM0cozJpKJumRqHbH4noeRZfNFUA',
+      //           fit: BoxFit.cover,
+      //           errorBuilder: (context, error, stackTrace) {
+      //             return ColoredBox(
+      //               color: colors.surfaceContainer,
+      //               child: Icon(Icons.person_rounded, color: colors.primary),
+      //             );
+      //           },
+      //         ),
+      //       ),
+      //     ),
+      //   ),
+      // ],
       maxWidth: 900,
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       onRefresh: () => ref.read(walletControllerProvider.notifier).refresh(),
@@ -157,6 +150,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 isAddingMoney: _isAddingMoney,
                 onWithdraw: () => _withdrawFunds(feed.formattedBalance),
                 onAddMoney: _addMoney,
+                onPayoutMethods: () => AppNavigator.toPayoutMethods(context),
               ),
               const SizedBox(height: 24),
               WalletQuickStatsSection(
