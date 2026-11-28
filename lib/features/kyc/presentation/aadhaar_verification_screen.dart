@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,13 +7,14 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import 'providers/aadhaar_verification_controller.dart';
+import 'providers/kyc_submission_draft_controller.dart';
 import 'widgets/aadhaar_consent_card.dart';
 import 'widgets/aadhaar_number_card.dart';
-import 'widgets/aadhaar_otp_card.dart';
 import 'widgets/aadhaar_scan_section.dart';
 import 'widgets/kyc_step_progress.dart';
 
-/// T9A Aadhaar verification UI with Riverpod 3-layer integration.
+/// Step 1 of KYC: Aadhaar Card verification collecting 12-digit Aadhaar number
+/// plus real Front & Back document images (zero fake capture / zero mock data).
 class AadhaarVerificationScreen extends ConsumerStatefulWidget {
   const AadhaarVerificationScreen({super.key});
 
@@ -23,155 +25,88 @@ class AadhaarVerificationScreen extends ConsumerStatefulWidget {
 
 class _AadhaarVerificationScreenState
     extends ConsumerState<AadhaarVerificationScreen> {
-  final _aadhaar = TextEditingController();
-  final _otp = List.generate(6, (_) => TextEditingController());
-  final _focus = List.generate(6, (_) => FocusNode());
+  final TextEditingController _aadhaar = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = ref.read(kycSubmissionDraftProvider);
+    if (draft.aadhaarNumber.isNotEmpty) {
+      _aadhaar.text = draft.aadhaarNumber;
+    }
+  }
 
   @override
   void dispose() {
     _aadhaar.dispose();
-
-    for (final controller in _otp) {
-      controller.dispose();
-    }
-
-    for (final node in _focus) {
-      node.dispose();
-    }
-
     super.dispose();
   }
 
-  Future<void> _getOtp() async {
-    final controller = ref.read(aadhaarVerificationControllerProvider.notifier);
-    controller.updateAadhaar(_aadhaar.text);
-
+  Future<void> _pickAadhaarSide(String side) async {
     try {
-      await controller.requestOtp();
-      if (!mounted) return;
-      context.showSuccessSnackBar(
-        'OTP sent to your UIDAI registered mobile number',
+      final PlatformFile? file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
       );
-    } catch (e) {
-      if (!mounted) return;
-      final msg = e is AppFailure
-          ? e.message
-          : e.toString().replaceFirst('Exception: ', '');
-      context.showErrorSnackBar(msg);
-    }
-  }
 
-  Future<void> _verify() async {
-    final controller = ref.read(aadhaarVerificationControllerProvider.notifier);
-    controller.updateAadhaar(_aadhaar.text);
-    controller.updateOtp(_otp.map((e) => e.text).join());
+      if (file == null || !mounted) return;
 
-    try {
-      final success = await controller.submitVerification();
+      final filePath = file.path?.trim() ?? '';
+      if (filePath.isEmpty) {
+        context.showErrorSnackBar(
+          'Unable to access local file path for ${file.name}.',
+        );
+        return;
+      }
+
+      final int? fileSize = file.lengthSync() ?? await file.length();
       if (!mounted) return;
-      if (success) {
-        context.showSuccessSnackBar('Aadhaar verified successfully');
-        AppNavigator.toKycSelfie(context);
+
+      if (fileSize != null && fileSize > 5 * 1024 * 1024) {
+        context.showErrorSnackBar('File size must be under 5 MB.');
+        return;
+      }
+
+      final controller =
+          ref.read(aadhaarVerificationControllerProvider.notifier);
+      if (side == 'front') {
+        controller.setFrontCaptured(true, path: filePath);
+        context.showSuccessSnackBar('Aadhaar front image selected: ${file.name}');
+      } else {
+        controller.setBackCaptured(true, path: filePath);
+        context.showSuccessSnackBar('Aadhaar back image selected: ${file.name}');
       }
     } catch (e) {
       if (!mounted) return;
+      context.showErrorSnackBar('Unable to select file: $e');
+    }
+  }
+
+  Future<void> _verifyAndContinue() async {
+    FocusScope.of(context).unfocus();
+    final controller =
+        ref.read(aadhaarVerificationControllerProvider.notifier);
+    controller.updateAadhaar(_aadhaar.text);
+
+    try {
+      final success = await controller.submitVerification(requireOtp: false);
+      if (!mounted || !success) return;
+
+      final state = ref.read(aadhaarVerificationControllerProvider);
+      ref.read(kycSubmissionDraftProvider.notifier).setAadhaarDetails(
+            aadhaarNumber: state.sanitizedAadhaar,
+            frontImagePath: state.frontCardPath ?? '',
+            backImagePath: state.backCardPath ?? '',
+          );
+
+      context.showSuccessSnackBar('Aadhaar details saved. Next: PAN verification');
+      AppNavigator.toKycPan(context);
+    } catch (e) {
+      if (!mounted) return;
       final msg = e is AppFailure
           ? e.message
           : e.toString().replaceFirst('Exception: ', '');
       context.showErrorSnackBar(msg);
-    }
-  }
-
-  Future<void> _scan(String side) async {
-    final skyColor = Theme.of(context).colorScheme.primaryContainer;
-
-    final captured = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: const Color(0xFF102C3C),
-          insetPadding: const EdgeInsets.all(20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Scanning ${side == 'front' ? 'Front' : 'Back'}...',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 19,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () {
-                        AppNavigator.pop(dialogContext, false);
-                      },
-                      icon: const Icon(Icons.close, color: Colors.white),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                AspectRatio(
-                  aspectRatio: 1.6,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: skyColor, width: 2),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.badge_outlined,
-                        size: 78,
-                        color: Color(0x66FFFFFF),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Align the card within the frame '
-                  'and ensure there is no glare.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Camera preview is not connected '
-                  '(demo only).',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
-                ),
-                const SizedBox(height: 22),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    AppNavigator.pop(dialogContext, true);
-                  },
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: const Text('Simulate Capture'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (!mounted || captured != true) return;
-
-    final controller = ref.read(aadhaarVerificationControllerProvider.notifier);
-    if (side == 'front') {
-      controller.setFrontCaptured(true, path: 'simulated_aadhaar_front.jpg');
-    } else {
-      controller.setBackCaptured(true, path: 'simulated_aadhaar_back.jpg');
     }
   }
 
@@ -187,7 +122,11 @@ class _AadhaarVerificationScreenState
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const KycStepProgress(currentStep: 1),
+          const KycStepProgress(
+            currentStep: 1,
+            step1Label: 'Aadhaar',
+            step2Label: 'PAN & Bank',
+          ),
           const SizedBox(height: 30),
           Text(
             'Aadhaar Verification',
@@ -200,7 +139,7 @@ class _AadhaarVerificationScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            'Verify your identity using UIDAI secure gateway.',
+            'Enter your 12-digit Aadhaar number and upload clear front & back photos.',
             textAlign: TextAlign.center,
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14),
           ),
@@ -213,21 +152,12 @@ class _AadhaarVerificationScreenState
                   .read(aadhaarVerificationControllerProvider.notifier)
                   .toggleObscure();
             },
-            onGetOtp: state.isRequestingOtp ? () {} : _getOtp,
           ),
-          if (state.isOtpSent) ...[
-            const SizedBox(height: 16),
-            AadhaarOtpCard(
-              controllers: _otp,
-              focusNodes: _focus,
-              onResendOtp: state.isRequestingOtp ? () {} : _getOtp,
-            ),
-          ],
           const SizedBox(height: 26),
           AadhaarScanSection(
             frontCaptured: state.isFrontCaptured,
             backCaptured: state.isBackCaptured,
-            onScan: _scan,
+            onScan: _pickAadhaarSide,
           ),
           const SizedBox(height: 24),
           AadhaarConsentCard(
@@ -239,60 +169,35 @@ class _AadhaarVerificationScreenState
             },
           ),
           const SizedBox(height: 18),
-          _button(
-            'Verify & Continue',
-            Icons.verified_user_outlined,
-            state.isSubmitting ? () {} : _verify,
-            color: colors.secondary,
-            isLoading: state.isSubmitting,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Demo interface only — no Aadhaar '
-            'information is sent or verified.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton.icon(
+              onPressed: state.isSubmitting ? null : _verifyAndContinue,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors.secondary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: state.isSubmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.arrow_forward_rounded, size: 19),
+              label: Text(
+                state.isSubmitting ? 'Validating...' : 'Continue to PAN Card',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _button(
-    String text,
-    IconData icon,
-    VoidCallback onPressed, {
-    Color? color,
-    bool isLoading = false,
-  }) {
-    final effectiveColor = color ?? Theme.of(context).colorScheme.primary;
-
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: ElevatedButton.icon(
-        onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: effectiveColor,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        icon: isLoading
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Icon(icon, size: 19),
-        label: Text(
-          isLoading ? 'Verifying...' : text,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
       ),
     );
   }

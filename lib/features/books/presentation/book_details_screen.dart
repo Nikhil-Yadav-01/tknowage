@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/navigation/route_guards.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import 'providers/book_details_controller.dart';
 import 'widgets/book_about_card.dart';
 import 'widgets/book_action_buttons.dart';
@@ -75,6 +77,18 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     required BookAction action,
     required BookDetails book,
   }) async {
+    final isAuthenticated = ref.read(authSessionProvider).isAuthenticated ||
+        RouteGuards.sessionListenable.value.isAuthenticated;
+    if (!isAuthenticated) {
+      AppNavigator.toBookCart(
+        context,
+        bookTitle: book.title,
+        price: action == BookAction.rent ? book.rentPrice : book.buyPrice,
+        isRental: action == BookAction.rent,
+      );
+      return;
+    }
+
     final bool loading;
     switch (action) {
       case BookAction.cart:

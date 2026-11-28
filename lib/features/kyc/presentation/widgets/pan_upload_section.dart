@@ -5,14 +5,12 @@ class PanUploadSection extends StatelessWidget {
   final String? documentName;
   final bool isPicking;
   final VoidCallback onPickDocument;
-  final VoidCallback onSimulateCapture;
 
   const PanUploadSection({
     super.key,
     required this.documentName,
     required this.isPicking,
     required this.onPickDocument,
-    required this.onSimulateCapture,
   });
 
   @override
@@ -73,7 +71,7 @@ class PanUploadSection extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         hasFile
-                            ? 'Tap to change photo'
+                            ? 'Tap to change file'
                             : 'Supports JPG, PNG, PDF up to 5MB',
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
@@ -82,16 +80,6 @@ class PanUploadSection extends StatelessWidget {
                       ),
                     ],
                   ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: onSimulateCapture,
-            icon: const Icon(Icons.camera_alt_outlined, size: 16),
-            label: const Text('Simulate Camera Capture'),
-            style: TextButton.styleFrom(foregroundColor: colors.primary),
           ),
         ),
       ],

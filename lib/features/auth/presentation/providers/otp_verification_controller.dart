@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/utils/app_validators.dart';
 import '../../data/repositories/auth_repository_provider.dart';
+import '../../domain/models/auth_user.dart';
 import '../../domain/models/otp_verification_state.dart';
 import 'auth_session_provider.dart';
 
-/// Controller managing OTP entry, countdown timer, resend, and verification.
+/// Controller managing OTP entry, countdown timer, resend, mobile update,
+/// and live verification via `/send/otp` and `/verify/otp`.
 class OtpVerificationController
     extends AutoDisposeFamilyNotifier<OtpVerificationState, String> {
   Timer? _timer;
@@ -56,7 +59,7 @@ class OtpVerificationController
     state = state.copyWith(otp: newOtp, errorMessage: null);
   }
 
-  /// Resends OTP to the registered phone number.
+  /// Resends OTP to [arg] (the raw 10-digit mobile or email).
   Future<void> resendOtp() async {
     if (!state.canResend) return;
 
@@ -81,7 +84,47 @@ class OtpVerificationController
     }
   }
 
-  /// Submits the current OTP for verification.
+  /// Updates the registered user's 10-digit mobile number on backend profile
+  /// and sends a fresh OTP to the corrected number.
+  Future<AuthUser?> updateMobileAndResend(String newMobile) async {
+    final cleanMobile = AppValidators.normalizeMobile10Digits(newMobile);
+    final mobileErr = AppValidators.indianMobile(cleanMobile);
+    if (mobileErr != null) {
+      throw ValidationFailure(mobileErr);
+    }
+
+    state = state.copyWith(isUpdatingMobile: true, errorMessage: null);
+    try {
+      final repo = ref.read(authRepositoryProvider);
+      final currentSession = ref.read(authSessionProvider);
+      AuthUser? updatedUser;
+
+      if (currentSession.isAuthenticated && currentSession.user != null) {
+        updatedUser = await repo.updateMobileNumber(
+          currentUser: currentSession.user!,
+          newMobile10Digits: cleanMobile,
+        );
+        await ref.read(authSessionProvider.notifier).updateUser(updatedUser);
+      }
+
+      await repo.sendOtp(phoneNumber: cleanMobile);
+      state = state.copyWith(
+        isUpdatingMobile: false,
+        secondsRemaining: 45,
+        otp: '',
+      );
+      return updatedUser;
+    } catch (e) {
+      final msg = e is AppFailure ? e.message : e.toString();
+      state = state.copyWith(
+        isUpdatingMobile: false,
+        errorMessage: msg,
+      );
+      rethrow;
+    }
+  }
+
+  /// Submits the current 6-digit OTP for verification.
   Future<bool> verifyOtp() async {
     if (!state.isComplete || state.isVerifying) return false;
 
@@ -89,7 +132,7 @@ class OtpVerificationController
 
     try {
       final repo = ref.read(authRepositoryProvider);
-      final user = await repo.verifyOtp(
+      final verifiedResult = await repo.verifyOtp(
         phoneNumber: arg,
         otp: state.otp,
       );
@@ -99,7 +142,18 @@ class OtpVerificationController
         isVerifying: false,
         isSuccess: true,
       );
-      await ref.read(authSessionProvider.notifier).signIn(user);
+
+      // Preserve existing authenticated session JWT while marking phone verified;
+      // if backend returned a full user + JWT directly, sign in cleanly.
+      final session = ref.read(authSessionProvider);
+      if (verifiedResult.token != null && verifiedResult.token!.isNotEmpty) {
+        await ref.read(authSessionProvider.notifier).signIn(verifiedResult);
+      } else if (session.isAuthenticated && session.user != null) {
+        await ref.read(authSessionProvider.notifier).updateUser(
+              session.user!.copyWith(isPhoneVerified: true),
+            );
+      }
+
       return true;
     } catch (e) {
       final msg = e is AppFailure ? e.message : e.toString();
@@ -112,7 +166,7 @@ class OtpVerificationController
   }
 }
 
-/// Provider family for OtpVerificationController parameterized by masked phone number.
+/// Provider family for OtpVerificationController parameterized by raw phone/email identifier.
 final otpVerificationControllerProvider = AutoDisposeNotifierProviderFamily<
     OtpVerificationController, OtpVerificationState, String>(
   OtpVerificationController.new,

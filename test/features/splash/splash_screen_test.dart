@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/route_guards.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
 import 'package:tknowage/features/splash/presentation/splash_screen.dart';
@@ -14,6 +17,9 @@ import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile
 class TestSplashNavService extends Fake implements AppNavigationService {
   String? lastPushedPath;
   bool onboardingNavigated = false;
+  bool loginNavigated = false;
+  bool homeNavigated = false;
+  bool signupNavigated = false;
 
   @override
   Future<T?> push<T>(BuildContext context, String path, {Object? extra}) async {
@@ -50,15 +56,21 @@ class TestSplashNavService extends Fake implements AppNavigationService {
   }
 
   @override
-  void toLogin(BuildContext context, {bool clearStack = true}) {}
+  void toLogin(BuildContext context, {bool clearStack = true}) {
+    loginNavigated = true;
+  }
   @override
-  void toHome(BuildContext context, {bool clearStack = true}) {}
+  void toHome(BuildContext context, {bool clearStack = true}) {
+    homeNavigated = true;
+  }
   @override
   void toSplash(BuildContext context) {}
   @override
   void toOtp(BuildContext context, {required String phoneNumber}) {}
   @override
-  void toSignup(BuildContext context) {}
+  void toSignup(BuildContext context) {
+    signupNavigated = true;
+  }
   @override
   void toExplore(BuildContext context) {}
   @override
@@ -173,12 +185,16 @@ void main() {
     late AppNavigationService previousService;
 
     setUp(() {
+      LocalStorage.reset();
+      RouteGuards.reset();
       testNav = TestSplashNavService();
       previousService = AppNavigator.service;
       AppNavigator.service = testNav;
     });
 
     tearDown(() {
+      LocalStorage.reset();
+      RouteGuards.reset();
       AppNavigator.service = previousService;
     });
 
@@ -212,6 +228,54 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
 
       expect(testNav.onboardingNavigated, true);
+    });
+
+    testWidgets('timer routes to login when onboarding was already completed',
+        (tester) async {
+      await LocalStorage.markOnboardingCompleted();
+
+      await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(testNav.loginNavigated, true);
+      expect(testNav.onboardingNavigated, false);
+    });
+
+    testWidgets('timer routes directly to home for explicit guest session',
+        (tester) async {
+      RouteGuards.setGuest();
+
+      await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(testNav.homeNavigated, true);
+      expect(testNav.onboardingNavigated, false);
+    });
+
+    testWidgets('timer routes to signup Step 5 when pending signup welcome is active',
+        (tester) async {
+      await LocalStorage.setPendingSignupWelcome(true);
+      RouteGuards.setAuthenticated(
+        const AuthUser(
+          id: 'u_pending',
+          name: 'Pending User',
+          email: 'pending@example.com',
+          phoneNumber: '9876543210',
+          token: 'jwt_pending',
+          isPhoneVerified: false,
+          isKycVerified: false,
+        ),
+      );
+
+      await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(testNav.signupNavigated, true);
+      expect(testNav.homeNavigated, false);
+      expect(testNav.onboardingNavigated, false);
     });
   });
 }

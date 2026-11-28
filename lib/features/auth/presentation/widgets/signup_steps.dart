@@ -1,9 +1,12 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_options.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/app_validators.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../domain/models/auth_role.dart';
 import 'auth_glass_card.dart';
 import 'auth_text_field.dart';
 import 'auth_gradient_button.dart';
@@ -17,6 +20,10 @@ class SignupStep1 extends StatelessWidget {
   final String? Function(String?) validateFullName;
   final String? Function(String?) validateMobile;
   final String? Function(String?) validateEmail;
+  final String? Function(String?)? validateDob;
+  final String? fullNameError;
+  final String? mobileError;
+  final String? emailError;
   final VoidCallback onSelectDate;
   final VoidCallback onContinue;
   final VoidCallback onLogin;
@@ -31,6 +38,10 @@ class SignupStep1 extends StatelessWidget {
     required this.validateFullName,
     required this.validateMobile,
     required this.validateEmail,
+    this.validateDob,
+    this.fullNameError,
+    this.mobileError,
+    this.emailError,
     required this.onSelectDate,
     required this.onContinue,
     required this.onLogin,
@@ -63,6 +74,7 @@ class SignupStep1 extends StatelessWidget {
           AuthGlassCard(
             child: Form(
               key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 children: [
                   AuthTextField(
@@ -70,16 +82,15 @@ class SignupStep1 extends StatelessWidget {
                     hintText: AppStrings.hintFullName,
                     controller: fullNameController,
                     validator: validateFullName,
+                    errorText: fullNameError,
+                    textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
-                    suffixIcon: Icon(
-                      Icons.check_circle_rounded,
-                      color: colors.primary,
-                    ),
                   ),
                   const SizedBox(height: 16),
                   _MobileField(
                     controller: mobileController,
                     validator: validateMobile,
+                    errorText: mobileError,
                   ),
                   const SizedBox(height: 16),
                   AuthTextField(
@@ -87,6 +98,8 @@ class SignupStep1 extends StatelessWidget {
                     hintText: AppStrings.hintEmail,
                     controller: emailController,
                     validator: validateEmail,
+                    errorText: emailError,
+                    textInputAction: TextInputAction.next,
                     keyboardType: TextInputType.emailAddress,
                   ),
                   const SizedBox(height: 16),
@@ -94,8 +107,10 @@ class SignupStep1 extends StatelessWidget {
                     label: AppStrings.dob,
                     hintText: AppStrings.hintDob,
                     controller: dobController,
-                    validator: (v) =>
-                        v!.isEmpty ? AppStrings.selectDobError : null,
+                    validator: validateDob ??
+                        (v) => (v == null || v.isEmpty)
+                            ? AppStrings.selectDobError
+                            : null,
                     readOnly: false,
                     onTap: onSelectDate,
                     suffixIcon: Icon(
@@ -128,15 +143,31 @@ class SignupStep2 extends StatelessWidget {
   final TextEditingController passwordController;
   final TextEditingController confirmPasswordController;
   final TextEditingController userTypeController;
+  final TextEditingController addressController;
   final TextEditingController cityController;
   final TextEditingController stateController;
   final TextEditingController pincodeController;
+  final TextEditingController referralCodeController;
   final bool obscurePassword;
   final bool obscureConfirmPassword;
   final VoidCallback onTogglePassword;
   final VoidCallback onToggleConfirmPassword;
+  final AsyncValue<List<AuthRole>> rolesAsync;
+  final int? selectedRoleId;
+  final ValueChanged<AuthRole> onRoleSelected;
+  final VoidCallback onRetryRoles;
+  final VoidCallback onVerifyReferral;
+  final bool isCheckingReferral;
+  final bool? isReferralValid;
+  final String? referralMessage;
   final double? latitude;
   final double? longitude;
+  final bool isLocating;
+  final List<String> locationMissingFields;
+  final String? passwordError;
+  final String? cityError;
+  final String? stateError;
+  final String? pincodeError;
   final VoidCallback onUseCurrentLocation;
   final VoidCallback onContinue;
   final VoidCallback onBack;
@@ -151,15 +182,31 @@ class SignupStep2 extends StatelessWidget {
     required this.passwordController,
     required this.confirmPasswordController,
     required this.userTypeController,
+    required this.addressController,
     required this.cityController,
     required this.stateController,
     required this.pincodeController,
+    required this.referralCodeController,
     required this.obscurePassword,
     required this.obscureConfirmPassword,
     required this.onTogglePassword,
     required this.onToggleConfirmPassword,
+    required this.rolesAsync,
+    required this.selectedRoleId,
+    required this.onRoleSelected,
+    required this.onRetryRoles,
+    required this.onVerifyReferral,
+    required this.isCheckingReferral,
+    this.isReferralValid,
+    this.referralMessage,
     required this.latitude,
     required this.longitude,
+    this.isLocating = false,
+    this.locationMissingFields = const [],
+    this.passwordError,
+    this.cityError,
+    this.stateError,
+    this.pincodeError,
     required this.onUseCurrentLocation,
     required this.onContinue,
     required this.onBack,
@@ -173,6 +220,8 @@ class SignupStep2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return _StepScrollView(
       maxWidth: 560,
       child: Column(
@@ -185,12 +234,45 @@ class SignupStep2 extends StatelessWidget {
             style: _descriptionStyle(context),
           ),
           const SizedBox(height: 24),
-          _CurrentLocationButton(onPressed: onUseCurrentLocation),
-          const SizedBox(height: 24),
+          _CurrentLocationButton(
+            isLoading: isLocating,
+            onPressed: onUseCurrentLocation,
+          ),
+          if (locationMissingFields.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline_rounded, color: Colors.amber.shade800, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'GPS detected, but ${locationMissingFields.join(', ')} could not be retrieved automatically. Please fill them below.',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
           AuthGlassCard(
             child: Form(
               key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   LayoutBuilder(
                     builder: (context, constraints) {
@@ -214,12 +296,73 @@ class SignupStep2 extends StatelessWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: 10),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: passwordController,
+                    builder: (context, value, _) {
+                      final status = AppValidators.evaluatePassword(value.text);
+                      if (value.text.isEmpty) return const SizedBox.shrink();
+                      return _PasswordChecklist(status: status);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  const _FieldLabel(text: AppStrings.selectUserType),
+                  const SizedBox(height: 8),
+                  rolesAsync.when(
+                    loading: () => const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: LinearProgressIndicator(minHeight: 3),
+                    ),
+                    error: (err, _) => Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colors.errorContainer.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Failed to load roles from server.',
+                              style: TextStyle(
+                                color: colors.error,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: onRetryRoles,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    data: (roles) => Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: roles.map((role) {
+                        final selected = selectedRoleId == role.id;
+                        return ChoiceChip(
+                          label: Text(role.name),
+                          selected: selected,
+                          onSelected: (_) => onRoleSelected(role),
+                          selectedColor: colors.primary,
+                          labelStyle: TextStyle(
+                            color: selected ? colors.onPrimary : colors.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   AuthTextField(
-                    label: AppStrings.selectUserType,
-                    hintText: AppStrings.hintUserType,
-                    controller: userTypeController,
-                    validator: requiredValidator,
+                    label: 'Street / House Address (Optional)',
+                    hintText: 'House / Street / Landmark',
+                    controller: addressController,
+                    textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 16),
                   LayoutBuilder(
@@ -232,14 +375,18 @@ class SignupStep2 extends StatelessWidget {
                               label: AppStrings.city,
                               hintText: AppStrings.hintCity,
                               controller: cityController,
+                              errorText: cityError,
                               validator: requiredValidator,
+                              textInputAction: TextInputAction.next,
                             ),
                             const SizedBox(height: 16),
                             AuthTextField(
                               label: AppStrings.state,
                               hintText: AppStrings.hintState,
                               controller: stateController,
+                              errorText: stateError,
                               validator: requiredValidator,
+                              textInputAction: TextInputAction.next,
                             ),
                           ],
                         );
@@ -251,7 +398,9 @@ class SignupStep2 extends StatelessWidget {
                               label: AppStrings.city,
                               hintText: AppStrings.hintCity,
                               controller: cityController,
+                              errorText: cityError,
                               validator: requiredValidator,
+                              textInputAction: TextInputAction.next,
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -260,7 +409,9 @@ class SignupStep2 extends StatelessWidget {
                               label: AppStrings.state,
                               hintText: AppStrings.hintState,
                               controller: stateController,
+                              errorText: stateError,
                               validator: requiredValidator,
+                              textInputAction: TextInputAction.next,
                             ),
                           ),
                         ],
@@ -272,31 +423,31 @@ class SignupStep2 extends StatelessWidget {
                     label: AppStrings.pincode,
                     hintText: AppStrings.hintPincode,
                     controller: pincodeController,
+                    errorText: pincodeError,
                     validator: validatePincode,
                     keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(6),
                     ],
                   ),
                   const SizedBox(height: 16),
+                  _ReferralInputRow(
+                    controller: referralCodeController,
+                    isChecking: isCheckingReferral,
+                    isValid: isReferralValid,
+                    message: referralMessage,
+                    onVerify: onVerifyReferral,
+                  ),
+                  const SizedBox(height: 16),
                   _buildCoordinates(),
                   const SizedBox(height: 24),
-                  AuthGradientButton(
-                    text: AppStrings.continueAction,
-                    loading: isSubmitting,
-                    onPressed: onContinue,
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: onBack,
-                    child: Text(
-                      AppStrings.goBack,
-                      style: TextStyle(
-                        color: context.colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  _SignupPrimaryAndBackButtons(
+                    primaryText: AppStrings.continueAction,
+                    isPrimaryLoading: isSubmitting,
+                    onPrimary: onContinue,
+                    onBack: onBack,
                   ),
                 ],
               ),
@@ -312,8 +463,10 @@ class SignupStep2 extends StatelessWidget {
       label: AppStrings.password,
       hintText: AppStrings.hintPassword,
       controller: passwordController,
+      errorText: passwordError,
       validator: validatePassword,
       obscureText: obscurePassword,
+      textInputAction: TextInputAction.next,
       suffixIcon: IconButton(
         onPressed: onTogglePassword,
         icon: Icon(
@@ -332,6 +485,7 @@ class SignupStep2 extends StatelessWidget {
       controller: confirmPasswordController,
       validator: validateConfirmPassword,
       obscureText: obscureConfirmPassword,
+      textInputAction: TextInputAction.next,
       suffixIcon: IconButton(
         onPressed: onToggleConfirmPassword,
         icon: Icon(
@@ -354,7 +508,7 @@ class SignupStep2 extends StatelessWidget {
             Expanded(
               child: _CoordinateBox(
                 label: latitude == null
-                    ? 'Lat: --'
+                    ? 'Lat: Not detected'
                     : 'Lat: ${latitude!.toStringAsFixed(4)}',
               ),
             ),
@@ -362,7 +516,7 @@ class SignupStep2 extends StatelessWidget {
             Expanded(
               child: _CoordinateBox(
                 label: longitude == null
-                    ? 'Long: --'
+                    ? 'Long: Not detected'
                     : 'Long: ${longitude!.toStringAsFixed(4)}',
               ),
             ),
@@ -524,24 +678,10 @@ class SignupStep3 extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                flex: 1,
-                child: AuthOutlineButton(
-                  text: AppStrings.back,
-                  onPressed: onBack,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 2,
-                child: AuthGradientButton(
-                  text: AppStrings.continueAction,
-                  onPressed: onContinue,
-                ),
-              ),
-            ],
+          _SignupPrimaryAndBackButtons(
+            primaryText: AppStrings.continueAction,
+            onPrimary: onContinue,
+            onBack: onBack,
           ),
           const SizedBox(height: 40),
           const _BookDecoration(),
@@ -555,19 +695,25 @@ class SignupStep4 extends StatelessWidget {
   final TextEditingController locationSearchController;
   final VoidCallback onUseCurrentLocation;
   final VoidCallback onConfirmLocation;
+  final VoidCallback? onBack;
   final double? latitude;
   final double? longitude;
   final String city;
   final String state;
+  final bool isLocating;
+  final bool isSubmitting;
 
   const SignupStep4({
     required this.locationSearchController,
     required this.onUseCurrentLocation,
     required this.onConfirmLocation,
+    this.onBack,
     required this.latitude,
     required this.longitude,
     required this.city,
     required this.state,
+    this.isLocating = false,
+    this.isSubmitting = false,
     super.key,
   });
 
@@ -617,7 +763,11 @@ class SignupStep4 extends StatelessWidget {
           longitude: longitude,
           city: city,
           state: state,
+          isLocating: isLocating,
+          isSubmitting: isSubmitting,
+          onDetectLocation: onUseCurrentLocation,
           onConfirm: onConfirmLocation,
+          onBack: onBack,
         ),
       ],
     );
@@ -628,11 +778,13 @@ class SignupStep5 extends StatelessWidget {
   final Animation<double> successFloatAnimation;
   final VoidCallback onCompleteKyc;
   final VoidCallback onExploreBooks;
+  final bool isStartingKyc;
 
   const SignupStep5({
     required this.successFloatAnimation,
     required this.onCompleteKyc,
     required this.onExploreBooks,
+    this.isStartingKyc = false,
     super.key,
   });
 
@@ -671,27 +823,24 @@ class SignupStep5 extends StatelessWidget {
                     SizedBox(
                       width: 360,
                       child: Text(
-                        AppStrings.signupSuccessMessage,
+                        'Your account has been created. Complete mobile OTP verification and Aadhaar KYC to unlock full access.',
                         textAlign: TextAlign.center,
                         style: _descriptionStyle(context),
                       ),
                     ),
                     const SizedBox(height: 32),
-                    AuthGradientButton(
-                      text: AppStrings.completeKyc,
-                      leadingIcon: Icons.verified_rounded,
-                      icon: Icons.arrow_forward_rounded,
-                      onPressed: onCompleteKyc,
-                    ),
-                    const SizedBox(height: 16),
-                    AuthOutlineButton(
-                      text: AppStrings.exploreBooks,
-                      icon: Icons.explore_outlined,
-                      onPressed: onExploreBooks,
+                    _SignupPrimaryAndBackButtons(
+                      primaryText: AppStrings.completeKyc,
+                      primaryLeadingIcon: Icons.verified_rounded,
+                      isPrimaryLoading: isStartingKyc,
+                      onPrimary: onCompleteKyc,
+                      backText: 'Back to Login',
+                      backIcon: Icons.login_rounded,
+                      onBack: onExploreBooks,
                     ),
                     const SizedBox(height: 28),
                     Text(
-                      AppStrings.kycLaterNotice,
+                      'Mobile OTP & Aadhaar KYC are required before opening Home (or use Continue as Guest from Login).',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: context.colors.outline,
@@ -714,6 +863,52 @@ class SignupStep5 extends StatelessWidget {
 }
 
 // Internal Widgets
+
+/// Shared primary + outline back button stack used consistently across
+/// signup wizard stages.
+class _SignupPrimaryAndBackButtons extends StatelessWidget {
+  final String primaryText;
+  final IconData primaryIcon;
+  final IconData? primaryLeadingIcon;
+  final bool isPrimaryLoading;
+  final VoidCallback onPrimary;
+  final String backText;
+  final IconData backIcon;
+  final VoidCallback onBack;
+
+  const _SignupPrimaryAndBackButtons({
+    required this.primaryText,
+    required this.onPrimary,
+    required this.onBack,
+    this.primaryIcon = Icons.arrow_forward_rounded,
+    this.primaryLeadingIcon,
+    this.isPrimaryLoading = false,
+    this.backText = AppStrings.goBack,
+    this.backIcon = Icons.arrow_back_rounded,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AuthGradientButton(
+          text: primaryText,
+          leadingIcon: primaryLeadingIcon,
+          icon: primaryIcon,
+          loading: isPrimaryLoading,
+          onPressed: onPrimary,
+        ),
+        const SizedBox(height: 12),
+        AuthOutlineButton(
+          text: backText,
+          icon: backIcon,
+          onPressed: onBack,
+        ),
+      ],
+    );
+  }
+}
 
 class _StepScrollView extends StatelessWidget {
   final Widget child;
@@ -799,7 +994,12 @@ class _ProfilePicture extends StatelessWidget {
 class _MobileField extends StatelessWidget {
   final TextEditingController controller;
   final String? Function(String?)? validator;
-  const _MobileField({required this.controller, this.validator});
+  final String? errorText;
+  const _MobileField({
+    required this.controller,
+    this.validator,
+    this.errorText,
+  });
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -845,6 +1045,7 @@ class _MobileField extends StatelessWidget {
               child: TextFormField(
                 controller: controller,
                 keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
                 style: TextStyle(color: colors.onSurface),
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
@@ -854,6 +1055,7 @@ class _MobileField extends StatelessWidget {
                 decoration: _inputDecoration(
                   context: context,
                   hintText: AppStrings.hintMobile,
+                  errorText: errorText,
                 ),
               ),
             ),
@@ -866,12 +1068,17 @@ class _MobileField extends StatelessWidget {
   InputDecoration _inputDecoration({
     required BuildContext context,
     required String hintText,
+    String? errorText,
   }) {
     final colors = context.colors;
 
     return InputDecoration(
       hintText: hintText,
       hintStyle: TextStyle(color: colors.outline, fontSize: 16),
+      errorText: (errorText != null && errorText.trim().isNotEmpty)
+          ? errorText
+          : null,
+      errorMaxLines: 2,
       filled: true,
       fillColor: colors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -897,7 +1104,11 @@ class _MobileField extends StatelessWidget {
 
 class _CurrentLocationButton extends StatelessWidget {
   final VoidCallback onPressed;
-  const _CurrentLocationButton({required this.onPressed});
+  final bool isLoading;
+  const _CurrentLocationButton({
+    required this.onPressed,
+    this.isLoading = false,
+  });
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -906,11 +1117,20 @@ class _CurrentLocationButton extends StatelessWidget {
       width: double.infinity,
       height: 50,
       child: OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: const Icon(Icons.my_location_rounded),
-        label: const Text(
-          AppStrings.useCurrentLocation,
-          style: TextStyle(fontWeight: FontWeight.w700),
+        onPressed: isLoading ? null : onPressed,
+        icon: isLoading
+            ? SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: colors.primary,
+                ),
+              )
+            : const Icon(Icons.my_location_rounded),
+        label: Text(
+          isLoading ? 'Detecting location...' : AppStrings.useCurrentLocation,
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         style: OutlinedButton.styleFrom(
           foregroundColor: colors.primary,
@@ -921,6 +1141,124 @@ class _CurrentLocationButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PasswordChecklist extends StatelessWidget {
+  final PasswordRuleStatus status;
+  const _PasswordChecklist({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      children: [
+        _ruleBadge(context, '8+ chars', status.hasMinLength),
+        _ruleBadge(context, 'Uppercase', status.hasUppercase),
+        _ruleBadge(context, 'Lowercase', status.hasLowercase),
+        _ruleBadge(context, 'Number', status.hasDigit),
+        _ruleBadge(context, 'Special (@#\$)', status.hasSpecialChar),
+      ],
+    );
+  }
+
+  Widget _ruleBadge(BuildContext context, String label, bool met) {
+    final colors = context.colors;
+    final color = met ? Colors.green.shade700 : colors.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          met ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+          size: 14,
+          color: color,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 11,
+            fontWeight: met ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReferralInputRow extends StatelessWidget {
+  final TextEditingController controller;
+  final bool isChecking;
+  final bool? isValid;
+  final String? message;
+  final VoidCallback onVerify;
+
+  const _ReferralInputRow({
+    required this.controller,
+    required this.isChecking,
+    required this.isValid,
+    required this.message,
+    required this.onVerify,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: AuthTextField(
+                label: 'Referral Code (Optional)',
+                hintText: 'e.g. SAVE20',
+                controller: controller,
+                validator: AppValidators.referralCode,
+                textCapitalization: TextCapitalization.characters,
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              height: 50,
+              child: OutlinedButton(
+                onPressed: isChecking ? null : onVerify,
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: isChecking
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Apply'),
+              ),
+            ),
+          ],
+        ),
+        if (message != null && message!.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              message!,
+              style: TextStyle(
+                color: isValid == true ? Colors.green.shade700 : colors.error,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -1393,22 +1731,31 @@ class _LocationBottomCard extends StatelessWidget {
   final double? longitude;
   final String city;
   final String state;
+  final bool isLocating;
+  final bool isSubmitting;
+  final VoidCallback onDetectLocation;
   final VoidCallback onConfirm;
+  final VoidCallback? onBack;
 
   const _LocationBottomCard({
     required this.latitude,
     required this.longitude,
     required this.city,
     required this.state,
+    required this.onDetectLocation,
     required this.onConfirm,
+    this.onBack,
+    this.isLocating = false,
+    this.isSubmitting = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
-    final String latStr = (latitude ?? 48.8566).toStringAsFixed(4);
-    final String longStr = (longitude ?? 2.3522).toStringAsFixed(4);
+    final bool hasCoords = latitude != null && longitude != null;
+    final String latStr = hasCoords ? '${latitude!.toStringAsFixed(4)}°' : 'Missing';
+    final String longStr = hasCoords ? '${longitude!.toStringAsFixed(4)}°' : 'Missing';
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
@@ -1445,10 +1792,10 @@ class _LocationBottomCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const _ServiceBadge(),
-                  const SizedBox(height: 20),
+                  if (hasCoords) const _ServiceBadge(),
+                  if (hasCoords) const SizedBox(height: 16),
                   Text(
-                    city.isEmpty ? '48 Rue de Rivoli' : city,
+                    city.trim().isEmpty ? 'City not set' : city,
                     style: TextStyle(
                       color: colors.onSurface,
                       fontSize: 24,
@@ -1457,7 +1804,9 @@ class _LocationBottomCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    state.isEmpty ? '75004 Paris, France' : '$state, India',
+                    state.trim().isEmpty
+                        ? 'Please turn on GPS or confirm your city & state'
+                        : state,
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
                       fontSize: 16,
@@ -1469,24 +1818,55 @@ class _LocationBottomCard extends StatelessWidget {
                       Expanded(
                         child: _CoordinateDetailBox(
                           title: 'Latitude',
-                          value: '$latStr°',
+                          value: latStr,
                         ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: _CoordinateDetailBox(
                           title: 'Longitude',
-                          value: '$longStr°',
+                          value: longStr,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  AuthGradientButton(
-                    text: AppStrings.confirmLocation,
-                    icon: Icons.chevron_right_rounded,
-                    onPressed: onConfirm,
-                  ),
+                  if (!hasCoords) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: isLocating ? null : onDetectLocation,
+                        icon: isLocating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.my_location_rounded, size: 18),
+                        label: Text(
+                          isLocating
+                              ? 'Detecting real location...'
+                              : 'Turn On Location & Detect Coordinates',
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  if (onBack != null)
+                    _SignupPrimaryAndBackButtons(
+                      primaryText: AppStrings.confirmLocation,
+                      primaryIcon: Icons.chevron_right_rounded,
+                      isPrimaryLoading: isSubmitting,
+                      onPrimary: onConfirm,
+                      onBack: onBack!,
+                    )
+                  else
+                    AuthGradientButton(
+                      text: AppStrings.confirmLocation,
+                      icon: Icons.chevron_right_rounded,
+                      loading: isSubmitting,
+                      onPressed: onConfirm,
+                    ),
                 ],
               ),
             ),

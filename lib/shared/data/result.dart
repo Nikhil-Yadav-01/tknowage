@@ -10,6 +10,8 @@ sealed class Result<T> {
 
   T? get dataOrNull => isSuccess ? (this as Success<T>).data : null;
   String? get errorOrNull => isFailure ? (this as Failure<T>).message : null;
+  Object? get exceptionOrNull =>
+      isFailure ? (this as Failure<T>).exception : null;
 
   R fold<R>({
     required R Function(T data) onSuccess,

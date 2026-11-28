@@ -7,9 +7,14 @@ class AuthTextField extends StatelessWidget {
   final String hintText;
   final TextEditingController controller;
   final String? Function(String?)? validator;
+  final String? errorText;
   final bool obscureText;
   final bool readOnly;
   final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onFieldSubmitted;
+  final ValueChanged<String>? onChanged;
   final TextCapitalization textCapitalization;
   final Widget? suffixIcon;
   final VoidCallback? onTap;
@@ -20,9 +25,14 @@ class AuthTextField extends StatelessWidget {
     required this.hintText,
     required this.controller,
     this.validator,
+    this.errorText,
     this.obscureText = false,
     this.readOnly = false,
     this.keyboardType,
+    this.textInputAction,
+    this.focusNode,
+    this.onFieldSubmitted,
+    this.onChanged,
     this.textCapitalization = TextCapitalization.none,
     this.suffixIcon,
     this.onTap,
@@ -45,6 +55,10 @@ class AuthTextField extends StatelessWidget {
           obscureText: obscureText,
           readOnly: readOnly,
           keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          focusNode: focusNode,
+          onFieldSubmitted: onFieldSubmitted,
+          onChanged: onChanged,
           textCapitalization: textCapitalization,
           inputFormatters: inputFormatters,
           onTap: onTap,
@@ -53,6 +67,9 @@ class AuthTextField extends StatelessWidget {
             context: context,
             hintText: hintText,
             suffixIcon: suffixIcon,
+            errorText: (errorText != null && errorText!.trim().isNotEmpty)
+                ? errorText
+                : null,
           ),
         ),
       ],
@@ -63,6 +80,7 @@ class AuthTextField extends StatelessWidget {
     required BuildContext context,
     required String hintText,
     Widget? suffixIcon,
+    String? errorText,
   }) {
     final colors = context.colors;
 
@@ -76,6 +94,8 @@ class AuthTextField extends StatelessWidget {
     return InputDecoration(
       hintText: hintText,
       hintStyle: TextStyle(color: colors.outline, fontSize: 16),
+      errorText: errorText,
+      errorMaxLines: 2,
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: colors.surface,

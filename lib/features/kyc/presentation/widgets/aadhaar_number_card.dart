@@ -6,14 +6,14 @@ class AadhaarNumberCard extends StatelessWidget {
   final TextEditingController controller;
   final bool obscure;
   final VoidCallback onToggleObscure;
-  final VoidCallback onGetOtp;
+  final VoidCallback? onGetOtp;
 
   const AadhaarNumberCard({
     super.key,
     required this.controller,
     required this.obscure,
     required this.onToggleObscure,
-    required this.onGetOtp,
+    this.onGetOtp,
   });
 
   @override
@@ -99,26 +99,28 @@ class AadhaarNumberCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: ElevatedButton.icon(
-              onPressed: onGetOtp,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          if (onGetOtp != null) ...[
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton.icon(
+                onPressed: onGetOtp,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.send_outlined, size: 19),
+                label: const Text(
+                  'Get OTP',
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
-              icon: const Icon(Icons.send_outlined, size: 19),
-              label: const Text(
-                'Get OTP',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
             ),
-          ),
+          ],
         ],
       ),
     );

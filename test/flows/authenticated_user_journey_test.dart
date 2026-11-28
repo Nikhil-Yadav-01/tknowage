@@ -18,7 +18,9 @@ void main() {
         id: 'user_42',
         name: 'Sarah Connor',
         email: 'sarah@example.com',
-        phoneNumber: '+91 99999 88888',
+        phoneNumber: '9999988888',
+        isPhoneVerified: true,
+        isKycVerified: true,
       ),
     );
   });

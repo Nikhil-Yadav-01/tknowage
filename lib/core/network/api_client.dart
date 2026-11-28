@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/auth/presentation/providers/auth_session_provider.dart';
 import '../../shared/data/result.dart';
+import '../navigation/app_navigator.dart';
 import '../storage/token_storage.dart';
+import '../utils/app_logger.dart';
 import 'api_endpoints.dart';
 import 'api_exception.dart';
 
@@ -25,7 +30,13 @@ final dioProvider = Provider<Dio>((ref) {
 final apiClientProvider = Provider<ApiClient>((ref) {
   final dio = ref.watch(dioProvider);
   final tokenStorage = ref.watch(tokenStorageProvider);
-  final client = ApiClient(dio);
+  final client = ApiClient(
+    dio,
+    onUnauthorized: () {
+      ref.read(authSessionProvider.notifier).logout();
+      AppNavigator.handleSessionExpired();
+    },
+  );
   final savedToken = tokenStorage.getAuthToken();
   if (savedToken != null && savedToken.isNotEmpty) {
     client.setAuthToken(savedToken);
@@ -34,25 +45,61 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 });
 
 /// Production-ready Dio Network Client with automatic envelope unwrapping,
-/// Bearer token injection, and functional `Result<T>` error handling.
+/// ASP.NET Core validation error extraction, Bearer token injection,
+/// and HTTP 401 session expiration handling.
 class ApiClient {
   final Dio _dio;
   String? _authToken;
+  final void Function()? onUnauthorized;
+  bool _isHandling401 = false;
 
-  ApiClient(this._dio) {
+  ApiClient(this._dio, {this.onUnauthorized}) {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          if (_authToken != null && _authToken!.isNotEmpty) {
+          final hasExplicitAuth = options.headers.containsKey('Authorization');
+          if (!hasExplicitAuth && _authToken != null && _authToken!.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $_authToken';
           }
           return handler.next(options);
         },
         onError: (DioException error, handler) {
+          if (error.response?.statusCode == 401) {
+            _triggerUnauthorized(error.requestOptions.path);
+          }
           return handler.next(error);
         },
       ),
     );
+  }
+
+  /// Triggers unauthorized auto-logout lifecycle if response is HTTP 401
+  /// and the request was not to an unauthenticated auth endpoint.
+  void _triggerUnauthorized(String path) {
+    final isAuthEndpoint = path.contains(ApiEndpoints.login) ||
+        path.contains(ApiEndpoints.register) ||
+        path.contains(ApiEndpoints.sendOtp) ||
+        path.contains(ApiEndpoints.verifyOtp) ||
+        path.contains(ApiEndpoints.forgetPassword);
+
+    if (isAuthEndpoint) return;
+
+    clearAuthToken();
+
+    if (!_isHandling401) {
+      _isHandling401 = true;
+      AppLogger.warning(
+        'HTTP 401 Unauthorized received for $path. Triggering auto-logout.',
+        tag: 'NETWORK',
+      );
+      try {
+        onUnauthorized?.call();
+      } finally {
+        Future.delayed(const Duration(seconds: 2), () {
+          _isHandling401 = false;
+        });
+      }
+    }
   }
 
   /// Current active authentication token
@@ -72,11 +119,19 @@ class ApiClient {
   Future<Result<T>> get<T>({
     required String endpoint,
     Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+    bool unwrapData = true,
     required T Function(dynamic data) parser,
   }) async {
     return _sendRequest(
-      () => _dio.get(endpoint, queryParameters: queryParameters),
-      parser,
+      endpoint: endpoint,
+      requestFn: () => _dio.get(
+        endpoint,
+        queryParameters: queryParameters,
+        options: headers != null ? Options(headers: headers) : null,
+      ),
+      unwrapData: unwrapData,
+      parser: parser,
     );
   }
 
@@ -85,11 +140,20 @@ class ApiClient {
     required String endpoint,
     dynamic data,
     Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+    bool unwrapData = true,
     required T Function(dynamic data) parser,
   }) async {
     return _sendRequest(
-      () => _dio.post(endpoint, data: data, queryParameters: queryParameters),
-      parser,
+      endpoint: endpoint,
+      requestFn: () => _dio.post(
+        endpoint,
+        data: data,
+        queryParameters: queryParameters,
+        options: headers != null ? Options(headers: headers) : null,
+      ),
+      unwrapData: unwrapData,
+      parser: parser,
     );
   }
 
@@ -98,11 +162,20 @@ class ApiClient {
     required String endpoint,
     dynamic data,
     Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+    bool unwrapData = true,
     required T Function(dynamic data) parser,
   }) async {
     return _sendRequest(
-      () => _dio.put(endpoint, data: data, queryParameters: queryParameters),
-      parser,
+      endpoint: endpoint,
+      requestFn: () => _dio.put(
+        endpoint,
+        data: data,
+        queryParameters: queryParameters,
+        options: headers != null ? Options(headers: headers) : null,
+      ),
+      unwrapData: unwrapData,
+      parser: parser,
     );
   }
 
@@ -110,11 +183,19 @@ class ApiClient {
   Future<Result<T>> delete<T>({
     required String endpoint,
     Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+    bool unwrapData = true,
     required T Function(dynamic data) parser,
   }) async {
     return _sendRequest(
-      () => _dio.delete(endpoint, queryParameters: queryParameters),
-      parser,
+      endpoint: endpoint,
+      requestFn: () => _dio.delete(
+        endpoint,
+        queryParameters: queryParameters,
+        options: headers != null ? Options(headers: headers) : null,
+      ),
+      unwrapData: unwrapData,
+      parser: parser,
     );
   }
 
@@ -123,33 +204,55 @@ class ApiClient {
     required String endpoint,
     required FormData formData,
     Map<String, dynamic>? queryParameters,
+    bool unwrapData = true,
     required T Function(dynamic data) parser,
   }) async {
     return _sendRequest(
-      () => _dio.post(
+      endpoint: endpoint,
+      requestFn: () => _dio.post(
         endpoint,
         data: formData,
         queryParameters: queryParameters,
         options: Options(contentType: 'multipart/form-data'),
       ),
-      parser,
+      unwrapData: unwrapData,
+      parser: parser,
     );
   }
 
   /// Core request executor with automatic envelope unwrapping & error handling
-  Future<Result<T>> _sendRequest<T>(
-    Future<Response> Function() requestFn,
-    T Function(dynamic data) parser,
-  ) async {
+  Future<Result<T>> _sendRequest<T>({
+    required String endpoint,
+    required Future<Response> Function() requestFn,
+    required bool unwrapData,
+    required T Function(dynamic data) parser,
+  }) async {
     try {
       final response = await requestFn();
-      final dynamic raw = response.data;
+      final dynamic raw = _decodeIfJsonString(response.data);
 
-      // Transparently unwrap backend envelope patterns:
+      // Detect envelope-level business/validation failures returned inside HTTP 200
+      if (raw is Map<String, dynamic>) {
+        final dynamic innerStatus = raw['statusCode'] ?? raw['status'];
+        final int? numericStatus =
+            innerStatus is num ? innerStatus.toInt() : null;
+        final bool isFailureFlag = raw['success'] == false;
+        final bool isErrorStatus = numericStatus != null && numericStatus >= 400;
+
+        if (isFailureFlag || isErrorStatus) {
+          final int effectiveCode = numericStatus ?? 400;
+          if (effectiveCode == 401) {
+            _triggerUnauthorized(endpoint);
+          }
+          return _failureFromBody<T>(effectiveCode, raw);
+        }
+      }
+
+      // Transparently unwrap backend envelope patterns when requested:
       // Pattern A & B: { "statusCode" / "status": 200, "data": ... }
       // Pattern C: { "success": true, "data": ... }
       dynamic payload = raw;
-      if (raw is Map<String, dynamic> && raw.containsKey('data')) {
+      if (unwrapData && raw is Map<String, dynamic> && raw.containsKey('data')) {
         payload = raw['data'];
       }
 
@@ -161,15 +264,99 @@ class ApiClient {
     }
   }
 
+  dynamic _decodeIfJsonString(dynamic raw) {
+    if (raw is String && raw.trim().startsWith('{')) {
+      try {
+        return jsonDecode(raw);
+      } catch (_) {}
+    }
+    return raw;
+  }
+
+  Result<T> _failureFromBody<T>(int? statusCode, dynamic rawData) {
+    final decoded = _decodeIfJsonString(rawData);
+    String message = 'Request failed';
+    Map<String, String> fieldErrors = const {};
+
+    if (decoded is Map<String, dynamic>) {
+      fieldErrors = _extractFieldErrors(decoded);
+      final dynamic candidate =
+          decoded['message'] ?? decoded['error'] ?? decoded['title'];
+      if (candidate is String && candidate.trim().isNotEmpty) {
+        message = candidate.trim();
+      }
+      if ((message == 'Request failed' ||
+              message.startsWith('One or more validation errors')) &&
+          fieldErrors.isNotEmpty) {
+        message = fieldErrors.values.first;
+      }
+    }
+
+    if (statusCode == 401) {
+      return Result.failure(
+        message != 'Request failed'
+            ? message
+            : 'Unauthorized access. Please login again.',
+        NetworkUnauthorizedException(
+          message != 'Request failed'
+              ? message
+              : 'Unauthorized access. Please login again.',
+        ),
+      );
+    }
+
+    if (statusCode == 404) {
+      return Result.failure(
+        message != 'Request failed' ? message : 'Requested resource not found.',
+        NetworkNotFoundException(
+          message != 'Request failed' ? message : 'Requested resource not found.',
+        ),
+      );
+    }
+
+    if (statusCode == 400 ||
+        statusCode == 409 ||
+        statusCode == 422 ||
+        fieldErrors.isNotEmpty) {
+      return Result.failure(
+        message,
+        NetworkValidationException(
+          message,
+          fieldErrors: fieldErrors,
+          statusCode: statusCode ?? 400,
+        ),
+      );
+    }
+
+    return Result.failure(
+      message,
+      NetworkServerErrorException(message, statusCode ?? 500),
+    );
+  }
+
+  /// Extracts field-level error mappings from ASP.NET ProblemDetails or custom payloads.
+  Map<String, String> _extractFieldErrors(Map<String, dynamic> data) {
+    final Map<String, String> result = {};
+    final dynamic errors = data['errors'];
+    if (errors is Map) {
+      for (final entry in errors.entries) {
+        final key = entry.key.toString().trim().toLowerCase();
+        final value = entry.value;
+        if (value is List && value.isNotEmpty) {
+          result[key] = value.first.toString().trim();
+        } else if (value != null && value.toString().trim().isNotEmpty) {
+          result[key] = value.toString().trim();
+        }
+      }
+    } else if (errors is List && errors.isNotEmpty) {
+      result['_general'] = errors.first.toString().trim();
+    }
+    return result;
+  }
+
   /// Maps DioException to typed ApiException and Result.failure
   Result<T> _handleDioException<T>(DioException e) {
     final statusCode = e.response?.statusCode;
-    String message = 'Network error occurred';
-
-    if (e.response?.data is Map<String, dynamic>) {
-      final data = e.response!.data as Map<String, dynamic>;
-      message = data['message'] ?? data['error'] ?? message;
-    }
 
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
@@ -181,22 +368,7 @@ class ApiClient {
         );
 
       case DioExceptionType.badResponse:
-        if (statusCode == 401) {
-          return Result.failure(
-            message.isNotEmpty ? message : 'Unauthorized access. Please login again.',
-            const NetworkUnauthorizedException(),
-          );
-        } else if (statusCode == 404) {
-          return Result.failure(
-            'Requested resource not found.',
-            const NetworkNotFoundException(),
-          );
-        } else {
-          return Result.failure(
-            message,
-            NetworkServerErrorException(message, statusCode),
-          );
-        }
+        return _failureFromBody<T>(statusCode, e.response?.data);
 
       case DioExceptionType.connectionError:
         return Result.failure(
@@ -205,6 +377,12 @@ class ApiClient {
         );
 
       default:
+        final decoded = _decodeIfJsonString(e.response?.data);
+        String message = 'Network error occurred';
+        if (decoded is Map<String, dynamic>) {
+          message = (decoded['message'] ?? decoded['error'] ?? message)
+              .toString();
+        }
         return Result.failure(message, e);
     }
   }

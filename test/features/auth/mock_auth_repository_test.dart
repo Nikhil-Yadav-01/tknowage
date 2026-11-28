@@ -61,7 +61,7 @@ void main() {
         otp: '123456',
       );
 
-      expect(user.phoneNumber, '+91 98765 43210');
+      expect(user.phoneNumber, '9876543210');
     });
 
     test('verifyOtp validates code length and handles forceError', () async {
@@ -126,7 +126,7 @@ void main() {
       final user = await repository.registerUser(data: validState);
       expect(user.name, 'Priya Patel');
       expect(user.email, 'priya@example.com');
-      expect(user.phoneNumber, '+91 9876543210');
+      expect(user.phoneNumber, '9876543210');
 
       // Invalid name
       expect(

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../features/auth/domain/models/otp_verification_state.dart';
 import '../../features/explore/presentation/widgets/search_models.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
 import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
+import '../../shared/presentation/components/app_snackbar.dart';
+import 'app_router.dart';
+import 'app_routes.dart';
 import 'service/app_navigation_service.dart';
 import 'service/go_router_navigation_service.dart';
 
@@ -34,6 +38,19 @@ class AppNavigator {
 
   static bool canPop(BuildContext context) => service.canPop(context);
 
+  /// Global session expiration handler: alerts the user and redirects to Login.
+  static void handleSessionExpired({
+    String message = 'Session expired. Please log in again.',
+  }) {
+    final context = AppRouter.rootNavigatorKey.currentContext;
+    if (context != null && context.mounted) {
+      AppSnackBar.showWarning(context, message: message);
+      toLogin(context, clearStack: true);
+    } else {
+      AppRouter.router.go(AppRoutes.login);
+    }
+  }
+
   // Core & Auth Routes
   static void toSplash(BuildContext context) => service.toSplash(context);
 
@@ -45,6 +62,12 @@ class AppNavigator {
 
   static void toOtp(BuildContext context, {required String phoneNumber}) =>
       service.toOtp(context, phoneNumber: phoneNumber);
+
+  static void toOtpVerification(
+    BuildContext context, {
+    required OtpVerificationQuery query,
+  }) =>
+      service.toOtpVerification(context, query: query);
 
   static void toSignup(BuildContext context) => service.toSignup(context);
 
@@ -149,6 +172,9 @@ class AppNavigator {
 
   static void toKycSelfie(BuildContext context, {bool replace = false}) =>
       service.toKycSelfie(context, replace: replace);
+
+  static void toKycBankDetails(BuildContext context) =>
+      service.toKycBankDetails(context);
 
   static void toKycVerificationStatus(
     BuildContext context, {

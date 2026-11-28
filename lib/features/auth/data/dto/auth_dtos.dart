@@ -1,6 +1,9 @@
-// Authentication Request and Response DTOs
-// Matches https://api.tknowage.in/api/Auth/* and /send/otp, /verify/otp
+import '../../domain/models/auth_role.dart';
+import '../../domain/models/auth_user.dart';
+import '../../domain/models/referral_check_result.dart';
 
+/// Authentication Request and Response DTOs
+/// Matches https://api.tknowage.in/api/Auth/* and /send/otp, /verify/otp
 class UserLoginRequestDto {
   final String emailOrMobile;
   final String password;
@@ -11,9 +14,9 @@ class UserLoginRequestDto {
   });
 
   Map<String, dynamic> toJson() => {
-    'emailOrMobile': emailOrMobile,
-    'password': password,
-  };
+        'emailOrMobile': emailOrMobile,
+        'password': password,
+      };
 }
 
 class UserRegisterRequestDto {
@@ -50,21 +53,27 @@ class UserRegisterRequestDto {
   });
 
   Map<String, dynamic> toJson() => {
-    'name': name,
-    'mobile': mobile,
-    'email': email,
-    'password': password,
-    'roleId': roleId,
-    if (address != null) 'address': address,
-    if (city != null) 'city': city,
-    if (state != null) 'state': state,
-    if (pincode != null) 'pincode': pincode,
-    if (latitude != null) 'latitude': latitude,
-    if (longitude != null) 'longitude': longitude,
-    if (gender != null) 'gender': gender,
-    if (ageGroup != null) 'ageGroup': ageGroup,
-    if (referralCode != null) 'referralCode': referralCode,
-  };
+        'name': name,
+        'mobile': mobile,
+        'email': email,
+        'password': password,
+        'roleId': roleId,
+        if (address != null && address!.trim().isNotEmpty)
+          'address': address!.trim(),
+        if (city != null && city!.trim().isNotEmpty) 'city': city!.trim(),
+        if (state != null && state!.trim().isNotEmpty) 'state': state!.trim(),
+        if (pincode != null && pincode!.trim().isNotEmpty)
+          'pincode': pincode!.trim(),
+        if (latitude != null && latitude!.trim().isNotEmpty)
+          'latitude': latitude!.trim(),
+        if (longitude != null && longitude!.trim().isNotEmpty)
+          'longitude': longitude!.trim(),
+        if (gender != null && gender!.trim().isNotEmpty) 'gender': gender,
+        if (ageGroup != null && ageGroup!.trim().isNotEmpty)
+          'ageGroup': ageGroup,
+        if (referralCode != null && referralCode!.trim().isNotEmpty)
+          'referralCode': referralCode!.trim(),
+      };
 }
 
 class AuthResponseDto {
@@ -74,6 +83,11 @@ class AuthResponseDto {
   final String? email;
   final String? mobile;
   final int? roleId;
+  final String? roleName;
+  final String? profileImageUrl;
+  final bool isEmailVerified;
+  final bool isPhoneVerified;
+  final bool isKycVerified;
 
   const AuthResponseDto({
     this.token,
@@ -82,18 +96,112 @@ class AuthResponseDto {
     this.email,
     this.mobile,
     this.roleId,
+    this.roleName,
+    this.profileImageUrl,
+    this.isEmailVerified = false,
+    this.isPhoneVerified = false,
+    this.isKycVerified = false,
   });
 
   factory AuthResponseDto.fromJson(Map<String, dynamic> json) {
+    final dynamic nestedUser = json['user'];
+    final Map<String, dynamic> src = nestedUser is Map<String, dynamic>
+        ? {...nestedUser, ...json}
+        : json;
+
     return AuthResponseDto(
-      token: json['token'] as String?,
-      userId: json['userId'] as String?,
-      name: json['name'] as String?,
-      email: json['email'] as String?,
-      mobile: json['mobile'] as String?,
-      roleId: json['roleId'] as int?,
+      token: src['token']?.toString(),
+      userId: (src['userId'] ?? src['id'])?.toString(),
+      name: (src['name'] ?? src['fullName'])?.toString(),
+      email: src['email']?.toString(),
+      mobile:
+          (src['mobile'] ?? src['phoneNumber'] ?? src['phone'])?.toString(),
+      roleId: (src['roleId'] as num?)?.toInt(),
+      roleName: (src['role'] ?? src['roleName'])?.toString(),
+      profileImageUrl:
+          (src['profileImage'] ?? src['profileImageUrl'])?.toString(),
+      isEmailVerified:
+          src['isEmailVerified'] == true || src['emailConfirmed'] == true,
+      isPhoneVerified: src['isPhoneVerified'] == true ||
+          src['phoneNumberConfirmed'] == true ||
+          src['isMobileVerified'] == true ||
+          src['mobileVerified'] == true ||
+          src['isOtpVerified'] == true ||
+          src['otpVerified'] == true,
+      isKycVerified: _parseKycVerified(src),
     );
   }
+
+  static bool _parseKycVerified(Map<String, dynamic> src) {
+    if (src['isKycVerified'] == true ||
+        src['kycVerified'] == true ||
+        src['isKycCompleted'] == true ||
+        src['kycCompleted'] == true ||
+        src['isKycSubmitted'] == true ||
+        src['kycSubmitted'] == true ||
+        src['isAadhaarVerified'] == true ||
+        src['aadhaarVerified'] == true) {
+      return true;
+    }
+    final statusRaw =
+        (src['kycStatus'] ?? src['verificationStatus'])?.toString().trim().toLowerCase() ?? '';
+    if (statusRaw == 'verified' ||
+        statusRaw == 'approved' ||
+        statusRaw == 'submitted' ||
+        statusRaw == 'underreview' ||
+        statusRaw == 'under_review' ||
+        statusRaw == 'under review' ||
+        statusRaw == 'completed') {
+      return true;
+    }
+    final aadhaar = (src['aadhaarNumber'] ?? src['aadhaarNo'] ?? src['aadharNumber'])
+            ?.toString()
+            .trim() ??
+        '';
+    return aadhaar.isNotEmpty;
+  }
+
+  AuthUser toDomain({
+    String fallbackId = '',
+    String fallbackName = '',
+    String fallbackEmail = '',
+    String fallbackPhone = '',
+  }) {
+    return AuthUser(
+      id: (userId != null && userId!.isNotEmpty) ? userId! : fallbackId,
+      name: (name != null && name!.isNotEmpty) ? name! : fallbackName,
+      email: (email != null && email!.isNotEmpty) ? email! : fallbackEmail,
+      phoneNumber:
+          (mobile != null && mobile!.isNotEmpty) ? mobile! : fallbackPhone,
+      token: token,
+      roleId: roleId,
+      roleName: roleName,
+      profileImageUrl: profileImageUrl,
+      isEmailVerified: isEmailVerified,
+      isPhoneVerified: isPhoneVerified,
+      isKycVerified: isKycVerified,
+    );
+  }
+}
+
+class AuthRoleDto {
+  final int id;
+  final String name;
+
+  const AuthRoleDto({required this.id, required this.name});
+
+  factory AuthRoleDto.fromJson(Map<String, dynamic> json) {
+    return AuthRoleDto(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      name: json['name']?.toString() ?? '',
+    );
+  }
+
+  AuthRole toDomain() => AuthRole(
+        id: id,
+        name: name,
+        description: AuthRole.defaultDescriptionFor(name),
+      );
 }
 
 class ForgetPasswordRequestDto {
@@ -106,9 +214,9 @@ class ForgetPasswordRequestDto {
   });
 
   Map<String, dynamic> toJson() => {
-    'emailOrMobile': emailOrMobile,
-    'newPassword': newPassword,
-  };
+        'emailOrMobile': emailOrMobile,
+        'newPassword': newPassword,
+      };
 }
 
 class ChangePasswordRequestDto {
@@ -123,10 +231,10 @@ class ChangePasswordRequestDto {
   });
 
   Map<String, dynamic> toJson() => {
-    'currentPassword': currentPassword,
-    'newPassword': newPassword,
-    'confirmPassword': confirmPassword,
-  };
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+        'confirmPassword': confirmPassword,
+      };
 }
 
 class UpdateProfileRequestDto {
@@ -143,11 +251,12 @@ class UpdateProfileRequestDto {
   });
 
   Map<String, dynamic> toJson() => {
-    'name': name,
-    'mobile': mobile,
-    'email': email,
-    if (profileImage != null) 'profileImage': profileImage,
-  };
+        'name': name,
+        'mobile': mobile,
+        'email': email,
+        if (profileImage != null && profileImage!.isNotEmpty)
+          'profileImage': profileImage,
+      };
 }
 
 class ReferralCodeCheckDto {
@@ -164,14 +273,22 @@ class ReferralCodeCheckDto {
       final map = raw.first as Map<String, dynamic>;
       return ReferralCodeCheckDto(
         isValid: map['isValid'] == 1 || map['isValid'] == true,
-        message: map['message'] as String?,
+        message: map['message']?.toString(),
       );
     } else if (raw is Map<String, dynamic>) {
+      final bool validFlag = raw.containsKey('isValid')
+          ? (raw['isValid'] == 1 || raw['isValid'] == true)
+          : (raw['valid'] == true);
       return ReferralCodeCheckDto(
-        isValid: raw['isValid'] == 1 || raw['isValid'] == true,
-        message: raw['message'] as String?,
+        isValid: validFlag,
+        message: raw['message']?.toString(),
       );
     }
     return const ReferralCodeCheckDto(isValid: false);
   }
+
+  ReferralCheckResult toDomain() => ReferralCheckResult(
+        isValid: isValid,
+        message: message ?? (isValid ? 'Referral code applied' : 'Invalid referral code'),
+      );
 }

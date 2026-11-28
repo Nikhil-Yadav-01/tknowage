@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tknowage/core/network/api_client.dart';
 import 'package:tknowage/core/storage/local_storage.dart';
+import 'package:tknowage/core/storage/secure_store.dart';
 import 'package:tknowage/core/storage/token_storage.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
@@ -55,16 +56,22 @@ void main() {
       expect(storage.getRefreshToken(), isNull);
       expect(storage.getAuthUser(), isNull);
       expect(storage.hasValidToken, isFalse);
-      expect(storage.isGuest, isTrue);
+      expect(storage.isGuest, isFalse);
     });
 
-    test('persistent storage backed by SharedPreferences saves and restores data', () async {
-      SharedPreferences.setMockInitialValues({});
+    test('encrypted storage persists secrets without plaintext leaks and migrates legacy prefs', () async {
+      SharedPreferences.setMockInitialValues({
+        't9a_auth_token': 'legacy_plaintext_jwt',
+      });
       final prefs = await SharedPreferences.getInstance();
-      TokenStorage.init(prefs);
+      final secureStore = InMemorySecureKeyValueStore();
+      await TokenStorage.init(prefs, secureStore: secureStore);
 
       final storage = TokenStorage.instance;
-      expect(storage.getAuthToken(), isNull);
+      // Migrated from legacy SharedPreferences into SecureStore and scrubbed plaintext
+      expect(storage.getAuthToken(), 'legacy_plaintext_jwt');
+      expect(prefs.getString('t9a_auth_token'), isNull);
+      expect(await secureStore.read('t9a_auth_token'), 'legacy_plaintext_jwt');
 
       await storage.saveAuthData(
         token: 'jwt_persistent_999',
@@ -72,11 +79,18 @@ void main() {
         user: testUser,
       );
 
-      // Verify directly in SharedPreferences
-      expect(prefs.getString('t9a_auth_token'), 'jwt_persistent_999');
-      expect(prefs.getString('t9a_refresh_token'), 'refresh_persistent_888');
-      expect(prefs.getString('t9a_auth_user'), contains('user_101'));
+      // Verify secrets live strictly in encrypted SecureStore, never plaintext SharedPreferences
+      expect(prefs.getString('t9a_auth_token'), isNull);
+      expect(prefs.getString('t9a_refresh_token'), isNull);
+      expect(prefs.getString('t9a_auth_user'), isNull);
       expect(prefs.getBool('t9a_is_guest'), isFalse);
+
+      expect(await secureStore.read('t9a_auth_token'), 'jwt_persistent_999');
+      expect(
+        await secureStore.read('t9a_refresh_token'),
+        'refresh_persistent_888',
+      );
+      expect(await secureStore.read('t9a_auth_user'), contains('user_101'));
 
       // Verify retrieval through TokenStorage
       expect(storage.getAuthToken(), 'jwt_persistent_999');
@@ -87,16 +101,16 @@ void main() {
       await storage.clearAuthData();
       expect(storage.getAuthToken(), isNull);
       expect(storage.getAuthUser(), isNull);
-      expect(storage.isGuest, isTrue);
-      expect(prefs.getString('t9a_auth_token'), isNull);
+      expect(storage.isGuest, isFalse);
+      expect(await secureStore.read('t9a_auth_token'), isNull);
     });
 
     test('getAuthUser gracefully handles corrupted JSON string without crashing', () async {
-      SharedPreferences.setMockInitialValues({
-        't9a_auth_user': '{ invalid_json :::: }',
-      });
+      SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      TokenStorage.init(prefs);
+      final secureStore = InMemorySecureKeyValueStore();
+      await secureStore.write('t9a_auth_user', '{ invalid_json :::: }');
+      await TokenStorage.init(prefs, secureStore: secureStore);
 
       final storage = TokenStorage.instance;
       expect(storage.getAuthUser(), isNull);
@@ -139,11 +153,11 @@ void main() {
 
   group('Riverpod Providers Lifecycle & Session Integration', () {
     test('apiClientProvider auto-injects saved token from TokenStorage', () async {
-      SharedPreferences.setMockInitialValues({
-        't9a_auth_token': 'restored_token_555',
-      });
+      SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      TokenStorage.init(prefs);
+      final secureStore = InMemorySecureKeyValueStore();
+      await secureStore.write('t9a_auth_token', 'restored_token_555');
+      await TokenStorage.init(prefs, secureStore: secureStore);
 
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -201,9 +215,35 @@ void main() {
       // 2. Logout
       await sessionNotifier.logout();
       expect(container.read(authSessionProvider).isAuthenticated, isFalse);
-      expect(container.read(authSessionProvider).isGuest, isTrue);
+      expect(container.read(authSessionProvider).isUnauthenticated, isTrue);
+      expect(container.read(authSessionProvider).isGuest, isFalse);
       expect(storage.getAuthToken(), isNull);
       expect(container.read(apiClientProvider).authToken, isNull);
+      expect(storage.isGuest, isFalse);
+    });
+
+    test('AuthSessionNotifier continueAsGuest persists guest flag & onboarding flag', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      LocalStorage.init(prefs);
+      await TokenStorage.init(prefs, secureStore: InMemorySecureKeyValueStore());
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(authSessionProvider.notifier).continueAsGuest();
+      expect(TokenStorage.instance.isGuest, isTrue);
+      expect(LocalStorage.hasCompletedOnboarding, isTrue);
+
+      // Simulate app restart with same SharedPreferences
+      TokenStorage.reset();
+      await TokenStorage.init(prefs, secureStore: InMemorySecureKeyValueStore());
+      final restartContainer = ProviderContainer();
+      addTearDown(restartContainer.dispose);
+
+      final restored = restartContainer.read(authSessionProvider);
+      expect(restored.isGuestSession, isTrue);
+      expect(TokenStorage.instance.isGuest, isTrue);
     });
   });
 }

@@ -9,6 +9,25 @@ class LocalStorage {
 
   static SharedPreferences? _prefs;
   static final Map<String, dynamic> _memoryCache = {};
+  static const String _keyOnboardingCompleted = 't9a_onboarding_completed';
+  static const String _keyPendingSignupWelcome = 't9a_pending_signup_welcome';
+
+  /// Whether the user has already completed or skipped onboarding.
+  static bool get hasCompletedOnboarding =>
+      getBool(_keyOnboardingCompleted) ?? false;
+
+  /// Marks onboarding as completed so future launches skip directly to Login.
+  static Future<void> markOnboardingCompleted() =>
+      setBool(_keyOnboardingCompleted, true);
+
+  /// Whether a newly registered user is still on Signup Step 5 awaiting
+  /// manual tap on "Complete KYC".
+  static bool get hasPendingSignupWelcome =>
+      getBool(_keyPendingSignupWelcome) ?? false;
+
+  /// Updates whether Signup Step 5 should be shown after Splash on relaunch.
+  static Future<void> setPendingSignupWelcome(bool value) =>
+      setBool(_keyPendingSignupWelcome, value);
 
   /// Initializes [LocalStorage] with a persistent [SharedPreferences] instance.
   static void init(SharedPreferences prefs) {

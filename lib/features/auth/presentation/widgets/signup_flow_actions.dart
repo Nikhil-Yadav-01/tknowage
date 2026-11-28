@@ -1,0 +1,268 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/errors/app_failure.dart';
+import '../../../../core/location/location_service.dart';
+import '../../../../core/navigation/app_navigator.dart';
+import '../../../../core/navigation/route_guards.dart';
+import '../../../../core/storage/local_storage.dart';
+import '../../../../core/utils/app_validators.dart';
+import '../../../../core/utils/context_extensions.dart';
+import '../../data/repositories/auth_repository_provider.dart';
+import '../../domain/models/auth_role.dart';
+import '../../domain/models/otp_verification_state.dart';
+import '../providers/auth_session_provider.dart';
+import '../providers/signup_controller.dart';
+import 'signup_dialogs.dart';
+import 'signup_form_controllers.dart';
+
+/// Coordinates multi-step navigation, GPS prompts, registration submission,
+/// and post-signup KYC/OTP handoff for [SignupScreen].
+class SignupFlowCoordinator {
+  static const Duration _pageAnimDuration = Duration(milliseconds: 450);
+
+  final WidgetRef ref;
+  final SignupFormControllers controllers;
+  final PageController pageController;
+  final int totalSteps;
+  final ValueChanged<bool> setStartingKyc;
+  final bool Function() isStartingKyc;
+  final VoidCallback? onLogin;
+  final VoidCallback? onCompleteKyc;
+  final VoidCallback? onExploreBooks;
+
+  const SignupFlowCoordinator({
+    required this.ref,
+    required this.controllers,
+    required this.pageController,
+    required this.totalSteps,
+    required this.setStartingKyc,
+    required this.isStartingKyc,
+    this.onLogin,
+    this.onCompleteKyc,
+    this.onExploreBooks,
+  });
+
+  String _formatError(Object e) =>
+      e is AppFailure ? e.message : e.toString().replaceFirst('Exception: ', '');
+
+  Future<void> jumpToStep(int step) async {
+    ref.read(signupControllerProvider.notifier).goToStep(step);
+    await pageController.animateToPage(
+      (step - 1).clamp(0, totalSteps - 1),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  Future<void> continueStep(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    final controller = ref.read(signupControllerProvider.notifier);
+    final state = ref.read(signupControllerProvider);
+
+    if (state.currentStep == 1) {
+      if (!controllers.validateStep1()) return;
+      controllers.syncStep1(controller);
+    } else if (state.currentStep == 2) {
+      if (!controllers.validateStep2()) return;
+      controllers.syncStep2(controller);
+      final updated = ref.read(signupControllerProvider);
+      if (updated.roleId == null && updated.userType.trim().isEmpty) {
+        context.showErrorSnackBar('Please select a user role to continue.');
+        return;
+      }
+    } else if (state.currentStep == 4) {
+      await confirmMapLocation(context);
+      return;
+    }
+
+    if (state.isLastStep) return;
+    controller.nextStep();
+    await pageController.nextPage(
+      duration: _pageAnimDuration,
+      curve: Curves.easeInOut,
+    );
+  }
+
+  Future<void> goBack(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    final state = ref.read(signupControllerProvider);
+    if (state.currentStep == 1) {
+      onLogin != null ? onLogin!() : AppNavigator.maybePop(context);
+      return;
+    }
+    if (state.currentStep == 2) {
+      controllers.syncStep2(ref.read(signupControllerProvider.notifier));
+    }
+    ref.read(signupControllerProvider.notifier).previousStep();
+    await pageController.previousPage(
+      duration: _pageAnimDuration,
+      curve: Curves.easeInOut,
+    );
+  }
+
+  Future<void> detectCurrentLocation(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    final controller = ref.read(signupControllerProvider.notifier);
+    final result = await controller.detectCurrentLocation();
+    if (!context.mounted) return;
+
+    if (result.isSuccess && result.hasCoordinates) {
+      controllers.applyLocationResult(result);
+      if (result.missingFields.isNotEmpty) {
+        context.showWarningSnackBar(
+          result.message ??
+              'Location detected, missing: ${result.missingFields.join(', ')}.',
+        );
+      } else {
+        context.showSuccessSnackBar(
+          'Real location detected: ${result.city}, ${result.stateName}',
+        );
+      }
+      return;
+    }
+
+    final needsPrompt = result.status == LocationFetchStatus.serviceDisabled ||
+        result.status == LocationFetchStatus.permissionDenied ||
+        result.status == LocationFetchStatus.permissionDeniedForever;
+    if (needsPrompt) {
+      await showSignupEnableLocationDialog(
+        context,
+        result: result,
+        controller: controller,
+        onRetry: () => detectCurrentLocation(context),
+      );
+    } else {
+      context.showErrorSnackBar(
+        result.message ??
+            'Could not detect real GPS coordinates. Please check GPS signal.',
+      );
+    }
+  }
+
+  Future<void> confirmMapLocation(BuildContext context) async {
+    if (!ref.read(signupControllerProvider).hasCoordinates) {
+      final proceed = await showSignupConfirmWithoutGpsDialog(
+        context,
+        onEnableLocation: () => detectCurrentLocation(context),
+      );
+      if (proceed != true || !context.mounted) return;
+    }
+    await submitRegistration(context);
+  }
+
+  Future<void> submitRegistration(BuildContext context) async {
+    final controller = ref.read(signupControllerProvider.notifier);
+    final missing = ref.read(signupControllerProvider).missingRegistrationFields;
+    if (missing.isNotEmpty) {
+      context.showErrorSnackBar(
+        'Missing required details: ${missing.join(', ')}',
+      );
+      await jumpToStep(controllers.stepForMissingField(missing.first));
+      return;
+    }
+
+    RouteGuards.allowAuthenticatedSignupCompletion = true;
+    try {
+      await controller.submitRegistration();
+      await LocalStorage.setPendingSignupWelcome(true);
+      if (!context.mounted) return;
+      await pageController.animateToPage(
+        4,
+        duration: _pageAnimDuration,
+        curve: Curves.easeInOut,
+      );
+    } on ValidationFailure catch (e) {
+      RouteGuards.allowAuthenticatedSignupCompletion = false;
+      if (!context.mounted) return;
+      context.showErrorSnackBar(e.message);
+      final step = controllers.stepForFieldErrors(e.fieldErrors);
+      if (step != null) await jumpToStep(step);
+    } catch (e) {
+      RouteGuards.allowAuthenticatedSignupCompletion = false;
+      if (context.mounted) context.showErrorSnackBar(_formatError(e));
+    }
+  }
+
+  Future<void> verifyReferral() async {
+    final controller = ref.read(signupControllerProvider.notifier);
+    controller.updateReferralCode(controllers.referralCode.text.trim());
+    await controller.verifyReferralCode();
+  }
+
+  void onRoleSelected(AuthRole role) {
+    controllers.userType.text = role.name;
+    ref.read(signupControllerProvider.notifier).updateRole(role);
+  }
+
+  Future<void> handleCompleteKyc(BuildContext context) async {
+    if (onCompleteKyc != null) {
+      RouteGuards.allowAuthenticatedSignupCompletion = false;
+      await LocalStorage.setPendingSignupWelcome(false);
+      onCompleteKyc!();
+      return;
+    }
+    if (isStartingKyc()) return;
+
+    final sessionUser = ref.read(authSessionProvider).user;
+    final signupState = ref.read(signupControllerProvider);
+    var cleanMobile = AppValidators.normalizeMobile10Digits(
+      (sessionUser?.phoneNumber.isNotEmpty ?? false)
+          ? sessionUser!.phoneNumber
+          : signupState.normalizedMobile,
+    );
+
+    if (AppValidators.indianMobile(cleanMobile) != null) {
+      final entered = await showSignupMissingMobileDialog(context);
+      if (!context.mounted || entered == null) return;
+      cleanMobile = entered;
+      await _persistUpdatedMobile(entered);
+    }
+
+    setStartingKyc(true);
+    try {
+      await ref.read(authRepositoryProvider).sendOtp(phoneNumber: cleanMobile);
+      RouteGuards.allowAuthenticatedSignupCompletion = false;
+      await LocalStorage.setPendingSignupWelcome(false);
+      if (!context.mounted) return;
+      context.showSuccessSnackBar(
+        'Verification code sent to ${AppValidators.maskMobileForDisplay(cleanMobile)}',
+      );
+      AppNavigator.toOtpVerification(
+        context,
+        query: OtpVerificationQuery(
+          identifier: cleanMobile,
+          displayTarget: AppValidators.maskMobileForDisplay(cleanMobile),
+          flow: OtpVerificationFlow.postSignupKyc,
+          allowEditIdentifier: true,
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) context.showErrorSnackBar(_formatError(e));
+    } finally {
+      if (context.mounted) setStartingKyc(false);
+    }
+  }
+
+  Future<void> _persistUpdatedMobile(String mobile) async {
+    final user = ref.read(authSessionProvider).user;
+    if (user == null) return;
+    try {
+      final updated = await ref
+          .read(authRepositoryProvider)
+          .updateMobileNumber(currentUser: user, newMobile10Digits: mobile);
+      await ref.read(authSessionProvider.notifier).updateUser(updated);
+    } catch (_) {}
+  }
+
+  Future<void> handleExploreBooks(BuildContext context) async {
+    RouteGuards.allowAuthenticatedSignupCompletion = false;
+    await LocalStorage.setPendingSignupWelcome(false);
+    if (onExploreBooks != null) {
+      onExploreBooks!();
+      return;
+    }
+    await ref.read(authSessionProvider.notifier).logout();
+    if (context.mounted) AppNavigator.toLogin(context, clearStack: true);
+  }
+}

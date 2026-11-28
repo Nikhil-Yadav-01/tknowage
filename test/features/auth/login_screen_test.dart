@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/route_guards.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/domain/models/otp_verification_state.dart';
 import 'package:tknowage/features/auth/presentation/login_screen.dart';
 import 'package:tknowage/features/auth/presentation/widgets/auth_branding.dart';
 import 'package:tknowage/features/auth/presentation/widgets/auth_footer.dart';
@@ -17,6 +20,7 @@ import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile
 
 class TestAuthNavigationService extends Fake implements AppNavigationService {
   String? lastPushedPath;
+  bool homeNavigated = false;
   bool otpNavigated = false;
   String? otpPhoneNumber;
   bool signupNavigated = false;
@@ -57,6 +61,15 @@ class TestAuthNavigationService extends Fake implements AppNavigationService {
   }
 
   @override
+  void toOtpVerification(
+    BuildContext context, {
+    required OtpVerificationQuery query,
+  }) {
+    otpNavigated = true;
+    otpPhoneNumber = query.identifier;
+  }
+
+  @override
   void toSignup(BuildContext context) {
     signupNavigated = true;
   }
@@ -68,7 +81,9 @@ class TestAuthNavigationService extends Fake implements AppNavigationService {
   @override
   void toLogin(BuildContext context, {bool clearStack = true}) {}
   @override
-  void toHome(BuildContext context, {bool clearStack = true}) {}
+  void toHome(BuildContext context, {bool clearStack = true}) {
+    homeNavigated = true;
+  }
   @override
   void toExplore(BuildContext context) {}
   @override
@@ -228,6 +243,7 @@ void main() {
       // expect(find.text('Continue with Apple'), findsOneWidget);
       expect(find.byType(AuthFooter), findsOneWidget);
       expect(find.text('Sign Up'), findsOneWidget);
+      expect(find.text('Continue as Guest'), findsOneWidget);
     });
 
     testWidgets('obscure password button toggles text obscuring',
@@ -265,6 +281,28 @@ void main() {
       expect(testNav.signupNavigated, true);
     });
 
+    testWidgets('invalid emailOrMobile shows inline form validation error',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createTestWidget(repository: mockRepository));
+      await tester.pump();
+
+      final textFields = find.byType(TextField);
+      await tester.enterText(textFields.at(0), 'invalid_user');
+      await tester.enterText(textFields.at(1), 'somepassword');
+      await tester.pump();
+
+      await tester.tap(find.text('Login'));
+      await tester.pump();
+
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+      expect(testNav.homeNavigated, false);
+    });
+
     testWidgets('failed login displays error snackbar', (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -277,7 +315,7 @@ void main() {
       await tester.pump();
 
       final textFields = find.byType(TextField);
-      await tester.enterText(textFields.at(0), 'johndoe');
+      await tester.enterText(textFields.at(0), 'johndoe@example.com');
       await tester.enterText(textFields.at(1), 'wrongpass');
       await tester.pump();
 
@@ -293,7 +331,7 @@ void main() {
       );
     });
 
-    testWidgets('valid login navigates to OTP screen via AppNavigator',
+    testWidgets('valid login signs in and navigates directly to Home via AppNavigator',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -312,8 +350,69 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
+      expect(testNav.homeNavigated, true);
+      expect(testNav.otpNavigated, false);
+    });
+
+    testWidgets('tapping Continue as Guest enters explicit guest mode and opens Home',
+        (tester) async {
+      RouteGuards.reset();
+      addTearDown(RouteGuards.reset);
+
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createTestWidget(repository: mockRepository));
+      await tester.pump();
+
+      await tester.tap(find.text('Continue as Guest'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(RouteGuards.sessionListenable.value.isGuestSession, true);
+      expect(testNav.homeNavigated, true);
+    });
+
+    testWidgets('login with unverified mobile routes to OTP instead of Home',
+        (tester) async {
+      RouteGuards.reset();
+      addTearDown(RouteGuards.reset);
+
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final unverifiedRepo = _UnverifiedPhoneMockAuthRepository();
+      await tester.pumpWidget(createTestWidget(repository: unverifiedRepo));
+      await tester.pump();
+
+      final textFields = find.byType(TextField);
+      await tester.enterText(textFields.at(0), 'johndoe@example.com');
+      await tester.enterText(textFields.at(1), 'securepassword');
+      await tester.pump();
+
+      await tester.tap(find.text('Login'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
       expect(testNav.otpNavigated, true);
-      expect(testNav.otpPhoneNumber, '+91 98XXX XXX01');
+      expect(testNav.homeNavigated, false);
     });
   });
+}
+
+class _UnverifiedPhoneMockAuthRepository extends MockAuthRepository {
+  @override
+  Future<AuthUser> loginWithUsernameOrEmail({
+    required String usernameOrEmail,
+    required String password,
+  }) async {
+    return MockAuthRepository.defaultUser.copyWith(
+      isPhoneVerified: false,
+      isKycVerified: false,
+    );
+  }
 }

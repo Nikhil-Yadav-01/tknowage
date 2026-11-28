@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../data/repositories/profile_repository_provider.dart';
 import '../../domain/models/user_profile.dart';
 
@@ -69,10 +70,11 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     });
   }
 
-  /// Logs out the user.
+  /// Logs out the user and purges persisted session credentials.
   Future<void> logout() async {
     final repository = ref.read(profileRepositoryProvider);
     await repository.logout();
+    await ref.read(authSessionProvider.notifier).logout();
     ref.invalidateSelf();
   }
 }

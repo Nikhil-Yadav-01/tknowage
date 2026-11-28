@@ -6,8 +6,11 @@ class AuthUser {
   final String phoneNumber;
   final String? token;
   final int? roleId;
+  final String? roleName;
+  final String? profileImageUrl;
   final bool isEmailVerified;
   final bool isPhoneVerified;
+  final bool isKycVerified;
 
   const AuthUser({
     required this.id,
@@ -16,9 +19,14 @@ class AuthUser {
     required this.phoneNumber,
     this.token,
     this.roleId,
+    this.roleName,
+    this.profileImageUrl,
     this.isEmailVerified = false,
     this.isPhoneVerified = false,
+    this.isKycVerified = false,
   });
+
+  bool get isFullyAuthorized => isPhoneVerified && isKycVerified;
 
   AuthUser copyWith({
     String? id,
@@ -27,8 +35,11 @@ class AuthUser {
     String? phoneNumber,
     String? token,
     int? roleId,
+    String? roleName,
+    String? profileImageUrl,
     bool? isEmailVerified,
     bool? isPhoneVerified,
+    bool? isKycVerified,
   }) {
     return AuthUser(
       id: id ?? this.id,
@@ -37,8 +48,11 @@ class AuthUser {
       phoneNumber: phoneNumber ?? this.phoneNumber,
       token: token ?? this.token,
       roleId: roleId ?? this.roleId,
+      roleName: roleName ?? this.roleName,
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       isPhoneVerified: isPhoneVerified ?? this.isPhoneVerified,
+      isKycVerified: isKycVerified ?? this.isKycVerified,
     );
   }
 
@@ -49,19 +63,25 @@ class AuthUser {
         'phoneNumber': phoneNumber,
         'token': token,
         'roleId': roleId,
+        'roleName': roleName,
+        'profileImageUrl': profileImageUrl,
         'isEmailVerified': isEmailVerified,
         'isPhoneVerified': isPhoneVerified,
+        'isKycVerified': isKycVerified,
       };
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        email: json['email'] as String,
-        phoneNumber: json['phoneNumber'] as String,
+        id: json['id']?.toString() ?? '',
+        name: json['name'] as String? ?? '',
+        email: json['email'] as String? ?? '',
+        phoneNumber: json['phoneNumber'] as String? ?? '',
         token: json['token'] as String?,
-        roleId: json['roleId'] as int?,
+        roleId: (json['roleId'] as num?)?.toInt(),
+        roleName: json['roleName'] as String?,
+        profileImageUrl: json['profileImageUrl'] as String?,
         isEmailVerified: json['isEmailVerified'] as bool? ?? false,
         isPhoneVerified: json['isPhoneVerified'] as bool? ?? false,
+        isKycVerified: json['isKycVerified'] as bool? ?? false,
       );
 
   @override
@@ -74,16 +94,25 @@ class AuthUser {
           email == other.email &&
           phoneNumber == other.phoneNumber &&
           token == other.token &&
+          roleId == other.roleId &&
+          roleName == other.roleName &&
+          profileImageUrl == other.profileImageUrl &&
           isEmailVerified == other.isEmailVerified &&
-          isPhoneVerified == other.isPhoneVerified;
+          isPhoneVerified == other.isPhoneVerified &&
+          isKycVerified == other.isKycVerified;
 
   @override
-  int get hashCode =>
-      id.hashCode ^
-      name.hashCode ^
-      email.hashCode ^
-      phoneNumber.hashCode ^
-      token.hashCode ^
-      isEmailVerified.hashCode ^
-      isPhoneVerified.hashCode;
+  int get hashCode => Object.hash(
+        id,
+        name,
+        email,
+        phoneNumber,
+        token,
+        roleId,
+        roleName,
+        profileImageUrl,
+        isEmailVerified,
+        isPhoneVerified,
+        isKycVerified,
+      );
 }

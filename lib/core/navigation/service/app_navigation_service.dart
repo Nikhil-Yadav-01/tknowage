@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../features/auth/domain/models/otp_verification_state.dart';
 import '../../../features/explore/presentation/widgets/search_models.dart';
 import '../../../features/kyc/presentation/verification_status_screen.dart';
 import '../../../features/wallet/presentation/widgets/payout_method_tile.dart';
@@ -21,6 +22,10 @@ abstract class AppNavigationService {
   void toOnboarding(BuildContext context, {bool replace = true});
   void toLogin(BuildContext context, {bool clearStack = true});
   void toOtp(BuildContext context, {required String phoneNumber});
+  void toOtpVerification(
+    BuildContext context, {
+    required OtpVerificationQuery query,
+  });
   void toSignup(BuildContext context);
   void toHome(BuildContext context, {bool clearStack = true});
   void toExplore(BuildContext context);
@@ -70,6 +75,7 @@ abstract class AppNavigationService {
   void toKycPassport(BuildContext context);
   void toKycPan(BuildContext context);
   void toKycSelfie(BuildContext context, {bool replace = false});
+  void toKycBankDetails(BuildContext context);
   void toKycVerificationStatus(
     BuildContext context, {
     bool replace = false,

@@ -69,16 +69,16 @@ class AadhaarVerificationController
     }
   }
 
-  /// Validates all parameters and submits the Aadhaar verification request.
-  Future<bool> submitVerification() async {
+  /// Validates all parameters and verifies the Aadhaar verification inputs.
+  Future<bool> submitVerification({bool requireOtp = true}) async {
     if (!state.isAadhaarValid) {
       throw const ValidationFailure('Enter your 12-digit Aadhaar number');
     }
-    if (!state.isOtpSent || !state.isOtpValid) {
+    if (requireOtp && (!state.isOtpSent || !state.isOtpValid)) {
       throw const ValidationFailure('Enter the 6-digit OTP');
     }
     if (!state.areDocumentsCaptured) {
-      throw const ValidationFailure('Capture both sides of your document');
+      throw const ValidationFailure('Upload both front and back images of your Aadhaar card');
     }
     if (!state.hasConsent) {
       throw const ValidationFailure('Consent is required to continue');

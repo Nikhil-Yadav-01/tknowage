@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../../../core/design/app_gradients.dart';
 import '../../../core/design/app_durations.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/navigation/route_guards.dart';
+import '../../../core/storage/local_storage.dart';
 import 'widgets/branding.dart';
 import 'widgets/floating_book.dart';
 import 'widgets/footer.dart';
@@ -64,7 +66,21 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _openOnboardingScreen() {
     if (!mounted) return;
-    AppNavigator.toOnboarding(context, replace: true);
+    final session = RouteGuards.sessionListenable.value;
+    if (session.isAuthenticated) {
+      if (!(session.user?.isPhoneVerified ?? false) &&
+          LocalStorage.hasPendingSignupWelcome) {
+        AppNavigator.toSignup(context);
+      } else {
+        AppNavigator.toHome(context, clearStack: true);
+      }
+    } else if (session.isGuestSession) {
+      AppNavigator.toHome(context, clearStack: true);
+    } else if (LocalStorage.hasCompletedOnboarding) {
+      AppNavigator.toLogin(context, clearStack: true);
+    } else {
+      AppNavigator.toOnboarding(context, replace: true);
+    }
   }
 
   @override

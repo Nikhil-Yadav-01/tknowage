@@ -33,6 +33,7 @@ class TestVerificationStatusNavService extends Fake
     implements AppNavigationService {
   String? lastPushedPath;
   bool exploreNavigated = false;
+  bool homeNavigated = false;
 
   @override
   Future<T?> push<T>(BuildContext context, String path, {Object? extra}) async {
@@ -79,7 +80,9 @@ class TestVerificationStatusNavService extends Fake
   @override
   void toSignup(BuildContext context) {}
   @override
-  void toHome(BuildContext context, {bool clearStack = true}) {}
+  void toHome(BuildContext context, {bool clearStack = true}) {
+    homeNavigated = true;
+  }
   @override
   void toMyBooks(BuildContext context) {}
   @override
@@ -274,7 +277,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Selfie captured on device'), findsOneWidget);
-      expect(find.text('Explore Books'), findsOneWidget);
+      expect(find.text('Continue to Home'), findsOneWidget);
       expect(find.byType(StatusRoadmapSection), findsOneWidget);
       expect(find.byType(StatusActivityCard), findsOneWidget);
       expect(find.text('Processing'), findsOneWidget);
@@ -300,7 +303,7 @@ void main() {
       expect(find.text('Not verified'), findsOneWidget);
     });
 
-    testWidgets('tapping Explore Books navigates via AppNavigator',
+    testWidgets('tapping Continue to Home navigates to Home via AppNavigator',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -314,10 +317,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.text('Explore Books'));
+      await tester.tap(find.text('Continue to Home'));
       await tester.pump();
 
-      expect(testNav.exploreNavigated, true);
+      expect(testNav.homeNavigated, true);
     });
 
     testWidgets('renders error view on failure and recovers on retry',

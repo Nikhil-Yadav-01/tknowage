@@ -101,12 +101,12 @@ class VerificationStatusScreen extends ConsumerWidget {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(13),
                       onTap: onExploreBooks ??
-                          () => AppNavigator.toExplore(context),
+                          () => AppNavigator.toHome(context, clearStack: true),
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Explore Books',
+                            'Continue to Home',
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,

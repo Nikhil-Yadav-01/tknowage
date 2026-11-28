@@ -1,3 +1,5 @@
+import '../../../../core/utils/app_validators.dart';
+
 /// Pure Dart domain model representing user registration form state across 5 steps.
 class SignupFormState {
   final int currentStep;
@@ -8,14 +10,22 @@ class SignupFormState {
 
   final String password;
   final String confirmPassword;
+  final int? roleId;
   final String userType;
+  final String address;
   final String city;
   final String stateName;
   final String pincode;
+  final String referralCode;
+  final bool? isReferralValid;
+  final String? referralMessage;
+  final bool isCheckingReferral;
 
   final double? latitude;
   final double? longitude;
   final String locationSearchText;
+  final bool isLocating;
+  final List<String> locationMissingFields;
 
   final Set<String> selectedCategories;
   final Set<String> selectedLanguages;
@@ -29,6 +39,7 @@ class SignupFormState {
   final bool obscurePassword;
   final bool obscureConfirmPassword;
   final String? errorMessage;
+  final Map<String, String> fieldErrors;
 
   const SignupFormState({
     this.currentStep = 1,
@@ -38,13 +49,21 @@ class SignupFormState {
     this.dob,
     this.password = '',
     this.confirmPassword = '',
+    this.roleId = 1,
     this.userType = 'Reader',
+    this.address = '',
     this.city = '',
     this.stateName = '',
     this.pincode = '',
+    this.referralCode = '',
+    this.isReferralValid,
+    this.referralMessage,
+    this.isCheckingReferral = false,
     this.latitude,
     this.longitude,
-    this.locationSearchText = '48 Rue de Rivoli, Paris',
+    this.locationSearchText = '',
+    this.isLocating = false,
+    this.locationMissingFields = const [],
     this.selectedCategories = const <String>{},
     this.selectedLanguages = const <String>{'English'},
     this.readingHabit = 'Both',
@@ -55,26 +74,55 @@ class SignupFormState {
     this.obscurePassword = true,
     this.obscureConfirmPassword = true,
     this.errorMessage,
+    this.fieldErrors = const {},
   });
 
   bool get isLastStep => currentStep == 5;
 
+  String get normalizedMobile => AppValidators.normalizeMobile10Digits(mobile);
+
+  bool get hasCoordinates => latitude != null && longitude != null;
+
   bool get isStep1Valid {
-    return fullName.trim().length >= 3 &&
-        mobile.trim().length == 10 &&
-        email.contains('@') &&
+    return AppValidators.fullName(fullName) == null &&
+        AppValidators.indianMobile(mobile) == null &&
+        AppValidators.email(email) == null &&
         dob != null;
   }
 
   bool get isStep2Valid {
     return password.length >= 8 &&
         confirmPassword == password &&
+        (roleId != null || userType.trim().isNotEmpty) &&
         city.trim().isNotEmpty &&
         stateName.trim().isNotEmpty &&
-        pincode.trim().length == 6;
+        AppValidators.pincode(pincode) == null;
   }
 
   bool get isStep4Valid => latitude != null && longitude != null;
+
+  /// Looks up a field-specific backend error mapped from ASP.NET validation payloads.
+  String? errorFor(String field) {
+    return fieldErrors[field.toLowerCase()];
+  }
+
+  /// Lists any mandatory fields missing prior to final submission.
+  List<String> get missingRegistrationFields {
+    final missing = <String>[];
+    if (AppValidators.fullName(fullName) != null) missing.add('Full Name');
+    if (AppValidators.indianMobile(mobile) != null) {
+      missing.add('10-digit Mobile Number');
+    }
+    if (AppValidators.email(email) != null) missing.add('Email Address');
+    if (dob == null) missing.add('Date of Birth');
+    if (password.length < 8) missing.add('Password');
+    if (confirmPassword != password) missing.add('Confirm Password');
+    if (roleId == null && userType.trim().isEmpty) missing.add('User Role');
+    if (city.trim().isEmpty) missing.add('City');
+    if (stateName.trim().isEmpty) missing.add('State');
+    if (AppValidators.pincode(pincode) != null) missing.add('6-digit Pincode');
+    return missing;
+  }
 
   String get formattedDob {
     if (dob == null) return '';
@@ -108,13 +156,24 @@ class SignupFormState {
     DateTime? dob,
     String? password,
     String? confirmPassword,
+    int? roleId,
+    bool clearRoleId = false,
     String? userType,
+    String? address,
     String? city,
     String? stateName,
     String? pincode,
+    String? referralCode,
+    bool? isReferralValid,
+    bool clearReferralStatus = false,
+    String? referralMessage,
+    bool? isCheckingReferral,
     double? latitude,
     double? longitude,
+    bool clearCoordinates = false,
     String? locationSearchText,
+    bool? isLocating,
+    List<String>? locationMissingFields,
     Set<String>? selectedCategories,
     Set<String>? selectedLanguages,
     String? readingHabit,
@@ -125,6 +184,7 @@ class SignupFormState {
     bool? obscurePassword,
     bool? obscureConfirmPassword,
     String? errorMessage,
+    Map<String, String>? fieldErrors,
   }) {
     return SignupFormState(
       currentStep: currentStep ?? this.currentStep,
@@ -134,13 +194,26 @@ class SignupFormState {
       dob: dob ?? this.dob,
       password: password ?? this.password,
       confirmPassword: confirmPassword ?? this.confirmPassword,
+      roleId: clearRoleId ? null : (roleId ?? this.roleId),
       userType: userType ?? this.userType,
+      address: address ?? this.address,
       city: city ?? this.city,
       stateName: stateName ?? this.stateName,
       pincode: pincode ?? this.pincode,
-      latitude: latitude ?? this.latitude,
-      longitude: longitude ?? this.longitude,
+      referralCode: referralCode ?? this.referralCode,
+      isReferralValid: clearReferralStatus
+          ? null
+          : (isReferralValid ?? this.isReferralValid),
+      referralMessage: clearReferralStatus
+          ? null
+          : (referralMessage ?? this.referralMessage),
+      isCheckingReferral: isCheckingReferral ?? this.isCheckingReferral,
+      latitude: clearCoordinates ? null : (latitude ?? this.latitude),
+      longitude: clearCoordinates ? null : (longitude ?? this.longitude),
       locationSearchText: locationSearchText ?? this.locationSearchText,
+      isLocating: isLocating ?? this.isLocating,
+      locationMissingFields:
+          locationMissingFields ?? this.locationMissingFields,
       selectedCategories: selectedCategories ?? this.selectedCategories,
       selectedLanguages: selectedLanguages ?? this.selectedLanguages,
       readingHabit: readingHabit ?? this.readingHabit,
@@ -152,6 +225,7 @@ class SignupFormState {
       obscureConfirmPassword:
           obscureConfirmPassword ?? this.obscureConfirmPassword,
       errorMessage: errorMessage,
+      fieldErrors: fieldErrors ?? this.fieldErrors,
     );
   }
 
@@ -162,10 +236,13 @@ class SignupFormState {
       'mobile': mobile,
       'email': email,
       'dob': dob?.toIso8601String(),
+      'roleId': roleId,
       'userType': userType,
+      'address': address,
       'city': city,
       'stateName': stateName,
       'pincode': pincode,
+      'referralCode': referralCode,
       'latitude': latitude,
       'longitude': longitude,
       'locationSearchText': locationSearchText,
@@ -193,14 +270,16 @@ class SignupFormState {
           : null,
       password: '',
       confirmPassword: '',
+      roleId: (json['roleId'] as num?)?.toInt() ?? 1,
       userType: json['userType'] as String? ?? 'Reader',
+      address: json['address'] as String? ?? '',
       city: json['city'] as String? ?? '',
       stateName: json['stateName'] as String? ?? '',
       pincode: json['pincode'] as String? ?? '',
+      referralCode: json['referralCode'] as String? ?? '',
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
-      locationSearchText:
-          json['locationSearchText'] as String? ?? '48 Rue de Rivoli, Paris',
+      locationSearchText: json['locationSearchText'] as String? ?? '',
       selectedCategories: (json['selectedCategories'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toSet() ??

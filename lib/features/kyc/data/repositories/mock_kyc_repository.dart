@@ -201,7 +201,7 @@ class MockKycRepository implements KycRepository {
     if (sanitizedAadhaar.length != 12) {
       throw const ServerFailure('Enter your 12-digit Aadhaar number');
     }
-    if (sanitizedOtp.length != 6) {
+    if (sanitizedOtp.isNotEmpty && sanitizedOtp.length != 6) {
       throw const ServerFailure('Enter the 6-digit OTP');
     }
     if (!consent) {

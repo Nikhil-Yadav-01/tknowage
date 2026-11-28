@@ -84,8 +84,8 @@ class AadhaarScanSection extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               captured
-                  ? '${side == 'front' ? 'Front' : 'Back'} Preview (Demo)'
-                  : 'Scan ${side == 'front' ? 'Front' : 'Back'} Side',
+                  ? '${side == 'front' ? 'Front' : 'Back'} Image Selected'
+                  : 'Upload ${side == 'front' ? 'Front' : 'Back'} Side',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: captured ? colors.primary : colors.outline,
@@ -93,7 +93,7 @@ class AadhaarScanSection extends StatelessWidget {
             ),
             if (captured)
               Text(
-                'Tap to retake',
+                'Tap to replace image',
                 style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
               ),
           ],

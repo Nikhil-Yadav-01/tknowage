@@ -1,34 +1,62 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/location/location_service.dart';
+import '../../../../core/storage/local_storage.dart';
 import '../../data/repositories/auth_repository_provider.dart';
+import '../../domain/models/auth_role.dart';
 import '../../domain/models/auth_user.dart';
 import '../../domain/models/signup_form_state.dart';
+import 'auth_session_provider.dart';
 
-/// Riverpod controller managing multi-step user registration state and actions.
+/// Live backend user roles provider (`Reader`, `Lister`, `Vendor`, `Cafes`).
+final authRolesProvider = FutureProvider.autoDispose<List<AuthRole>>((ref) {
+  return ref.watch(authRepositoryProvider).fetchRoles();
+});
+
+/// Riverpod controller managing multi-step user registration state, real GPS
+/// lookup, role selection, referral checks, and live submission.
 class SignupController extends AutoDisposeNotifier<SignupFormState> {
   @override
   SignupFormState build() {
+    if (LocalStorage.hasPendingSignupWelcome &&
+        ref.read(authSessionProvider).isAuthenticated) {
+      return const SignupFormState(currentStep: 5);
+    }
     return const SignupFormState();
   }
 
+  void _clearFieldError(List<String> keys) {
+    if (state.fieldErrors.isEmpty) return;
+    final next = Map<String, String>.from(state.fieldErrors);
+    for (final k in keys) {
+      next.remove(k.toLowerCase());
+    }
+    state = state.copyWith(fieldErrors: next);
+  }
+
   void updateFullName(String name) {
+    _clearFieldError(['name', 'fullname']);
     state = state.copyWith(fullName: name, errorMessage: null);
   }
 
   void updateMobile(String mobile) {
+    _clearFieldError(['mobile', 'phonenumber']);
     state = state.copyWith(mobile: mobile, errorMessage: null);
   }
 
   void updateEmail(String email) {
+    _clearFieldError(['email']);
     state = state.copyWith(email: email, errorMessage: null);
   }
 
   void updateDob(DateTime dob) {
+    _clearFieldError(['dob']);
     state = state.copyWith(dob: dob, errorMessage: null);
   }
 
   void updatePassword(String password) {
+    _clearFieldError(['password']);
     state = state.copyWith(password: password, errorMessage: null);
   }
 
@@ -37,28 +65,129 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
   }
 
   void updateUserType(String userType) {
+    _clearFieldError(['roleid', 'usertype']);
     state = state.copyWith(userType: userType, errorMessage: null);
   }
 
+  void updateRole(AuthRole role) {
+    _clearFieldError(['roleid', 'usertype']);
+    state = state.copyWith(
+      roleId: role.id,
+      userType: role.name,
+      errorMessage: null,
+    );
+  }
+
+  void updateAddress(String address) {
+    _clearFieldError(['address']);
+    state = state.copyWith(address: address, errorMessage: null);
+  }
+
   void updateCity(String city) {
+    _clearFieldError(['city']);
     state = state.copyWith(city: city, errorMessage: null);
   }
 
   void updateState(String stateName) {
+    _clearFieldError(['state']);
     state = state.copyWith(stateName: stateName, errorMessage: null);
   }
 
   void updatePincode(String pincode) {
+    _clearFieldError(['pincode']);
     state = state.copyWith(pincode: pincode, errorMessage: null);
+  }
+
+  void updateReferralCode(String code) {
+    _clearFieldError(['referralcode']);
+    state = state.copyWith(
+      referralCode: code,
+      clearReferralStatus: true,
+      errorMessage: null,
+    );
+  }
+
+  Future<bool> verifyReferralCode() async {
+    final code = state.referralCode.trim();
+    if (code.isEmpty) {
+      state = state.copyWith(
+        isReferralValid: false,
+        referralMessage: 'Enter a referral code to verify',
+      );
+      return false;
+    }
+
+    state = state.copyWith(isCheckingReferral: true, clearReferralStatus: true);
+    try {
+      final result = await ref.read(authRepositoryProvider).checkReferralCode(code);
+      state = state.copyWith(
+        isCheckingReferral: false,
+        isReferralValid: result.isValid,
+        referralMessage: result.message,
+      );
+      return result.isValid;
+    } catch (e) {
+      final msg = e is AppFailure ? e.message : e.toString();
+      state = state.copyWith(
+        isCheckingReferral: false,
+        isReferralValid: false,
+        referralMessage: msg,
+      );
+      return false;
+    }
   }
 
   void updateLocationSearch(String location) {
     state = state.copyWith(locationSearchText: location, errorMessage: null);
   }
 
+  /// Queries real device GPS & reverse-geocoding. Never injects mock coordinates.
+  Future<LocationFetchResult> detectCurrentLocation() async {
+    state = state.copyWith(isLocating: true, errorMessage: null);
+    final service = ref.read(locationServiceProvider);
+    final result = await service.fetchCurrentLocation();
+
+    if (result.isSuccess && result.hasCoordinates) {
+      state = state.copyWith(
+        isLocating: false,
+        latitude: result.latitude,
+        longitude: result.longitude,
+        city: (result.city?.isNotEmpty ?? false) ? result.city : state.city,
+        stateName: (result.stateName?.isNotEmpty ?? false)
+            ? result.stateName
+            : state.stateName,
+        pincode:
+            (result.pincode?.isNotEmpty ?? false) ? result.pincode : state.pincode,
+        address: (result.addressLine?.isNotEmpty ?? false)
+            ? result.addressLine
+            : state.address,
+        locationSearchText: (result.addressLine?.isNotEmpty ?? false)
+            ? result.addressLine
+            : state.locationSearchText,
+        locationMissingFields: result.missingFields,
+      );
+    } else {
+      state = state.copyWith(
+        isLocating: false,
+        clearCoordinates: true,
+        errorMessage: result.message,
+      );
+    }
+    return result;
+  }
+
+  Future<bool> openLocationSettings() {
+    return ref.read(locationServiceProvider).openLocationSettings();
+  }
+
+  Future<bool> openAppSettings() {
+    return ref.read(locationServiceProvider).openAppSettings();
+  }
+
+  /// Programmatic location update helper used by explicit inputs or unit tests.
   void useCurrentLocation({
-    double latitude = 26.4499,
-    double longitude = 80.3319,
+    double? latitude = 26.4499,
+    double? longitude = 80.3319,
     String city = 'Kanpur',
     String stateName = 'Uttar Pradesh',
     String pincode = '208001',
@@ -71,6 +200,7 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
       stateName: stateName,
       pincode: pincode,
       locationSearchText: address,
+      locationMissingFields: const [],
       errorMessage: null,
     );
   }
@@ -152,18 +282,36 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
     return true;
   }
 
-  /// Submits completed registration to the repository.
+  /// Jumps directly to a specific registration step (e.g., to fix an invalid field).
+  void goToStep(int step) {
+    if (step < 1 || step > 5) return;
+    state = state.copyWith(currentStep: step, errorMessage: null);
+  }
+
+  /// Submits completed registration to the live backend and activates session.
   Future<AuthUser?> submitRegistration() async {
-    state = state.copyWith(isSubmitting: true, errorMessage: null);
+    state = state.copyWith(
+      isSubmitting: true,
+      errorMessage: null,
+      fieldErrors: const {},
+    );
 
     try {
       final repo = ref.read(authRepositoryProvider);
       final user = await repo.registerUser(data: state);
+      await ref.read(authSessionProvider.notifier).signIn(user);
       state = state.copyWith(
         isSubmitting: false,
         currentStep: 5,
       );
       return user;
+    } on ValidationFailure catch (e) {
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: e.message,
+        fieldErrors: e.fieldErrors,
+      );
+      rethrow;
     } catch (e) {
       final msg = e is AppFailure ? e.message : e.toString();
       state = state.copyWith(

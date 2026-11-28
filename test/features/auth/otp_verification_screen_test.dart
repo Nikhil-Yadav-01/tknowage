@@ -5,6 +5,7 @@ import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/domain/models/otp_verification_state.dart';
 import 'package:tknowage/features/auth/presentation/otp_verification_screen.dart';
 import 'package:tknowage/features/auth/presentation/widgets/otp_heading_section.dart';
 import 'package:tknowage/features/auth/presentation/widgets/otp_security_illustration.dart';
@@ -16,6 +17,7 @@ import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile
 class TestOtpNavigationService extends Fake implements AppNavigationService {
   String? lastPushedPath;
   bool homeNavigated = false;
+  bool aadhaarNavigated = false;
   bool maybePopCalled = false;
 
   @override
@@ -139,7 +141,9 @@ class TestOtpNavigationService extends Fake implements AppNavigationService {
   @override
   void toKycDocument(BuildContext context) {}
   @override
-  void toKycAadhaar(BuildContext context) {}
+  void toKycAadhaar(BuildContext context) {
+    aadhaarNavigated = true;
+  }
   @override
   void toKycPassport(BuildContext context) {}
   @override
@@ -172,7 +176,9 @@ class TestOtpNavigationService extends Fake implements AppNavigationService {
 
 Widget createTestWidget({
   required MockAuthRepository repository,
+  String identifier = '9876543210',
   String maskedMobileNumber = '+91 98XXX XXX01',
+  OtpVerificationFlow flow = OtpVerificationFlow.postSignupKyc,
   VoidCallback? onBack,
   VoidCallback? onChangeMobileNumber,
   VoidCallback? onVerificationSuccess,
@@ -183,7 +189,9 @@ Widget createTestWidget({
     ],
     child: MaterialApp(
       home: OtpVerificationScreen(
+        identifier: identifier,
         maskedMobileNumber: maskedMobileNumber,
+        flow: flow,
         onBack: onBack,
         onChangeMobileNumber: onChangeMobileNumber,
         onVerificationSuccess: onVerificationSuccess,
@@ -296,7 +304,25 @@ void main() {
       );
     });
 
-    testWidgets('entering valid OTP 123456 triggers success overlay and navigates to home',
+    testWidgets('shows missing mobile notice when identifier is empty',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createTestWidget(
+        repository: mockRepository,
+        identifier: '',
+        maskedMobileNumber: '',
+      ));
+      await tester.pump();
+
+      expect(find.text('Mobile number not found'), findsOneWidget);
+      expect(find.text('Enter Mobile Number'), findsOneWidget);
+    });
+
+    testWidgets('entering valid OTP 123456 on postSignupKyc flow navigates to Aadhaar KYC',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -315,6 +341,32 @@ void main() {
       await tester.tap(find.text('Verify'));
       await tester.pump();
       // Wait for delayed verification future (1500ms)
+      await tester.pump(const Duration(milliseconds: 1600));
+
+      expect(testNav.aadhaarNavigated, true);
+    });
+
+    testWidgets('entering valid OTP 123456 on general flow navigates to home',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createTestWidget(
+        repository: mockRepository,
+        flow: OtpVerificationFlow.general,
+      ));
+      await tester.pump();
+
+      final fields = find.byType(TextField);
+      for (int i = 0; i < 6; i++) {
+        await tester.enterText(fields.at(i), '${i + 1}');
+      }
+      await tester.pump();
+
+      await tester.tap(find.text('Verify'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 1600));
 
       expect(testNav.homeNavigated, true);

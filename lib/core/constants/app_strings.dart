@@ -35,8 +35,11 @@ class AppStrings {
   static const String authSubtitle =
       'Continue your literary journey in our modern cafe culture space.';
   static const String usernameOrEmail = 'Username or Email';
+  static const String emailOrMobileLabel = 'Email or 10-digit Mobile';
   static const String hintEnterUsername = 'Enter your username';
+  static const String hintEmailOrMobile = '9876543210 or you@example.com';
   static const String password = 'Password';
+  static const String forgotPassword = 'Forgot Password?';
   static const String hintPassword = '••••••••';
   static const String continueWithGoogle = 'Continue with Google';
   static const String continueWithApple = 'Continue with Apple';

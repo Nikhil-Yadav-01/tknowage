@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/app_durations.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/storage/local_storage.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/primary_button.dart';
 import '../domain/models/onboarding_model.dart';
@@ -43,7 +44,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _handleNext() async {
     final state = ref.read(onboardingControllerProvider);
     if (state.isLastPage) {
-      _openLoginScreen();
+      _openSignupScreen();
       return;
     }
 
@@ -64,7 +65,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
+  void _openSignupScreen() {
+    LocalStorage.markOnboardingCompleted();
+    AppNavigator.toSignup(context);
+  }
+
   void _openLoginScreen() {
+    LocalStorage.markOnboardingCompleted();
     AppNavigator.toLogin(context, clearStack: true);
   }
 

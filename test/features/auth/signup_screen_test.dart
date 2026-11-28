@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/domain/models/otp_verification_state.dart';
 import 'package:tknowage/features/auth/domain/models/signup_form_state.dart';
 import 'package:tknowage/features/auth/presentation/providers/signup_controller.dart';
-import 'package:tknowage/features/auth/presentation/signup_step1_screen.dart';
+import 'package:tknowage/features/auth/presentation/signup_screen.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
@@ -15,8 +17,10 @@ import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile
 class TestSignupNavigationService extends Fake implements AppNavigationService {
   String? lastPushedPath;
   bool homeNavigated = false;
+  bool loginNavigated = false;
   bool maybePopCalled = false;
   bool kycStatusNavigated = false;
+  OtpVerificationQuery? lastOtpQuery;
 
   @override
   Future<T?> push<T>(BuildContext context, String path, {Object? extra}) async {
@@ -62,9 +66,18 @@ class TestSignupNavigationService extends Fake implements AppNavigationService {
   @override
   void toOnboarding(BuildContext context, {bool replace = true}) {}
   @override
-  void toLogin(BuildContext context, {bool clearStack = true}) {}
+  void toLogin(BuildContext context, {bool clearStack = true}) {
+    loginNavigated = true;
+  }
   @override
   void toOtp(BuildContext context, {required String phoneNumber}) {}
+  @override
+  void toOtpVerification(
+    BuildContext context, {
+    required OtpVerificationQuery query,
+  }) {
+    lastOtpQuery = query;
+  }
   @override
   void toSignup(BuildContext context) {}
   @override
@@ -189,7 +202,7 @@ Widget createTestWidget({
         ),
     ],
     child: MaterialApp(
-      home: SignupStep1Screen(
+      home: SignupScreen(
         onLogin: onLogin,
         onCompleteKyc: onCompleteKyc,
         onExploreBooks: onExploreBooks,
@@ -213,6 +226,7 @@ void main() {
     late AppNavigationService previousService;
 
     setUp(() {
+      LocalStorage.reset();
       mockRepository = MockAuthRepository();
       testNav = TestSignupNavigationService();
       previousService = AppNavigator.service;
@@ -220,6 +234,7 @@ void main() {
     });
 
     tearDown(() {
+      LocalStorage.reset();
       AppNavigator.service = previousService;
     });
 
@@ -297,7 +312,7 @@ void main() {
       expect(find.text('Account & Address'), findsOneWidget);
     });
 
-    testWidgets('Step 5 completed screen renders actions and navigates properly',
+    testWidgets('Step 5 completed screen sends OTP and navigates to mobile OTP before KYC',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -307,6 +322,7 @@ void main() {
       final completedState = const SignupFormState(
         currentStep: 5,
         fullName: 'Aditya Kumar',
+        mobile: '9876543210',
         email: 'aditya@example.com',
       );
 
@@ -319,19 +335,66 @@ void main() {
 
       expect(find.text('Welcome to T9A!'), findsOneWidget);
       expect(find.text('Complete KYC'), findsOneWidget);
-      expect(find.text('Explore Books'), findsOneWidget);
-
-      await tester.tap(find.text('Explore Books'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(testNav.homeNavigated, true);
+      expect(find.text('Back to Login'), findsOneWidget);
 
       await tester.tap(find.text('Complete KYC'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(testNav.kycStatusNavigated, true);
+      expect(testNav.lastOtpQuery, isNotNull);
+      expect(testNav.lastOtpQuery?.identifier, '9876543210');
+      expect(
+        testNav.lastOtpQuery?.flow,
+        OtpVerificationFlow.postSignupKyc,
+      );
+      expect(testNav.homeNavigated, false);
+
+      await tester.tap(find.text('Back to Login'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(testNav.loginNavigated, true);
+      expect(testNav.homeNavigated, false);
+    });
+
+    testWidgets('submitting Step 4 stops at Step 5 without auto-navigating to OTP',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final step4State = SignupFormState(
+        currentStep: 4,
+        fullName: 'Aditya Kumar',
+        mobile: '9876543210',
+        email: 'aditya@example.com',
+        dob: DateTime(1998, 1, 1),
+        password: 'Password1!',
+        confirmPassword: 'Password1!',
+        roleId: 1,
+        userType: 'Reader',
+        city: 'Kanpur',
+        stateName: 'Uttar Pradesh',
+        pincode: '208001',
+        latitude: 26.4499,
+        longitude: 80.3319,
+      );
+
+      await tester.pumpWidget(createTestWidget(
+        repository: mockRepository,
+        initialFormState: step4State,
+      ));
+      await tester.pump();
+
+      await tester.tap(find.text('Confirm Location'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Welcome to T9A!'), findsOneWidget);
+      expect(find.text('Complete KYC'), findsOneWidget);
+      expect(testNav.lastOtpQuery, isNull);
+      expect(LocalStorage.hasPendingSignupWelcome, true);
     });
   });
 }

@@ -4,14 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/utils/app_validators.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/auth_shell.dart';
+import '../domain/models/otp_verification_state.dart';
+import 'providers/auth_session_provider.dart';
 import 'providers/login_controller.dart';
 import 'widgets/auth_branding.dart';
 import 'widgets/auth_footer.dart';
+import 'widgets/forgot_password_sheet.dart';
 import 'widgets/login_form_card.dart';
 
-/// Screen presenting user authentication via username/email or social providers.
+/// Screen presenting user authentication via 10-digit mobile or email + password.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -20,6 +24,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -48,28 +53,59 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
 
-    final username = _usernameController.text.trim();
-    final password = _passwordController.text;
-
-    if (username.isEmpty) {
-      context.showErrorSnackBar('Please enter your username or email');
-      return;
-    }
-
-    if (password.isEmpty) {
-      context.showErrorSnackBar('Please enter your password');
+    if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
     final controller = ref.read(loginControllerProvider.notifier);
-    controller.updateUsername(username);
-    controller.updatePassword(password);
+    controller.updateUsername(_usernameController.text.trim());
+    controller.updatePassword(_passwordController.text);
 
     try {
       final user = await controller.login();
       if (!mounted || user == null) return;
-      context.showSuccessSnackBar('Verification code sent to ${user.phoneNumber}');
-      AppNavigator.toOtp(context, phoneNumber: user.phoneNumber);
+
+      if (!user.isPhoneVerified) {
+        context.showInfoSnackBar(
+          'Please verify your mobile OTP and Aadhaar KYC to continue.',
+        );
+        final mobile = AppValidators.normalizeMobile10Digits(user.phoneNumber);
+        AppNavigator.toOtpVerification(
+          context,
+          query: OtpVerificationQuery(
+            identifier: mobile,
+            displayTarget: AppValidators.indianMobile(mobile) == null
+                ? AppValidators.maskMobileForDisplay(mobile)
+                : '',
+            flow: OtpVerificationFlow.postSignupKyc,
+            allowEditIdentifier: true,
+            autoSendOtpOnInit: true,
+          ),
+        );
+        return;
+      }
+
+      if (!user.isKycVerified) {
+        context.showInfoSnackBar(
+          'Please complete Aadhaar & KYC verification to access Home.',
+        );
+        AppNavigator.toKycAadhaar(context);
+        return;
+      }
+
+      final missingParts = <String>[];
+      if (user.name.trim().isEmpty) missingParts.add('name');
+      if (user.phoneNumber.trim().isEmpty) missingParts.add('mobile number');
+
+      if (missingParts.isNotEmpty) {
+        context.showInfoSnackBar(
+          'Signed in! Missing profile details: ${missingParts.join(' & ')}. Update in Profile/KYC.',
+        );
+      } else {
+        context.showSuccessSnackBar('Welcome back, ${user.name}!');
+      }
+
+      AppNavigator.toHome(context, clearStack: true);
     } catch (e) {
       if (!mounted) return;
       final msg = e is AppFailure
@@ -79,18 +115,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _handleForgotPassword() async {
+    FocusScope.of(context).unfocus();
+    final updatedIdentifier = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ForgotPasswordSheet(
+        initialIdentifier: _usernameController.text.trim(),
+      ),
+    );
+
+    if (!mounted || updatedIdentifier == null) return;
+    _usernameController.text = updatedIdentifier;
+    _passwordController.clear();
+    context.showSuccessSnackBar(
+      'Password reset successful. Please log in with your new password.',
+    );
+  }
+
   void _handleSignUp() {
     FocusScope.of(context).unfocus();
     AppNavigator.toSignup(context);
   }
 
+  Future<void> _handleContinueAsGuest() async {
+    FocusScope.of(context).unfocus();
+    await ref.read(authSessionProvider.notifier).continueAsGuest();
+    if (!mounted) return;
+    AppNavigator.toHome(context, clearStack: true);
+  }
+
   Future<void> _handleGoogleLogin() async {
     FocusScope.of(context).unfocus();
     try {
-      final user = await ref.read(loginControllerProvider.notifier).loginWithGoogle();
+      final user =
+          await ref.read(loginControllerProvider.notifier).loginWithGoogle();
       if (!mounted || user == null) return;
-      context.showSuccessSnackBar('Signed in with Google');
-      AppNavigator.toOtp(context, phoneNumber: user.phoneNumber);
+      AppNavigator.toHome(context, clearStack: true);
     } catch (e) {
       if (!mounted) return;
       final msg = e is AppFailure
@@ -103,10 +165,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleAppleLogin() async {
     FocusScope.of(context).unfocus();
     try {
-      final user = await ref.read(loginControllerProvider.notifier).loginWithApple();
+      final user =
+          await ref.read(loginControllerProvider.notifier).loginWithApple();
       if (!mounted || user == null) return;
-      context.showSuccessSnackBar('Signed in with Apple');
-      AppNavigator.toOtp(context, phoneNumber: user.phoneNumber);
+      AppNavigator.toHome(context, clearStack: true);
     } catch (e) {
       if (!mounted) return;
       final msg = e is AppFailure
@@ -141,20 +203,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         title: AppStrings.welcomeBack,
         subtitle: AppStrings.authSubtitle,
       ),
-      footer: AuthFooter(
-        promptText: AppStrings.newToApp,
-        actionText: AppStrings.signUp,
-        onActionTap: _handleSignUp,
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AuthFooter(
+            promptText: AppStrings.newToApp,
+            actionText: AppStrings.signUp,
+            onActionTap: _handleSignUp,
+          ),
+          const SizedBox(height: 10),
+          TextButton.icon(
+            onPressed: state.isLoading ? null : _handleContinueAsGuest,
+            icon: const Icon(Icons.explore_outlined, size: 18),
+            label: const Text(
+              'Continue as Guest',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
       child: LoginFormCard(
+        formKey: _formKey,
         usernameController: _usernameController,
         passwordController: _passwordController,
+        usernameFocusNode: _usernameFocusNode,
+        passwordFocusNode: _passwordFocusNode,
+        usernameErrorText: state.errorFor('emailOrMobile'),
+        passwordErrorText: state.errorFor('password'),
         obscurePassword: state.obscurePassword,
         onToggleObscurePassword: () {
           ref.read(loginControllerProvider.notifier).toggleObscurePassword();
         },
         isLoading: state.isLoading,
         onLogin: _handleLogin,
+        onForgotPassword: _handleForgotPassword,
         onGoogleLogin: _handleGoogleLogin,
         onAppleLogin: _handleAppleLogin,
       ),

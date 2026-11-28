@@ -4,20 +4,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/kyc/data/repositories/kyc_repository_provider.dart';
 import 'package:tknowage/features/kyc/data/repositories/mock_kyc_repository.dart';
 import 'package:tknowage/features/kyc/presentation/pan_verification_screen.dart';
+import 'package:tknowage/features/kyc/presentation/providers/kyc_submission_draft_controller.dart';
+import 'package:tknowage/features/kyc/presentation/providers/pan_verification_controller.dart';
 import 'package:tknowage/features/kyc/presentation/widgets/kyc_step_progress.dart';
 import 'package:tknowage/features/kyc/presentation/widgets/pan_form_section.dart';
 import 'package:tknowage/features/kyc/presentation/widgets/pan_upload_section.dart';
 
 class TestPanNavigationService extends Fake implements AppNavigationService {
-  bool selfieNavigated = false;
+  bool bankDetailsNavigated = false;
   bool didMaybePop = false;
 
   @override
-  void toKycSelfie(BuildContext context, {bool replace = false}) {
-    selfieNavigated = true;
+  void toKycBankDetails(BuildContext context) {
+    bankDetailsNavigated = true;
   }
 
   @override
@@ -60,7 +65,8 @@ void main() {
       AppNavigator.service = previousService;
     });
 
-    testWidgets('renders all initial UI components properly', (tester) async {
+    testWidgets('renders production PAN UI components without simulate capture',
+        (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -76,8 +82,9 @@ void main() {
       expect(find.text('Permanent Account Number (PAN)'), findsOneWidget);
       expect(find.byType(PanUploadSection), findsOneWidget);
       expect(find.text('PAN Card Photo Upload'), findsOneWidget);
-      expect(find.text('Continue to Verification'), findsOneWidget);
+      expect(find.text('Continue to Bank Details'), findsOneWidget);
       expect(find.text('Back to Previous Step'), findsOneWidget);
+      expect(find.text('Simulate Camera Capture'), findsNothing);
     });
 
     testWidgets('tapping Back to Previous Step calls AppNavigator.maybePop',
@@ -106,7 +113,7 @@ void main() {
       await tester.pumpWidget(createTestWidget(repository: mockRepository));
       await tester.pump();
 
-      await tester.tap(find.text('Continue to Verification'));
+      await tester.tap(find.text('Continue to Bank Details'));
       await tester.pump();
 
       expect(find.text('Enter full name as printed on PAN'), findsOneWidget);
@@ -124,13 +131,11 @@ void main() {
       await tester.pump();
 
       final textFields = find.byType(TextFormField);
-      // Name field
       await tester.enterText(textFields.at(0), 'Rohit Sharma');
-      // PAN field
       await tester.enterText(textFields.at(1), 'INVALID123');
       await tester.pump();
 
-      await tester.tap(find.text('Continue to Verification'));
+      await tester.tap(find.text('Continue to Bank Details'));
       await tester.pump();
 
       expect(
@@ -139,7 +144,8 @@ void main() {
       );
     });
 
-    testWidgets('simulate capture updates upload section state',
+    testWidgets(
+        'complete valid PAN submission saves to draft and navigates to Bank Details',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -149,40 +155,70 @@ void main() {
       await tester.pumpWidget(createTestWidget(repository: mockRepository));
       await tester.pump();
 
-      expect(find.text('Upload PAN Card Front Image'), findsOneWidget);
-
-      await tester.tap(find.text('Simulate Camera Capture'));
-      await tester.pump();
-
-      expect(find.text('pan_card_front_scan.jpg'), findsOneWidget);
-      expect(find.text('PAN card photo captured'), findsOneWidget);
-    });
-
-    testWidgets('complete valid form submission navigates to selfie screen',
-        (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(createTestWidget(repository: mockRepository));
-      await tester.pump();
+      final element = tester.element(find.byType(PanVerificationScreen));
+      final container = ProviderScope.containerOf(element);
 
       final textFields = find.byType(TextFormField);
       await tester.enterText(textFields.at(0), 'Rohit Sharma');
       await tester.enterText(textFields.at(1), 'ABCDE1234F');
       await tester.pump();
 
-      // Simulate capturing document photo
-      await tester.tap(find.text('Simulate Camera Capture'));
+      // Provide selected real document file metadata
+      container.read(panVerificationControllerProvider.notifier).setUploadedFile(
+            name: 'pan_card.jpg',
+            size: 1024 * 250,
+            path: '/tmp/pan_card.jpg',
+          );
       await tester.pump();
 
-      // Tap submit
-      await tester.tap(find.text('Continue to Verification'));
+      await tester.tap(find.text('Continue to Bank Details'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(testNav.selfieNavigated, true);
+      expect(testNav.bankDetailsNavigated, true);
+      final draft = container.read(kycSubmissionDraftProvider);
+      expect(draft.panNumber, 'ABCDE1234F');
+      expect(draft.panImagePath, '/tmp/pan_card.jpg');
+    });
+
+    testWidgets('Full Name starts empty even when user session has a name',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            kycRepositoryProvider.overrideWithValue(mockRepository),
+            authSessionProvider.overrideWith(() => _AuthenticatedSessionStub()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const PanVerificationScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final nameField = tester.widget<TextFormField>(
+        find.byType(TextFormField).at(0),
+      );
+      expect(nameField.controller?.text, isEmpty);
     });
   });
+}
+
+class _AuthenticatedSessionStub extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_1',
+          name: 'Aarav Sharma',
+          email: 'aarav@example.com',
+          phoneNumber: '9876543210',
+          token: 'tok',
+        ),
+      );
 }

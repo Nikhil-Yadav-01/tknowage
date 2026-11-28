@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
 import 'package:tknowage/features/onboarding/domain/models/onboarding_state.dart';
@@ -13,6 +14,7 @@ import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile
 class TestOnboardingNavService extends Fake implements AppNavigationService {
   String? lastPushedPath;
   bool loginNavigated = false;
+  bool signupNavigated = false;
 
   @override
   Future<T?> push<T>(BuildContext context, String path, {Object? extra}) async {
@@ -57,7 +59,9 @@ class TestOnboardingNavService extends Fake implements AppNavigationService {
   @override
   void toOtp(BuildContext context, {required String phoneNumber}) {}
   @override
-  void toSignup(BuildContext context) {}
+  void toSignup(BuildContext context) {
+    signupNavigated = true;
+  }
   @override
   void toExplore(BuildContext context) {}
   @override
@@ -194,12 +198,14 @@ void main() {
     late AppNavigationService previousService;
 
     setUp(() {
+      LocalStorage.reset();
       testNav = TestOnboardingNavService();
       previousService = AppNavigator.service;
       AppNavigator.service = testNav;
     });
 
     tearDown(() {
+      LocalStorage.reset();
       AppNavigator.service = previousService;
     });
 
@@ -253,7 +259,7 @@ void main() {
     });
 
     testWidgets(
-        'tapping Get Started on last page navigates to Login via AppNavigator',
+        'tapping Get Started on last page navigates to Signup via AppNavigator',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -268,7 +274,9 @@ void main() {
       await tester.tap(find.text('Get Started'));
       await tester.pump();
 
-      expect(testNav.loginNavigated, true);
+      expect(testNav.signupNavigated, true);
+      expect(testNav.loginNavigated, false);
+      expect(LocalStorage.hasCompletedOnboarding, true);
     });
 
     testWidgets(

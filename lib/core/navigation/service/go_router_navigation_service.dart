@@ -101,6 +101,13 @@ class GoRouterNavigationService implements AppNavigationService {
       return;
     }
 
+    if (_history.isNotEmpty &&
+        (_history.last.startsWith(AppRoutes.signup) ||
+            _history.last.startsWith(AppRoutes.otp))) {
+      toLogin(context);
+      return;
+    }
+
     toHome(context);
   }
 
@@ -141,6 +148,13 @@ class GoRouterNavigationService implements AppNavigationService {
       return;
     }
 
+    if (_history.isNotEmpty &&
+        (_history.last.startsWith(AppRoutes.signup) ||
+            _history.last.startsWith(AppRoutes.otp))) {
+      toLogin(context);
+      return;
+    }
+
     toHome(context);
   }
 
@@ -176,15 +190,50 @@ class GoRouterNavigationService implements AppNavigationService {
 
   @override
   void toOtp(BuildContext context, {required String phoneNumber}) {
+    final clean = phoneNumber.trim();
+    final path = clean.isNotEmpty
+        ? '${AppRoutes.otp}?identifier=${Uri.encodeQueryComponent(clean)}'
+        : AppRoutes.otp;
     push(
       context,
-      AppRoutes.otp,
-      extra: OtpVerificationQuery(phoneNumber: phoneNumber),
+      path,
+      extra: OtpVerificationQuery(identifier: phoneNumber),
     );
   }
 
   @override
-  void toSignup(BuildContext context) => push(context, AppRoutes.signup);
+  void toOtpVerification(
+    BuildContext context, {
+    required OtpVerificationQuery query,
+  }) {
+    final params = <String>[
+      if (query.identifier.trim().isNotEmpty)
+        'identifier=${Uri.encodeQueryComponent(query.identifier.trim())}',
+      'flow=${query.flow.name}',
+      if (query.autoSendOtpOnInit) 'autoSend=true',
+    ].join('&');
+    push(
+      context,
+      '${AppRoutes.otp}?$params',
+      extra: query,
+    );
+  }
+
+  @override
+  void toSignup(BuildContext context) {
+    final currentPath = _router.routeInformationProvider.value.uri.path;
+    final replaceRoot = currentPath == AppRoutes.onboarding ||
+        currentPath == AppRoutes.splash ||
+        (_history.isNotEmpty &&
+            (_history.last == AppRoutes.onboarding ||
+                _history.last == AppRoutes.splash));
+    if (replaceRoot) {
+      _history.clear();
+      go(context, AppRoutes.signup);
+      return;
+    }
+    push(context, AppRoutes.signup);
+  }
 
   @override
   void toHome(BuildContext context, {bool clearStack = true}) {
@@ -339,6 +388,11 @@ class GoRouterNavigationService implements AppNavigationService {
   @override
   void toKycSelfie(BuildContext context, {bool replace = false}) {
     replace ? this.replace(context, AppRoutes.kycSelfie) : push(context, AppRoutes.kycSelfie);
+  }
+
+  @override
+  void toKycBankDetails(BuildContext context) {
+    push(context, AppRoutes.kycBankDetails);
   }
 
   @override

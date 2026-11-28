@@ -73,8 +73,10 @@ void main() {
         id: 'u_101',
         name: 'John Doe',
         email: 'john@example.com',
-        phoneNumber: '+91 9876543210',
+        phoneNumber: '9876543210',
         token: 'auth_jwt_token',
+        isPhoneVerified: true,
+        isKycVerified: true,
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));

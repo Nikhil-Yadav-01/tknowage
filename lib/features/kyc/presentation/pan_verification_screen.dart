@@ -6,12 +6,14 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../../auth/presentation/widgets/auth_gradient_button.dart';
+import 'providers/kyc_submission_draft_controller.dart';
 import 'providers/pan_verification_controller.dart';
 import 'widgets/kyc_step_progress.dart';
 import 'widgets/pan_form_section.dart';
 import 'widgets/pan_upload_section.dart';
 
-/// Screen for verifying Indian PAN Card details and uploading the card front image.
+/// Step 2 of KYC: Verifying Indian PAN Card details and uploading the real front image.
 class PanVerificationScreen extends ConsumerStatefulWidget {
   const PanVerificationScreen({super.key});
 
@@ -24,6 +26,18 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _panController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = ref.read(kycSubmissionDraftProvider);
+    if (draft.panNumber.isNotEmpty) {
+      _panController.text = draft.panNumber;
+    }
+    if (draft.fullName.isNotEmpty) {
+      _nameController.text = draft.fullName;
+    }
+  }
 
   @override
   void dispose() {
@@ -63,6 +77,14 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
 
       if (file == null || !mounted) return;
 
+      final filePath = file.path?.trim() ?? '';
+      if (filePath.isEmpty) {
+        context.showErrorSnackBar(
+          'Unable to access local file path for ${file.name}.',
+        );
+        return;
+      }
+
       final int? fileSize = file.lengthSync() ?? await file.length();
       if (!mounted) return;
 
@@ -74,24 +96,15 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
       controller.setUploadedFile(
         name: file.name,
         size: fileSize ?? 0,
-        path: file.path,
+        path: filePath,
       );
+      context.showSuccessSnackBar('PAN card file selected: ${file.name}');
     } catch (e) {
       if (!mounted) return;
       context.showErrorSnackBar('Unable to select file: $e');
     } finally {
       controller.setPickingFile(false);
     }
-  }
-
-  void _simulateCapture() {
-    final controller = ref.read(panVerificationControllerProvider.notifier);
-    controller.setUploadedFile(
-      name: 'pan_card_front_scan.jpg',
-      size: 1024 * 350,
-      path: 'simulated_pan_card_front.jpg',
-    );
-    context.showSuccessSnackBar('PAN card photo captured');
   }
 
   Future<void> _handleSubmit() async {
@@ -103,12 +116,17 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
 
     try {
       final success = await controller.submitVerification();
-      if (!mounted) return;
+      if (!mounted || !success) return;
 
-      if (success) {
-        context.showSuccessSnackBar('PAN Card verified successfully');
-        AppNavigator.toKycSelfie(context);
-      }
+      final state = ref.read(panVerificationControllerProvider);
+      ref.read(kycSubmissionDraftProvider.notifier).setPanDetails(
+            fullName: state.fullName,
+            panNumber: state.panNumber,
+            panImagePath: state.documentPath ?? '',
+          );
+
+      context.showSuccessSnackBar('PAN Card saved. Next: Bank payout details');
+      AppNavigator.toKycBankDetails(context);
     } catch (e) {
       if (!mounted) return;
       final msg = e is AppFailure
@@ -132,7 +150,11 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const KycStepProgress(currentStep: 2),
+            const KycStepProgress(
+              currentStep: 2,
+              step1Label: 'Aadhaar',
+              step2Label: 'PAN & Bank',
+            ),
             const SizedBox(height: 24),
             Text(
               'PAN Card Verification',
@@ -165,47 +187,19 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
               documentName: state.documentName,
               isPicking: state.isPickingFile,
               onPickDocument: _pickDocument,
-              onSimulateCapture: _simulateCapture,
             ),
-            const SizedBox(height: 32),
-            SizedBox(
-              height: 50,
-              child: ElevatedButton(
-                onPressed: state.isSubmitting ? null : _handleSubmit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: state.isSubmitting
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text(
-                        'Continue to Verification',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
+            const SizedBox(height: 28),
+            AuthGradientButton(
+              text: state.isSubmitting ? 'Saving...' : 'Continue to Bank Details',
+              icon: Icons.arrow_forward_rounded,
+              loading: state.isSubmitting,
+              onPressed: _handleSubmit,
             ),
             const SizedBox(height: 12),
-            Center(
-              child: TextButton(
-                onPressed: () => AppNavigator.maybePop(context),
-                child: Text(
-                  'Back to Previous Step',
-                  style: TextStyle(color: colors.outline),
-                ),
-              ),
+            AuthOutlineButton(
+              text: 'Back to Previous Step',
+              icon: Icons.arrow_back_rounded,
+              onPressed: () => AppNavigator.maybePop(context),
             ),
           ],
         ),

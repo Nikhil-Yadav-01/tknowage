@@ -32,6 +32,7 @@ class AppRoutes {
   static const String kycPassport = '/kyc/passport';
   static const String kycPan = '/kyc/pan';
   static const String kycSelfie = '/kyc/selfie';
+  static const String kycBankDetails = '/kyc/bank-details';
   static const String kycVerificationStatus = '/kyc/verification-status';
 
   // Membership & Profile

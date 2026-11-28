@@ -29,6 +29,16 @@ class NetworkNotFoundException extends ApiException {
   ]);
 }
 
+class NetworkValidationException extends ApiException {
+  final Map<String, String> fieldErrors;
+
+  const NetworkValidationException(
+    String message, {
+    this.fieldErrors = const {},
+    int? statusCode = 400,
+  }) : super(message, statusCode);
+}
+
 class NetworkServerErrorException extends ApiException {
   const NetworkServerErrorException([
     super.message = 'Server error occurred. Please try later.',
