@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../../../core/constants/app_network_images.dart';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/storage/local_storage.dart';
 import '../../domain/models/user_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 
@@ -80,7 +81,10 @@ class MockProfileRepository implements ProfileRepository {
         );
       }
     }
-    return _currentProfile;
+    return _currentProfile.copyWith(
+      notificationsEnabled: LocalStorage.notificationsEnabled,
+      darkModeEnabled: LocalStorage.darkModeEnabled,
+    );
   }
 
   @override
@@ -112,6 +116,12 @@ class MockProfileRepository implements ProfileRepository {
       notificationsEnabled: notificationsEnabled,
       darkModeEnabled: darkModeEnabled,
     );
+    if (notificationsEnabled != null) {
+      await LocalStorage.setNotificationsEnabled(notificationsEnabled);
+    }
+    if (darkModeEnabled != null) {
+      await LocalStorage.setDarkModeEnabled(darkModeEnabled);
+    }
   }
 
   @override

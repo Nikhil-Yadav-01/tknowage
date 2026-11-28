@@ -4,7 +4,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
+import 'package:tknowage/core/storage/app_preferences_provider.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/books/domain/models/my_books_tab.dart';
+import 'package:tknowage/features/books/presentation/providers/my_books_controller.dart';
 import 'package:tknowage/features/home/data/repositories/home_repository_provider.dart';
 import 'package:tknowage/features/home/data/repositories/mock_home_repository.dart';
 import 'package:tknowage/features/home/domain/models/home_feed_data.dart';
@@ -43,6 +49,28 @@ class FailingHomeRepository implements HomeRepository {
   Future<void> toggleFavoriteTrending(int index) async {}
 }
 
+class _TestHomeNavigationService extends Fake
+    implements AppNavigationService {
+  int toMyBooksCalls = 0;
+  int toRentalHistoryCalls = 0;
+  int toWalletCalls = 0;
+
+  @override
+  void toMyBooks(BuildContext context) {
+    toMyBooksCalls++;
+  }
+
+  @override
+  void toRentalHistory(BuildContext context) {
+    toRentalHistoryCalls++;
+  }
+
+  @override
+  void toWallet(BuildContext context) {
+    toWalletCalls++;
+  }
+}
+
 Widget createHomeScreenTestApp({
   required HomeRepository repository,
 }) {
@@ -64,6 +92,7 @@ void main() {
   });
 
   group('HomeScreen Widget Tests', () {
+    setUp(LocalStorage.reset);
     testWidgets('renders loading skeleton when state is loading', (tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1.0;
@@ -173,6 +202,92 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(EmptyView), findsOneWidget);
+    });
+
+    testWidgets('tapping dashboard cards navigates to target MyBooks tabs and Wallet',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final testNav = _TestHomeNavigationService();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      late ProviderContainer container;
+      final mockRepo = MockHomeRepository(latency: Duration.zero);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            homeRepositoryProvider.overrideWithValue(mockRepo),
+          ],
+          child: Consumer(
+            builder: (context, ref, child) {
+              container = ProviderScope.containerOf(context);
+              return MaterialApp(
+                theme: AppTheme.lightTheme,
+                home: const HomeScreen(),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Books Rented'));
+      await tester.pump();
+      expect(testNav.toMyBooksCalls, 1);
+      expect(container.read(myBooksSelectedTabProvider), MyBooksTab.history);
+
+      await tester.tap(find.text('Active Rental'));
+      await tester.pump();
+      expect(testNav.toRentalHistoryCalls, 1);
+      expect(testNav.toMyBooksCalls, 1);
+
+      await tester.tap(find.text('Books Listed'));
+      await tester.pump();
+      expect(testNav.toMyBooksCalls, 2);
+      expect(container.read(myBooksSelectedTabProvider), MyBooksTab.listed);
+
+      await tester.tap(find.text('Earnings'));
+      await tester.pump();
+      expect(testNav.toWalletCalls, 1);
+    });
+
+    testWidgets('reflects notifications preference on notification bell button',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await LocalStorage.setNotificationsEnabled(false);
+
+      await tester.pumpWidget(
+        createHomeScreenTestApp(
+          repository: MockHomeRepository(latency: Duration.zero),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.notifications_off_outlined), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.notifications_off_outlined));
+      await tester.pump();
+      expect(
+        find.text('Notifications are turned off in Profile settings.'),
+        findsOneWidget,
+      );
+
+      final element = tester.element(find.byType(HomeScreen));
+      await ProviderScope.containerOf(element)
+          .read(appPreferencesProvider.notifier)
+          .setNotificationsEnabled(true);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
   });
 }

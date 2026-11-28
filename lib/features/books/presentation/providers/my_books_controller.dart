@@ -6,6 +6,12 @@ import '../../domain/models/my_books_feed_data.dart';
 import '../../domain/models/my_books_tab.dart';
 import '../../domain/models/wishlist_book.dart';
 
+/// Shared requested sub-tab for My Books so deep links (e.g. Home stats cards)
+/// work cleanly even before the My Books branch mounts.
+final myBooksSelectedTabProvider = StateProvider<MyBooksTab>(
+  (ref) => MyBooksTab.active,
+);
+
 /// Riverpod controller managing state for the My Books screen and its 5 sub-tabs.
 class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
   MyBooksTab _selectedTab = MyBooksTab.active;
@@ -14,6 +20,10 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
 
   @override
   FutureOr<MyBooksFeedData> build() async {
+    _selectedTab = ref.read(myBooksSelectedTabProvider);
+    ref.listen<MyBooksTab>(myBooksSelectedTabProvider, (_, next) {
+      _applySelectedTab(next);
+    });
     final repository = ref.watch(myBooksRepositoryProvider);
     final feed = await repository.getMyBooksFeed();
     return feed.copyWith(selectedTab: _selectedTab);
@@ -21,6 +31,13 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
 
   /// Changes the currently active sub-tab.
   void selectTab(MyBooksTab tab) {
+    _applySelectedTab(tab);
+    if (ref.read(myBooksSelectedTabProvider) != tab) {
+      ref.read(myBooksSelectedTabProvider.notifier).state = tab;
+    }
+  }
+
+  void _applySelectedTab(MyBooksTab tab) {
     if (_selectedTab == tab) return;
     _selectedTab = tab;
     if (state.hasValue) {

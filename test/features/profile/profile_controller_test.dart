@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/core/storage/app_preferences_provider.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:tknowage/features/profile/data/repositories/profile_repository_provider.dart';
 import 'package:tknowage/features/profile/domain/models/user_profile.dart';
@@ -37,6 +39,7 @@ class FailingProfileRepository implements ProfileRepository {
 
 void main() {
   group('ProfileController Tests', () {
+    setUp(LocalStorage.reset);
     test('initial build resolves with AsyncData containing user profile',
         () async {
       final container = ProviderContainer(
@@ -163,6 +166,50 @@ void main() {
 
       expect(capturedState, isA<AsyncError<UserProfile>>());
       expect(capturedState?.error, isA<ServerFailure>());
+    });
+
+    test('persists notification and dark mode preferences across containers',
+        () async {
+      final firstContainer = ProviderContainer(
+        overrides: [
+          profileRepositoryProvider.overrideWithValue(
+            MockProfileRepository(),
+          ),
+        ],
+      );
+      addTearDown(firstContainer.dispose);
+
+      firstContainer.listen(profileControllerProvider, (_, _) {});
+      await firstContainer.read(profileControllerProvider.future);
+
+      await firstContainer
+          .read(profileControllerProvider.notifier)
+          .toggleNotifications(false);
+      await firstContainer
+          .read(profileControllerProvider.notifier)
+          .toggleDarkMode(true);
+
+      expect(firstContainer.read(appPreferencesProvider).notificationsEnabled, false);
+      expect(firstContainer.read(appPreferencesProvider).darkModeEnabled, true);
+      expect(LocalStorage.notificationsEnabled, false);
+      expect(LocalStorage.darkModeEnabled, true);
+
+      // Fresh container simulating app restart
+      final secondContainer = ProviderContainer(
+        overrides: [
+          profileRepositoryProvider.overrideWithValue(
+            MockProfileRepository(),
+          ),
+        ],
+      );
+      addTearDown(secondContainer.dispose);
+
+      secondContainer.listen(profileControllerProvider, (_, _) {});
+      final reloaded =
+          await secondContainer.read(profileControllerProvider.future);
+      expect(reloaded.notificationsEnabled, false);
+      expect(reloaded.darkModeEnabled, true);
+      expect(secondContainer.read(appPreferencesProvider).darkModeEnabled, true);
     });
   });
 }

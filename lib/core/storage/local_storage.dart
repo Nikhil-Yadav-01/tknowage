@@ -11,6 +11,23 @@ class LocalStorage {
   static final Map<String, dynamic> _memoryCache = {};
   static const String _keyOnboardingCompleted = 't9a_onboarding_completed';
   static const String _keyPendingSignupWelcome = 't9a_pending_signup_welcome';
+  static const String _keyNotificationsEnabled = 't9a_notifications_enabled';
+  static const String _keyDarkModeEnabled = 't9a_dark_mode_enabled';
+
+  /// Whether the user has enabled notifications (defaults to `true`).
+  static bool get notificationsEnabled =>
+      getBool(_keyNotificationsEnabled) ?? true;
+
+  /// Persists the user's notifications preference.
+  static Future<void> setNotificationsEnabled(bool value) =>
+      setBool(_keyNotificationsEnabled, value);
+
+  /// Whether dark mode is enabled by the user (defaults to `false`).
+  static bool get darkModeEnabled => getBool(_keyDarkModeEnabled) ?? false;
+
+  /// Persists the user's dark mode preference.
+  static Future<void> setDarkModeEnabled(bool value) =>
+      setBool(_keyDarkModeEnabled, value);
 
   /// Whether the user has already completed or skipped onboarding.
   static bool get hasCompletedOnboarding =>

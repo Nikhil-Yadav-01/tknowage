@@ -6,6 +6,8 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
+import '../../books/domain/models/my_books_tab.dart';
+import '../../books/presentation/providers/my_books_controller.dart';
 import '../domain/models/user_profile.dart';
 import 'providers/profile_controller.dart';
 import 'widgets/profile_dialogs.dart';
@@ -25,6 +27,11 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void _showMessage(String message) {
     context.showInfoSnackBar(message);
+  }
+
+  void _openMyBooksTab(MyBooksTab tab) {
+    ref.read(myBooksSelectedTabProvider.notifier).state = tab;
+    AppNavigator.toMyBooks(context);
   }
 
   void _openEditProfile(UserProfile user) {
@@ -86,6 +93,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     booksRented: '${user.booksRented}',
                     booksListed: '${user.booksListed}',
                     earned: '₹${user.totalSaved.toStringAsFixed(0)}',
+                    onBooksRentedTap: () => _openMyBooksTab(MyBooksTab.history),
+                    onBooksListedTap: () => _openMyBooksTab(MyBooksTab.listed),
+                    onEarnedTap: () => AppNavigator.toWallet(context),
                   ),
                   const SizedBox(height: 24),
                   ProfileSettingsSection(
@@ -135,9 +145,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         title: 'Notifications',
                         value: user.notificationsEnabled,
                         onChanged: (value) {
-                          ref
-                              .read(profileControllerProvider.notifier)
-                              .toggleNotifications(value);
+                          ref.read(profileControllerProvider.notifier).toggleNotifications(value);
                         },
                       ),
                       SettingsSwitchTile(
@@ -145,13 +153,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         title: 'Dark Mode',
                         value: user.darkModeEnabled,
                         onChanged: (value) {
-                          ref
-                              .read(profileControllerProvider.notifier)
-                              .toggleDarkMode(value);
+                          ref.read(profileControllerProvider.notifier).toggleDarkMode(value);
                           _showMessage(
-                            value
-                                ? 'Dark mode enabled'
-                                : 'Dark mode disabled',
+                            value ? 'Dark mode enabled' : 'Dark mode disabled',
                           );
                         },
                       ),

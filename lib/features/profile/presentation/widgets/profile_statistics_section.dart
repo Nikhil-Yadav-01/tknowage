@@ -7,12 +7,18 @@ class ProfileStatisticsSection extends StatelessWidget {
   final String booksRented;
   final String booksListed;
   final String earned;
+  final VoidCallback? onBooksRentedTap;
+  final VoidCallback? onBooksListedTap;
+  final VoidCallback? onEarnedTap;
 
   const ProfileStatisticsSection({
     super.key,
     required this.booksRented,
     required this.booksListed,
     required this.earned,
+    this.onBooksRentedTap,
+    this.onBooksListedTap,
+    this.onEarnedTap,
   });
 
   @override
@@ -20,15 +26,27 @@ class ProfileStatisticsSection extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: ProfileStatCard(value: booksRented, title: 'Books Rented'),
+          child: ProfileStatCard(
+            value: booksRented,
+            title: 'Books Rented',
+            onTap: onBooksRentedTap,
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: ProfileStatCard(value: booksListed, title: 'Books Listed'),
+          child: ProfileStatCard(
+            value: booksListed,
+            title: 'Books Listed',
+            onTap: onBooksListedTap,
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: ProfileStatCard(value: earned, title: 'Earned'),
+          child: ProfileStatCard(
+            value: earned,
+            title: 'Earned',
+            onTap: onEarnedTap,
+          ),
         ),
       ],
     );
@@ -38,8 +56,14 @@ class ProfileStatisticsSection extends StatelessWidget {
 class ProfileStatCard extends StatelessWidget {
   final String value;
   final String title;
+  final VoidCallback? onTap;
 
-  const ProfileStatCard({super.key, required this.value, required this.title});
+  const ProfileStatCard({
+    super.key,
+    required this.value,
+    required this.title,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -50,49 +74,56 @@ class ProfileStatCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          height: 105,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-          decoration: BoxDecoration(
-            color: themeColors.glassSurface,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: themeColors.cardBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 14,
-                offset: Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  value,
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
+            child: Container(
+              height: 105,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+              decoration: BoxDecoration(
+                color: themeColors.glassSurface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: themeColors.cardBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0D000000),
+                    blurRadius: 14,
+                    offset: Offset(0, 5),
                   ),
-                ),
+                ],
               ),
-              const SizedBox(height: 7),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 10,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      value,
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 10,
+                      height: 1.25,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

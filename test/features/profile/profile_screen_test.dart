@@ -4,7 +4,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
+import 'package:tknowage/core/storage/app_preferences_provider.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/books/domain/models/my_books_tab.dart';
+import 'package:tknowage/features/books/presentation/providers/my_books_controller.dart';
 import 'package:tknowage/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:tknowage/features/profile/data/repositories/profile_repository_provider.dart';
 import 'package:tknowage/features/profile/domain/models/user_profile.dart';
@@ -38,6 +44,22 @@ class DelayedProfileRepository implements ProfileRepository {
 
   @override
   Future<void> logout() async {}
+}
+
+class _TestProfileNavigationService extends Fake
+    implements AppNavigationService {
+  int toMyBooksCalls = 0;
+  int toWalletCalls = 0;
+
+  @override
+  void toMyBooks(BuildContext context) {
+    toMyBooksCalls++;
+  }
+
+  @override
+  void toWallet(BuildContext context) {
+    toWalletCalls++;
+  }
 }
 
 class FailingProfileRepository implements ProfileRepository {
@@ -89,6 +111,7 @@ void main() {
   });
 
   group('ProfileScreen Widget Tests', () {
+    setUp(LocalStorage.reset);
     testWidgets('renders loading skeleton when state is loading', (tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1.0;
@@ -169,6 +192,14 @@ void main() {
 
       final updatedSwitch = tester.widget<Switch>(switchFinder);
       expect(updatedSwitch.value, true);
+      expect(LocalStorage.darkModeEnabled, true);
+      final element = tester.element(find.byType(ProfileScreen));
+      expect(
+        ProviderScope.containerOf(element)
+            .read(appPreferencesProvider)
+            .darkModeEnabled,
+        true,
+      );
     });
 
     testWidgets('renders error view on failure, and recovers when retry tapped',
@@ -214,6 +245,55 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(EmptyView), findsOneWidget);
+    });
+
+    testWidgets('tapping statistics cards navigates to MyBooks tabs and Wallet',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final testNav = _TestProfileNavigationService();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      late ProviderContainer container;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            profileRepositoryProvider.overrideWithValue(
+              MockProfileRepository(),
+            ),
+          ],
+          child: Consumer(
+            builder: (context, ref, child) {
+              container = ProviderScope.containerOf(context);
+              return MaterialApp(
+                theme: AppTheme.lightTheme,
+                home: const ProfileScreen(),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Books Rented'));
+      await tester.pump();
+      expect(testNav.toMyBooksCalls, 1);
+      expect(container.read(myBooksSelectedTabProvider), MyBooksTab.history);
+
+      await tester.tap(find.text('Books Listed'));
+      await tester.pump();
+      expect(testNav.toMyBooksCalls, 2);
+      expect(container.read(myBooksSelectedTabProvider), MyBooksTab.listed);
+
+      await tester.tap(find.text('Earned'));
+      await tester.pump();
+      expect(testNav.toWalletCalls, 1);
     });
   });
 }

@@ -5,8 +5,13 @@ import 'home_models.dart';
 
 class HomeDashboardSection extends StatelessWidget {
   final List<DashboardItem> items;
+  final ValueChanged<DashboardItem>? onItemTap;
 
-  const HomeDashboardSection({super.key, required this.items});
+  const HomeDashboardSection({
+    super.key,
+    required this.items,
+    this.onItemTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +29,11 @@ class HomeDashboardSection extends StatelessWidget {
             return const SizedBox(width: 14);
           },
           itemBuilder: (context, index) {
-            return GlassDashboardCard(item: items[index]);
+            final item = items[index];
+            return GlassDashboardCard(
+              item: item,
+              onTap: onItemTap != null ? () => onItemTap!(item) : null,
+            );
           },
         ),
       ),
@@ -34,8 +43,13 @@ class HomeDashboardSection extends StatelessWidget {
 
 class GlassDashboardCard extends StatelessWidget {
   final DashboardItem item;
+  final VoidCallback? onTap;
 
-  const GlassDashboardCard({super.key, required this.item});
+  const GlassDashboardCard({
+    super.key,
+    required this.item,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -46,46 +60,53 @@ class GlassDashboardCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(22),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          width: 145,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: appThemeColors.glassSurface,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: appThemeColors.cardBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 12,
-                offset: Offset(0, 4),
+            child: Container(
+              width: 145,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: appThemeColors.glassSurface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: appThemeColors.cardBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0D000000),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    item.value,
+                    style: TextStyle(
+                      color: _getItemColor(context, item.type),
+                      fontSize: 23,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 7),
-              Text(
-                item.value,
-                style: TextStyle(
-                  color: _getItemColor(context, item.type),
-                  fontSize: 23,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

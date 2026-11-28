@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_network_images.dart';
 import '../../../core/design/app_sizes.dart';
+import '../../../core/storage/app_preferences_provider.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../books/domain/models/my_books_tab.dart';
+import '../../books/presentation/providers/my_books_controller.dart';
 import '../../explore/presentation/widgets/search_models.dart';
 import 'providers/home_controller.dart';
 import 'widgets/affordable_reads_section.dart';
@@ -64,10 +67,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     context.showInfoSnackBar(message);
   }
 
+  void _onDashboardItemTap(DashboardItem item) {
+    switch (item.type) {
+      case DashboardItemType.rented:
+        ref.read(myBooksSelectedTabProvider.notifier).state =
+            MyBooksTab.history;
+        AppNavigator.toMyBooks(context);
+      case DashboardItemType.active:
+        AppNavigator.toRentalHistory(context);
+      case DashboardItemType.listed:
+        ref.read(myBooksSelectedTabProvider.notifier).state =
+            MyBooksTab.listed;
+        AppNavigator.toMyBooks(context);
+      case DashboardItemType.earnings:
+        AppNavigator.toWallet(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final homeState = ref.watch(homeControllerProvider);
+    final notificationsEnabled = ref.watch(
+      appPreferencesProvider.select((prefs) => prefs.notificationsEnabled),
+    );
 
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
@@ -162,19 +185,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           clipBehavior: Clip.none,
           children: [
             IconButton(
+              tooltip:
+                  notificationsEnabled ? 'Notifications' : 'Notifications muted',
               onPressed: () {
-                _showMessage('No new notifications.');
+                _showMessage(
+                  notificationsEnabled
+                      ? 'No new notifications.'
+                      : 'Notifications are turned off in Profile settings.',
+                );
               },
               icon: Icon(
-                Icons.notifications_outlined,
+                notificationsEnabled
+                    ? Icons.notifications_outlined
+                    : Icons.notifications_off_outlined,
                 color: colors.onSurfaceVariant,
               ),
             ),
-            Positioned(
-              top: 9,
-              right: 10,
-              child: CircleAvatar(radius: 4, backgroundColor: colors.error),
-            ),
+            if (notificationsEnabled)
+              Positioned(
+                top: 9,
+                right: 10,
+                child: CircleAvatar(radius: 4, backgroundColor: colors.error),
+              ),
           ],
         ),
       ],
@@ -199,7 +231,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onScanTap: () =>
                     _showMessage('Barcode scanner integration pending.'),
               ),
-              HomeDashboardSection(items: feed.dashboardItems),
+              HomeDashboardSection(
+                items: feed.dashboardItems,
+                onItemTap: _onDashboardItemTap,
+              ),
               HomeHeroBanner(
                 onJoinClubTap: () => _showMessage('Club membership selected.'),
               ),

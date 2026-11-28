@@ -193,5 +193,30 @@ void main() {
       expect(capturedState, isA<AsyncError<MyBooksFeedData>>());
       expect(capturedState?.error, isA<ServerFailure>());
     });
+
+    test('syncs tab from myBooksSelectedTabProvider before and after build', () async {
+      final container = ProviderContainer(
+        overrides: [
+          myBooksRepositoryProvider.overrideWithValue(
+            MockMyBooksRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(myBooksSelectedTabProvider.notifier).state =
+          MyBooksTab.listed;
+      container.listen(myBooksControllerProvider, (_, _) {});
+
+      final initialData = await container.read(myBooksControllerProvider.future);
+      expect(initialData.selectedTab, MyBooksTab.listed);
+
+      container.read(myBooksSelectedTabProvider.notifier).state =
+          MyBooksTab.history;
+      expect(
+        container.read(myBooksControllerProvider).value?.selectedTab,
+        MyBooksTab.history,
+      );
+    });
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/storage/app_preferences_provider.dart';
 import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../data/repositories/profile_repository_provider.dart';
 import '../../domain/models/user_profile.dart';
@@ -9,7 +10,16 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
   @override
   FutureOr<UserProfile> build() async {
     final repository = ref.watch(profileRepositoryProvider);
-    return repository.getUserProfile();
+    final profile = await repository.getUserProfile();
+    if (!profile.isEmpty) {
+      Future.microtask(() {
+        ref.read(appPreferencesProvider.notifier).sync(
+              notificationsEnabled: profile.notificationsEnabled,
+              darkModeEnabled: profile.darkModeEnabled,
+            );
+      });
+    }
+    return profile;
   }
 
   /// Updates user membership plan after subscription.
@@ -34,12 +44,18 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     final current = state.value;
     if (current == null) return;
 
-    // Optimistic update
+    final prevPref = ref.read(appPreferencesProvider).notificationsEnabled;
     state = AsyncData(current.copyWith(notificationsEnabled: enabled));
+    await ref
+        .read(appPreferencesProvider.notifier)
+        .setNotificationsEnabled(enabled);
     try {
       final repository = ref.read(profileRepositoryProvider);
       await repository.updatePreferences(notificationsEnabled: enabled);
     } catch (e, st) {
+      await ref
+          .read(appPreferencesProvider.notifier)
+          .setNotificationsEnabled(prevPref);
       state = AsyncData(current);
       state = AsyncError(e, st);
     }
@@ -50,12 +66,16 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     final current = state.value;
     if (current == null) return;
 
-    // Optimistic update
+    final prevPref = ref.read(appPreferencesProvider).darkModeEnabled;
     state = AsyncData(current.copyWith(darkModeEnabled: enabled));
+    await ref.read(appPreferencesProvider.notifier).setDarkModeEnabled(enabled);
     try {
       final repository = ref.read(profileRepositoryProvider);
       await repository.updatePreferences(darkModeEnabled: enabled);
     } catch (e, st) {
+      await ref
+          .read(appPreferencesProvider.notifier)
+          .setDarkModeEnabled(prevPref);
       state = AsyncData(current);
       state = AsyncError(e, st);
     }
