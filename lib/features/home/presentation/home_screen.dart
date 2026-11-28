@@ -9,9 +9,11 @@ import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../../books/domain/models/my_books_tab.dart';
 import '../../books/presentation/providers/my_books_controller.dart';
 import '../../explore/presentation/widgets/search_models.dart';
+import '../../notifications/presentation/providers/notifications_controller.dart';
 import 'providers/home_controller.dart';
 import 'widgets/affordable_reads_section.dart';
 import 'widgets/community_spotlight_section.dart';
@@ -91,6 +93,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final notificationsEnabled = ref.watch(
       appPreferencesProvider.select((prefs) => prefs.notificationsEnabled),
     );
+    final isGuest = ref.watch(authSessionProvider).isGuest;
+    final unreadCount = ref.watch(unreadNotificationsCountProvider);
+    final showUnreadBadge =
+        !isGuest && notificationsEnabled && unreadCount > 0;
 
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
@@ -187,13 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             IconButton(
               tooltip:
                   notificationsEnabled ? 'Notifications' : 'Notifications muted',
-              onPressed: () {
-                _showMessage(
-                  notificationsEnabled
-                      ? 'No new notifications.'
-                      : 'Notifications are turned off in Profile settings.',
-                );
-              },
+              onPressed: () => AppNavigator.toNotifications(context),
               icon: Icon(
                 notificationsEnabled
                     ? Icons.notifications_outlined
@@ -201,7 +201,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 color: colors.onSurfaceVariant,
               ),
             ),
-            if (notificationsEnabled)
+            if (showUnreadBadge)
               Positioned(
                 top: 9,
                 right: 10,

@@ -58,6 +58,7 @@ import '../../features/returns/presentation/return_book_screen.dart';
 import '../../features/address/domain/models/confirm_location_state.dart';
 import '../../features/address/presentation/confirm_location_screen.dart';
 import '../../features/address/presentation/saved_addresses_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -413,6 +414,12 @@ class AppRouter {
             final query = state.extra as ConfirmLocationQuery?;
             return ConfirmLocationScreen(initialAddress: query?.initialAddress);
           },
+        ),
+
+        // Notifications Route
+        GoRoute(
+          path: AppRoutes.notifications,
+          builder: (context, state) => const NotificationsScreen(),
         ),
       ],
     );

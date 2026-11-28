@@ -523,4 +523,9 @@ class GoRouterNavigationService implements AppNavigationService {
       extra: ConfirmLocationQuery(initialAddress: initialAddress),
     );
   }
+
+  // Notifications Routes
+  @override
+  void toNotifications(BuildContext context) =>
+      push(context, AppRoutes.notifications);
 }

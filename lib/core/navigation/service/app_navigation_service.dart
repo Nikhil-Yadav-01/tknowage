@@ -126,4 +126,7 @@ abstract class AppNavigationService {
   // Address Routes
   void toSavedAddresses(BuildContext context);
   Future<Map<String, String>?> toConfirmLocation(BuildContext context, {String? initialAddress});
+
+  // Notifications Routes
+  void toNotifications(BuildContext context);
 }

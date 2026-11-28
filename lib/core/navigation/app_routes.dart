@@ -53,4 +53,7 @@ class AppRoutes {
   // Address
   static const String savedAddresses = '/address/saved';
   static const String confirmLocation = '/address/confirm-location';
+
+  // Notifications
+  static const String notifications = '/notifications';
 }

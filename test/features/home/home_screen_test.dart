@@ -54,6 +54,7 @@ class _TestHomeNavigationService extends Fake
   int toMyBooksCalls = 0;
   int toRentalHistoryCalls = 0;
   int toWalletCalls = 0;
+  int toNotificationsCalls = 0;
 
   @override
   void toMyBooks(BuildContext context) {
@@ -68,6 +69,11 @@ class _TestHomeNavigationService extends Fake
   @override
   void toWallet(BuildContext context) {
     toWalletCalls++;
+  }
+
+  @override
+  void toNotifications(BuildContext context) {
+    toNotificationsCalls++;
   }
 }
 
@@ -258,12 +264,17 @@ void main() {
       expect(testNav.toWalletCalls, 1);
     });
 
-    testWidgets('reflects notifications preference on notification bell button',
+    testWidgets('notification bell reflects preference and navigates to Notifications',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+
+      final testNav = _TestHomeNavigationService();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
 
       await LocalStorage.setNotificationsEnabled(false);
 
@@ -277,10 +288,8 @@ void main() {
       expect(find.byIcon(Icons.notifications_off_outlined), findsOneWidget);
       await tester.tap(find.byIcon(Icons.notifications_off_outlined));
       await tester.pump();
-      expect(
-        find.text('Notifications are turned off in Profile settings.'),
-        findsOneWidget,
-      );
+      expect(testNav.toNotificationsCalls, 1);
+      expect(find.byType(SnackBar), findsNothing);
 
       final element = tester.element(find.byType(HomeScreen));
       await ProviderScope.containerOf(element)
@@ -288,6 +297,10 @@ void main() {
           .setNotificationsEnabled(true);
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.notifications_outlined));
+      await tester.pump();
+      expect(testNav.toNotificationsCalls, 2);
     });
   });
 }

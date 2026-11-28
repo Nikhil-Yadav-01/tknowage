@@ -141,4 +141,11 @@ class ApiEndpoints {
   static String adminDeleteReview(int reviewId) => '/api/admin/review/delete/$reviewId';
   static const String adminCreateCoupon = '/api/admin/create/coupon';
   static const String adminPricingRules = '/api/PricingRules/Create';
+
+  // ==========================================
+  // 17. Notifications (Upcoming Backend Routes)
+  // ==========================================
+  static const String notifications = '/api/Notifications';
+  static String markNotificationRead(String id) => '/api/Notifications/$id/read';
+  static const String markAllNotificationsRead = '/api/Notifications/read-all';
 }

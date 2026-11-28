@@ -277,6 +277,10 @@ class AppNavigator {
     String? initialAddress,
   }) =>
       service.toConfirmLocation(context, initialAddress: initialAddress);
+
+  // Notifications Routes
+  static void toNotifications(BuildContext context) =>
+      service.toNotifications(context);
 }
 
 /// Extension providing fluent `context.nav` syntax.

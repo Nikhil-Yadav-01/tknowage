@@ -87,6 +87,7 @@ class RouteGuards {
     AppRoutes.explore,
     AppRoutes.bookDetails,
     AppRoutes.searchResults,
+    AppRoutes.notifications,
   };
 
   /// Routes restricted to unauthenticated/guest users (redirects verified users away).
