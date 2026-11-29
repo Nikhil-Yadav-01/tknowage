@@ -82,6 +82,8 @@ class MockExploreRepository implements ExploreRepository {
           'A rustic wooden sanctuary with floor-to-ceiling bookshelves and premium artisan roasts.',
       books: '450+ Books Available',
       imageUrl: AppNetworkImages.cafeCoffeeCup,
+      latitude: 12.9352,
+      longitude: 77.6245,
     ),
     CafeItem(
       name: 'Lumina Reads',
@@ -92,6 +94,8 @@ class MockExploreRepository implements ExploreRepository {
       books: '320+ Books Available',
       imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuDVGeygPIx7h65x0y2BpWZ2z43pqDy8DkOvAnS_3BJajY9vuh0uLeY_tpIP6JDoDDyRjei2zp_HpgTx4cB_yJHGK1B_gcFZLLew8mITHZ0OcDJnuR1z07iiFZhMzbLGnFXaobDc5qQxzFqQ_0zZuYqFBoIKRv1o3CvA5tb3XQVfuLhVsoCObfWz3QgTtqxnzFqTONmzDsZC2-oPL3CE5X0h7sMZLfZ8uwCm2n48znebz_iBJTWV6p19NA',
+      latitude: 12.9784,
+      longitude: 77.6408,
     ),
   ];
 

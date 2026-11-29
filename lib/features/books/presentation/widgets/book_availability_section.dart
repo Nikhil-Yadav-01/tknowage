@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/t9a_map_view.dart';
 import 'book_content_card.dart';
 import 'book_details_models.dart';
 
@@ -59,9 +60,32 @@ class BookAvailabilityCard extends StatelessWidget {
             );
           }),
           const SizedBox(height: 22),
-          BookMapPreview(onTap: onMapTap),
+          _buildMapPreview(items),
         ],
       ),
+    );
+  }
+
+  Widget _buildMapPreview(List<AvailabilityItem> items) {
+    final withCoords = items.where((i) => i.hasCoordinates).toList();
+    final markers = withCoords
+        .map(
+          (i) => T9AMapMarker(
+            latitude: i.latitude!,
+            longitude: i.longitude!,
+            icon: i.icon,
+          ),
+        )
+        .toList();
+
+    return BookMapPreview(
+      latitude: withCoords.isNotEmpty ? withCoords.first.latitude : null,
+      longitude: withCoords.isNotEmpty ? withCoords.first.longitude : null,
+      markers: markers,
+      locationLabel: withCoords.isNotEmpty
+          ? '${withCoords.first.name} (${withCoords.first.distance})'
+          : 'Location coordinates unavailable',
+      onTap: onMapTap,
     );
   }
 }
@@ -160,8 +184,21 @@ class BookAvailabilityItemCard extends StatelessWidget {
 
 class BookMapPreview extends StatelessWidget {
   final VoidCallback onTap;
+  final String locationLabel;
+  final double? latitude;
+  final double? longitude;
+  final List<T9AMapMarker> markers;
 
-  const BookMapPreview({super.key, required this.onTap});
+  const BookMapPreview({
+    super.key,
+    required this.onTap,
+    this.locationLabel = 'Location coordinates unavailable',
+    this.latitude,
+    this.longitude,
+    this.markers = const [],
+  });
+
+  bool get _hasCoordinates => latitude != null && longitude != null;
 
   @override
   Widget build(BuildContext context) {
@@ -180,86 +217,101 @@ class BookMapPreview extends StatelessWidget {
             color: colors.outlineVariant.withValues(alpha: 0.45),
           ),
         ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: MapPatternPainter(
-                  lineColor: colors.outlineVariant.withValues(alpha: 0.45),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: !_hasCoordinates
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.location_off_outlined,
+                      color: colors.outline,
+                      size: 28,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      locationLabel,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                )
+              : Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: T9AMapView(
+                          latitude: latitude!,
+                          longitude: longitude!,
+                          zoom: 13.8,
+                          interactive: false,
+                          markers: markers.isNotEmpty
+                              ? markers
+                              : [
+                                  T9AMapMarker(
+                                    latitude: latitude!,
+                                    longitude: longitude!,
+                                  ),
+                                ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 12,
+                      bottom: 10,
+                      right: 12,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.surface.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x18000000),
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.map_outlined,
+                                color: colors.primary,
+                                size: 14,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  locationLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.onSurface,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ),
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: colors.surface.withValues(alpha: 0.82),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.map_outlined, color: colors.outline, size: 34),
-            ),
-            Positioned(
-              left: 14,
-              bottom: 12,
-              child: Text(
-                'Indiranagar, Bangalore',
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
-  }
-}
-
-class MapPatternPainter extends CustomPainter {
-  final Color lineColor;
-
-  MapPatternPainter({required this.lineColor});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint linePaint = Paint()
-      ..color = lineColor
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-
-    final Path pathOne = Path()
-      ..moveTo(0, size.height * 0.25)
-      ..quadraticBezierTo(
-        size.width * 0.35,
-        size.height * 0.05,
-        size.width,
-        size.height * 0.35,
-      );
-
-    final Path pathTwo = Path()
-      ..moveTo(size.width * 0.1, size.height)
-      ..quadraticBezierTo(
-        size.width * 0.5,
-        size.height * 0.45,
-        size.width * 0.8,
-        0,
-      );
-
-    final Path pathThree = Path()
-      ..moveTo(0, size.height * 0.72)
-      ..lineTo(size.width, size.height * 0.62);
-
-    canvas
-      ..drawPath(pathOne, linePaint)
-      ..drawPath(pathTwo, linePaint)
-      ..drawPath(pathThree, linePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return false;
   }
 }

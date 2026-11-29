@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/location/map_launcher.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/navigation/app_routes.dart';
 import '../../../core/navigation/route_guards.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../core/utils/share_service.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/t9a_map_modal.dart';
+import '../../../shared/presentation/components/t9a_map_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import 'providers/book_details_controller.dart';
@@ -150,12 +155,111 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     AppNavigator.maybePop(context);
   }
 
-  void _handleShare() {
-    context.showInfoSnackBar('Share integration pending');
+  Future<void> _handleShare(BookDetails? book) async {
+    final title =
+        (book != null && book.title.trim().isNotEmpty)
+            ? book.title.trim()
+            : widget.bookTitle.trim();
+    final author =
+        (book != null && book.author.trim().isNotEmpty)
+            ? book.author.trim()
+            : widget.author.trim();
+    final listingId = book?.listingId ?? widget.listingId;
+
+    if (title.isEmpty) {
+      context.showWarningSnackBar('Book details are still loading.');
+      return;
+    }
+
+    final shareUri = Uri.https('tknowage.in', AppRoutes.bookDetails, {
+      'id': '$listingId',
+      'title': title,
+      if (author.isNotEmpty) 'author': author,
+    });
+    final priceParts = <String>[
+      if (book != null && book.isRentable && book.rentPrice > 0)
+        'Rent ${book.formattedRentPrice}',
+      if (book != null && book.isPurchasable && book.buyPrice > 0)
+        'Buy ${book.formattedBuyPrice}',
+    ];
+    final byline = author.isNotEmpty ? ' by $author' : '';
+    final pricing = priceParts.isNotEmpty ? ' (${priceParts.join(' | ')})' : '';
+    final shareText = 'Check out "$title"$byline on T9A$pricing\n$shareUri';
+
+    final outcome = await ref.read(shareServiceProvider).shareText(
+          text: shareText,
+          subject: '$title on T9A',
+        );
+    if (!mounted) return;
+
+    switch (outcome) {
+      case ShareOutcome.shared:
+      case ShareOutcome.dismissed:
+        break;
+      case ShareOutcome.copiedToClipboard:
+        context.showInfoSnackBar('Book link copied to clipboard');
+      case ShareOutcome.unavailable:
+        context.showErrorSnackBar('Unable to share on this device');
+    }
   }
 
   Future<void> _handleRefresh() async {
     await ref.read(bookDetailsControllerProvider(_query).notifier).refresh();
+  }
+
+  void _openPickupMap(BookDetails book, List<AvailabilityItem> items) {
+    final withCoords = items.where((i) => i.hasCoordinates).toList();
+    final List<T9AMapMarker> markers;
+    final double centerLat;
+    final double centerLng;
+
+    if (withCoords.isNotEmpty) {
+      centerLat = withCoords.first.latitude!;
+      centerLng = withCoords.first.longitude!;
+      markers = withCoords
+          .map(
+            (i) => T9AMapMarker(
+              latitude: i.latitude!,
+              longitude: i.longitude!,
+              label: i.name,
+              icon: i.icon,
+            ),
+          )
+          .toList();
+    } else if (book.hasCoordinates) {
+      centerLat = book.latitude!;
+      centerLng = book.longitude!;
+      markers = [
+        T9AMapMarker(
+          latitude: centerLat,
+          longitude: centerLng,
+          label: book.title,
+        ),
+      ];
+    } else {
+      context.showWarningSnackBar(
+        'Location coordinates are unavailable for this listing.',
+      );
+      return;
+    }
+
+    showT9AInteractiveMapSheet(
+      context,
+      title: 'Pickup Locations — ${book.title}',
+      latitude: centerLat,
+      longitude: centerLng,
+      markers: markers,
+    );
+  }
+
+  Future<void> _handleDirectionsTap(AvailabilityItem item) {
+    return openDirectionsWithFeedback(
+      context,
+      ref.read(mapLauncherProvider),
+      latitude: item.latitude,
+      longitude: item.longitude,
+      placeName: item.name,
+    );
   }
 
   @override
@@ -170,7 +274,8 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       onRefresh: _handleRefresh,
       actions: [
         IconButton(
-          onPressed: _handleShare,
+          tooltip: 'Share book',
+          onPressed: () => _handleShare(bookDetailsState.valueOrNull),
           icon: Icon(Icons.share_outlined, color: colors.primary),
         ),
       ],
@@ -247,12 +352,8 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
               const SizedBox(height: 20),
               BookAvailabilityCard(
                 items: availabilityItems,
-                onDirectionsTap: (item) {
-                  context.showInfoSnackBar(
-                    'Opening directions for ${item.name}',
-                  );
-                },
-                onMapTap: () => context.showInfoSnackBar('Opening map'),
+                onDirectionsTap: _handleDirectionsTap,
+                onMapTap: () => _openPickupMap(book, availabilityItems),
               ),
             ],
           );
@@ -288,12 +389,8 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
             Expanded(
               child: BookAvailabilityCard(
                 items: availabilityItems,
-                onDirectionsTap: (item) {
-                  context.showInfoSnackBar(
-                    'Opening directions for ${item.name}',
-                  );
-                },
-                onMapTap: () => context.showInfoSnackBar('Opening map'),
+                onDirectionsTap: _handleDirectionsTap,
+                onMapTap: () => _openPickupMap(book, availabilityItems),
               ),
             ),
           ],

@@ -5,6 +5,8 @@ class CafeItem {
   final String books;
   final String badge;
   final String imageUrl;
+  final double? latitude;
+  final double? longitude;
 
   const CafeItem({
     required this.name,
@@ -13,7 +15,11 @@ class CafeItem {
     required this.books,
     required this.badge,
     required this.imageUrl,
+    this.latitude,
+    this.longitude,
   });
+
+  bool get hasCoordinates => latitude != null && longitude != null;
 
   CafeItem copyWith({
     String? name,
@@ -22,6 +28,8 @@ class CafeItem {
     String? books,
     String? badge,
     String? imageUrl,
+    double? latitude,
+    double? longitude,
   }) {
     return CafeItem(
       name: name ?? this.name,
@@ -30,6 +38,8 @@ class CafeItem {
       books: books ?? this.books,
       badge: badge ?? this.badge,
       imageUrl: imageUrl ?? this.imageUrl,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 
@@ -40,6 +50,8 @@ class CafeItem {
     'books': books,
     'badge': badge,
     'imageUrl': imageUrl,
+    if (latitude != null) 'latitude': latitude,
+    if (longitude != null) 'longitude': longitude,
   };
 
   factory CafeItem.fromJson(Map<String, dynamic> json) => CafeItem(
@@ -49,6 +61,8 @@ class CafeItem {
     books: json['books'] as String,
     badge: json['badge'] as String,
     imageUrl: json['imageUrl'] as String,
+    latitude: (json['latitude'] as num?)?.toDouble(),
+    longitude: (json['longitude'] as num?)?.toDouble(),
   );
 
   @override
@@ -61,9 +75,19 @@ class CafeItem {
           rating == other.rating &&
           books == other.books &&
           badge == other.badge &&
-          imageUrl == other.imageUrl;
+          imageUrl == other.imageUrl &&
+          latitude == other.latitude &&
+          longitude == other.longitude;
 
   @override
-  int get hashCode =>
-      Object.hash(name, address, rating, books, badge, imageUrl);
+  int get hashCode => Object.hash(
+    name,
+    address,
+    rating,
+    books,
+    badge,
+    imageUrl,
+    latitude,
+    longitude,
+  );
 }

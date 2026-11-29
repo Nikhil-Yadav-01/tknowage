@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_network_images.dart';
 import '../../../core/design/app_sizes.dart';
+import '../../../core/location/map_launcher.dart';
 import '../../../core/storage/app_preferences_provider.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/t9a_map_modal.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
@@ -236,7 +238,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onItemTap: _onDashboardItemTap,
               ),
               HomeHeroBanner(
-                onJoinClubTap: () => _showMessage('Club membership selected.'),
+                onJoinClubTap: () => AppNavigator.toMembershipPlans(context),
               ),
               ContinueReadingSection(
                 book: feed.continueReadingBook,
@@ -273,7 +275,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               PartnerCafesSection(
                 cafes: feed.partnerCafes,
-                onCafeTap: (cafe) => _showMessage('Opening ${cafe.name}.'),
+                onCafeTap: (cafe) {
+                  openDirectionsWithFeedback(
+                    context,
+                    ref.read(mapLauncherProvider),
+                    latitude: cafe.latitude,
+                    longitude: cafe.longitude,
+                    placeName: cafe.name,
+                  );
+                },
               ),
               AffordableReadsSection(
                 books: feed.affordableBooks,

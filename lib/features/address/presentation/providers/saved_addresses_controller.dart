@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/app_network_images.dart';
 import '../../data/repositories/address_repository_provider.dart';
 import '../../domain/models/saved_address.dart';
 import '../../domain/models/saved_addresses_feed_data.dart';
@@ -19,10 +18,7 @@ class SavedAddressesController
   @override
   FutureOr<SavedAddressesFeedData> build() async {
     final addresses = await _repository.getSavedAddresses();
-    return SavedAddressesFeedData(
-      addresses: addresses,
-      mapImageUrl: AppNetworkImages.mapSavedAddress,
-    );
+    return SavedAddressesFeedData(addresses: addresses);
   }
 
   /// Updates the real-time search filter query.
@@ -139,7 +135,6 @@ class SavedAddressesController
       return SavedAddressesFeedData(
         addresses: addresses,
         searchQuery: current?.searchQuery ?? '',
-        mapImageUrl: AppNetworkImages.mapSavedAddress,
       );
     });
   }

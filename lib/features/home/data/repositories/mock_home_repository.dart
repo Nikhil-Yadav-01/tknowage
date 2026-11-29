@@ -125,6 +125,8 @@ class MockHomeRepository implements HomeRepository {
           books: '120+ Books',
           badge: 'Open Now',
           imageUrl: AppNetworkImages.cafeCoffeeCup,
+          latitude: 12.9352,
+          longitude: 77.6245,
         ),
         CafeItem(
           name: 'Blue Tokai Books',
@@ -133,6 +135,8 @@ class MockHomeRepository implements HomeRepository {
           books: '300+ Books',
           badge: 'Member Favorite',
           imageUrl: AppNetworkImages.cafeBlueTokaiBooks,
+          latitude: 12.9784,
+          longitude: 77.6408,
         ),
       ],
       affordableBooks: const [

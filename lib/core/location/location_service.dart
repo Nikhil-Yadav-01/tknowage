@@ -43,6 +43,8 @@ class LocationFetchResult {
 /// Abstract GPS + reverse-geocoding contract for testability.
 abstract class LocationService {
   Future<LocationFetchResult> fetchCurrentLocation();
+  Future<LocationFetchResult> reverseGeocode(double latitude, double longitude);
+  Future<LocationFetchResult?> searchAddress(String query);
   Future<bool> openLocationSettings();
   Future<bool> openAppSettings();
 }
@@ -96,6 +98,34 @@ class GeolocatorLocationService implements LocationService {
       );
     }
 
+    return _buildResultFromCoordinates(position.latitude, position.longitude);
+  }
+
+  @override
+  Future<LocationFetchResult> reverseGeocode(
+    double latitude,
+    double longitude,
+  ) =>
+      _buildResultFromCoordinates(latitude, longitude);
+
+  @override
+  Future<LocationFetchResult?> searchAddress(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      final matches = await locationFromAddress(trimmed);
+      if (matches.isEmpty) return null;
+      final first = matches.first;
+      return _buildResultFromCoordinates(first.latitude, first.longitude);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<LocationFetchResult> _buildResultFromCoordinates(
+    double latitude,
+    double longitude,
+  ) async {
     String? city;
     String? stateName;
     String? pincode;
@@ -103,10 +133,7 @@ class GeolocatorLocationService implements LocationService {
     final List<String> missingFields = [];
 
     try {
-      final placemarks = await placemarkFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
+      final placemarks = await placemarkFromCoordinates(latitude, longitude);
       if (placemarks.isNotEmpty) {
         final place = placemarks.first;
         city = _firstNonEmpty([
@@ -136,8 +163,8 @@ class GeolocatorLocationService implements LocationService {
 
     return LocationFetchResult(
       status: LocationFetchStatus.success,
-      latitude: position.latitude,
-      longitude: position.longitude,
+      latitude: latitude,
+      longitude: longitude,
       city: city,
       stateName: stateName,
       pincode: pincode,

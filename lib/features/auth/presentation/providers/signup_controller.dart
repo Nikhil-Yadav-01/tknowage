@@ -217,6 +217,66 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
     );
   }
 
+  /// Updates map coordinates from a user map drag/tap and reverse-geocodes address.
+  Future<void> pickMapCoordinates(double latitude, double longitude) async {
+    updateCoordinates(latitude: latitude, longitude: longitude);
+    try {
+      final result = await ref
+          .read(locationServiceProvider)
+          .reverseGeocode(latitude, longitude);
+      state = state.copyWith(
+        latitude: latitude,
+        longitude: longitude,
+        city: (result.city?.isNotEmpty ?? false) ? result.city : state.city,
+        stateName: (result.stateName?.isNotEmpty ?? false)
+            ? result.stateName
+            : state.stateName,
+        pincode:
+            (result.pincode?.isNotEmpty ?? false) ? result.pincode : state.pincode,
+        address: (result.addressLine?.isNotEmpty ?? false)
+            ? result.addressLine
+            : state.address,
+        locationSearchText: (result.addressLine?.isNotEmpty ?? false)
+            ? result.addressLine
+            : state.locationSearchText,
+        locationMissingFields: result.missingFields,
+      );
+    } catch (_) {
+      // Keep picked coordinates cleanly when reverse geocoding is offline
+    }
+  }
+
+  /// Searches for a typed address and recenters Step 4 map on resolved coordinates.
+  Future<void> searchMapLocation(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    updateLocationSearch(trimmed);
+
+    try {
+      final result = await ref.read(locationServiceProvider).searchAddress(trimmed);
+      if (result == null || !result.hasCoordinates) return;
+      state = state.copyWith(
+        latitude: result.latitude,
+        longitude: result.longitude,
+        city: (result.city?.isNotEmpty ?? false) ? result.city : state.city,
+        stateName: (result.stateName?.isNotEmpty ?? false)
+            ? result.stateName
+            : state.stateName,
+        pincode:
+            (result.pincode?.isNotEmpty ?? false) ? result.pincode : state.pincode,
+        address: (result.addressLine?.isNotEmpty ?? false)
+            ? result.addressLine
+            : trimmed,
+        locationSearchText: (result.addressLine?.isNotEmpty ?? false)
+            ? result.addressLine
+            : trimmed,
+        locationMissingFields: result.missingFields,
+      );
+    } catch (_) {
+      // Preserve text search query even when offline
+    }
+  }
+
   void toggleCategory(String category) {
     final updated = Set<String>.from(state.selectedCategories);
     if (updated.contains(category)) {

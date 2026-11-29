@@ -119,8 +119,18 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
             return Stack(
               children: [
                 ConfirmLocationMap(
-                  mapImage: data.mapImageUrl,
+                  latitude: data.latitude,
+                  longitude: data.longitude,
                   isSatellite: data.isSatelliteView,
+                  onCenterChanged: (lat, lng) {
+                    ref
+                        .read(
+                          confirmLocationControllerProvider(
+                            widget.initialAddress,
+                          ).notifier,
+                        )
+                        .updateCoordinates(lat, lng);
+                  },
                 ),
                 Positioned(
                   top: 0,
@@ -129,7 +139,7 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                   child: ConfirmLocationTopBar(
                     onBack: () => AppNavigator.maybePop(context),
                     onAddLocation: () =>
-                        context.showInfoSnackBar('Select a location on the map'),
+                        context.showInfoSnackBar('Drag the map to position pin'),
                   ),
                 ),
                 Positioned(
@@ -146,7 +156,7 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                                 widget.initialAddress,
                               ).notifier,
                             )
-                            .updateAddress(value.trim());
+                            .searchAddress(value.trim());
                       }
                     },
                   ),

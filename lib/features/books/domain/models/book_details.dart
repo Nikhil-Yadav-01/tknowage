@@ -30,6 +30,8 @@ class BookDetails {
   final bool isFavorite;
   final List<BookReview> reviews;
   final List<BookAvailabilityLocation> availabilityLocations;
+  final double? latitude;
+  final double? longitude;
 
   const BookDetails({
     required this.id,
@@ -60,7 +62,11 @@ class BookDetails {
     this.isFavorite = false,
     this.reviews = const [],
     this.availabilityLocations = const [],
+    this.latitude,
+    this.longitude,
   });
+
+  bool get hasCoordinates => latitude != null && longitude != null;
 
   String get formattedBuyPrice => '₹${buyPrice.toInt()}';
   String get formattedRentPrice => '₹${rentPrice.toInt()}/day';
@@ -99,6 +105,8 @@ class BookDetails {
     bool? isFavorite,
     List<BookReview>? reviews,
     List<BookAvailabilityLocation>? availabilityLocations,
+    double? latitude,
+    double? longitude,
   }) {
     return BookDetails(
       id: id ?? this.id,
@@ -130,6 +138,8 @@ class BookDetails {
       reviews: reviews ?? this.reviews,
       availabilityLocations:
           availabilityLocations ?? this.availabilityLocations,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 
@@ -164,6 +174,8 @@ class BookDetails {
       'reviews': reviews.map((r) => r.toJson()).toList(),
       'availabilityLocations':
           availabilityLocations.map((l) => l.toJson()).toList(),
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
     };
   }
 
@@ -207,6 +219,8 @@ class BookDetails {
                   e as Map<String, dynamic>))
               .toList() ??
           const [],
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
     );
   }
 

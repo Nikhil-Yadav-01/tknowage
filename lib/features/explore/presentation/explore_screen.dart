@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // import '../../../core/constants/app_network_images.dart';
+import '../../../core/location/map_launcher.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/t9a_map_modal.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../domain/models/explore_feed_data.dart';
 import 'providers/explore_controller.dart';
@@ -189,7 +191,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       _showMessage('Opening ${item.name}.');
                     },
                     onDirectionTap: (item) {
-                      _showMessage('Opening directions for ${item.name}.');
+                      openDirectionsWithFeedback(
+                        context,
+                        ref.read(mapLauncherProvider),
+                        latitude: item.latitude,
+                        longitude: item.longitude,
+                        placeName: item.name,
+                      );
                     },
                   ),
                   ExploreAffordableSection(

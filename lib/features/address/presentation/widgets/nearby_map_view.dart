@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
-import '../../../../core/utils/context_extensions.dart';
 
+import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/t9a_map_view.dart';
+
+/// Compact live map preview card on Saved Addresses opening [ConfirmLocationScreen].
 class NearbyMapView extends StatelessWidget {
-  final String mapImage;
+  final double latitude;
+  final double longitude;
   final VoidCallback onTap;
 
-  const NearbyMapView({super.key, required this.mapImage, required this.onTap});
+  const NearbyMapView({
+    super.key,
+    this.latitude = 12.9352,
+    this.longitude = 77.6245,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -25,34 +34,23 @@ class NearbyMapView extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (mapImage.isNotEmpty)
-              Image.network(
-                mapImage,
-                fit: BoxFit.cover,
-                color: colors.surface.withAlpha(115),
-                colorBlendMode: BlendMode.lighten,
-                errorBuilder: (_, _, _) {
-                  return ColoredBox(
-                    color: colors.surfaceContainer,
-                    child: Center(
-                      child: Icon(Icons.map_outlined, color: primary, size: 52),
-                    ),
-                  );
-                },
-              )
-            else
-              ColoredBox(
-                color: colors.surfaceContainer,
-                child: Center(
-                  child: Icon(Icons.map_outlined, color: primary, size: 52),
-                ),
+            IgnorePointer(
+              child: T9AMapView(
+                latitude: latitude,
+                longitude: longitude,
+                zoom: 13.5,
+                interactive: false,
+                markers: [
+                  T9AMapMarker(latitude: latitude, longitude: longitude),
+                ],
               ),
+            ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
-                  colors: [colors.surface.withAlpha(220), Colors.transparent],
+                  colors: [colors.surface.withAlpha(190), Colors.transparent],
                 ),
               ),
             ),

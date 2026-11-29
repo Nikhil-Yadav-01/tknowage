@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
 
+import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/presentation/components/t9a_map_view.dart';
+
+/// Interactive real map viewport with a centered pin for picking a delivery address.
 class ConfirmLocationMap extends StatelessWidget {
-  final String mapImage;
+  final double latitude;
+  final double longitude;
   final bool isSatellite;
+  final void Function(double latitude, double longitude)? onCenterChanged;
 
   const ConfirmLocationMap({
     super.key,
-    required this.mapImage,
+    required this.latitude,
+    required this.longitude,
     this.isSatellite = false,
+    this.onCenterChanged,
   });
 
   @override
@@ -17,76 +24,53 @@ class ConfirmLocationMap extends StatelessWidget {
 
     return Stack(
       children: [
-        // MAP BACKGROUND
         Positioned.fill(
-          child: mapImage.isNotEmpty
-              ? Image.network(
-                  mapImage,
-                  fit: BoxFit.cover,
-                  color: isSatellite
-                      ? Colors.black.withAlpha(70)
-                      : Colors.white.withAlpha(35),
-                  colorBlendMode:
-                      isSatellite ? BlendMode.darken : BlendMode.lighten,
-                  errorBuilder: (_, _, _) {
-                    return ColoredBox(
-                      color: isSatellite
-                          ? const Color(0xFF1E293B)
-                          : const Color(0xFFE4E9EE),
-                      child: const Center(
-                        child:
-                            Icon(Icons.map_outlined, color: primary, size: 80),
-                      ),
-                    );
-                  },
-                )
-              : ColoredBox(
-                  color: isSatellite
-                      ? const Color(0xFF1E293B)
-                      : const Color(0xFFE4E9EE),
-                  child: const Center(
-                    child: Icon(Icons.map_outlined, color: primary, size: 80),
-                  ),
-                ),
+          child: T9AMapView(
+            latitude: latitude,
+            longitude: longitude,
+            zoom: 15.5,
+            isSatellite: isSatellite,
+            onCenterChanged: onCenterChanged,
+          ),
         ),
-
-        // CENTER LOCATION PIN
-        Center(
-          child: Transform.translate(
-            offset: const Offset(0, -90),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: primary,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 4),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x4400658E),
-                        blurRadius: 16,
-                        offset: Offset(0, 7),
-                      ),
-                    ],
+        IgnorePointer(
+          child: Center(
+            child: Transform.translate(
+              offset: const Offset(0, -90),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(
+                      color: primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 4),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x4400658E),
+                          blurRadius: 16,
+                          offset: Offset(0, 7),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.location_on,
+                      size: 30,
+                      color: Colors.white,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.location_on,
-                    size: 30,
-                    color: Colors.white,
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 9,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: primary.withAlpha(90),
+                      borderRadius: BorderRadius.circular(50),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  width: 9,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: primary.withAlpha(90),
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

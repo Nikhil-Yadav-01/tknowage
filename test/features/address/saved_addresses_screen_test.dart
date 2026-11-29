@@ -18,6 +18,7 @@ import 'package:tknowage/features/address/presentation/widgets/address_form_shee
 import 'package:tknowage/features/address/presentation/widgets/nearby_map_view.dart';
 import 'package:tknowage/features/address/presentation/widgets/saved_addresses_loading_skeleton.dart';
 import 'package:tknowage/shared/presentation/components/error_view.dart';
+import 'package:tknowage/shared/presentation/components/t9a_map_view.dart';
 
 class DelayedAddressRepository extends MockAddressRepository {
   final Completer<List<SavedAddress>> completer =
@@ -82,7 +83,11 @@ Widget createSavedAddressesScreenTestApp({
 }
 
 void main() {
-  setUpAll(() => HttpOverrides.global = null);
+  setUpAll(() {
+    HttpOverrides.global = null;
+    T9AMapConfig.enableOfflineTestTiles();
+  });
+  tearDownAll(T9AMapConfig.reset);
 
   group('SavedAddressesScreen Widget Tests', () {
     testWidgets('renders loading skeleton while addresses are loading',

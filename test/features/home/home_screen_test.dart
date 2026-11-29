@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/location/map_launcher.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/storage/app_preferences_provider.dart';
@@ -55,6 +56,7 @@ class _TestHomeNavigationService extends Fake
   int toRentalHistoryCalls = 0;
   int toWalletCalls = 0;
   int toNotificationsCalls = 0;
+  int toMembershipPlansCalls = 0;
 
   @override
   void toMyBooks(BuildContext context) {
@@ -74,6 +76,11 @@ class _TestHomeNavigationService extends Fake
   @override
   void toNotifications(BuildContext context) {
     toNotificationsCalls++;
+  }
+
+  @override
+  void toMembershipPlans(BuildContext context) {
+    toMembershipPlansCalls++;
   }
 }
 
@@ -301,6 +308,72 @@ void main() {
       await tester.tap(find.byIcon(Icons.notifications_outlined));
       await tester.pump();
       expect(testNav.toNotificationsCalls, 2);
+    });
+
+    testWidgets('tapping partner cafe launches external directions with repo coords',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Uri? launchedUri;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            homeRepositoryProvider.overrideWithValue(
+              MockHomeRepository(latency: Duration.zero),
+            ),
+            mapLauncherProvider.overrideWithValue(
+              UrlLauncherMapLauncher(
+                launchOverride: (uri, _) async {
+                  launchedUri = uri;
+                  return true;
+                },
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final cafeFinder = find.text('The Coffee Cup');
+      await tester.ensureVisible(cafeFinder);
+      await tester.tap(cafeFinder);
+      await tester.pump();
+
+      expect(launchedUri.toString(), contains('12.935200'));
+      expect(launchedUri.toString(), contains('77.624500'));
+    });
+
+    testWidgets('tapping Join Club navigates to MembershipPlans screen',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final testNav = _TestHomeNavigationService();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      await tester.pumpWidget(
+        createHomeScreenTestApp(
+          repository: MockHomeRepository(latency: Duration.zero),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Join Club'));
+      await tester.pump();
+
+      expect(testNav.toMembershipPlansCalls, 1);
     });
   });
 }

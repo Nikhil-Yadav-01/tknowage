@@ -49,13 +49,6 @@ class AppNetworkImages {
   static const String cafeBlueTokaiBooks =
       'https://lh3.googleusercontent.com/aida-public/AB6AXuCFwiWHK-fubbkKdh1nWtWexU6DezPSPIxST6ZUnngJvsIbQsgkw265O3HiN5JbjkORHxIMBgi2I9E93lpUacL82tfhU5oP2i3QYia2ccZME4vQtcohOa13gNu6oZQfOqMbqaI7ipJ3_BkBMTw_B1XIvB4WYdtlGuFiQrNLpJxy9Fms4PjlYRT5S3DAdJch5Jk5ZG0Tg-vE3ygKhLx43Wlm0XgE1elUFpX381XE7XjYHz4i3ei1O8S7Zx0gebw4pgTfDbrAVMB5N76e';
 
-  // Maps
-  static const String mapSavedAddress =
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuD0iOIP0_BkkSf0pnlNgCxFnNj2OLqH5kMkGJlIuIE-0tzP5-fYL-6h6lrNfOOMapwJ40AOgb3019NbAWtOgyaMLOEpoqW0y_zdXjrhkpqe0gz3gb6C4F3dXXdCOPILY53HDsP9s-51z6R_bCjUz-S4p1Fp5S1VzvIRhU6t69pMkRvK3AP-P09W0h7DVLAB-l8A4jugcC3EqwtZZFVmVfFv-c8sY3jNDNnVWNUDpFlyrMrMWiY31KWStA';
-
-  static const String mapConfirmLocation =
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuAnSFyBdNDOMJYmeeR0C5CKURBNgmCUcA5TIL8KaH13kXxvPrp-M_5TIMN3di3NbcjTiGf9yeaGDJ82Ob_KOyybgPwlT38-_BqJliumvPHcoZEGwnfHDWMCUz_nf84648IUciUJKcfy9mR4XtkpkSxON2yUrb3dqeotXS6nni9zD2h3YC0yeAtGHT15dQj_Wx-5tutllhS8mANlJYrVJmdXOSxf8ZijRYx_whJTR2r4rVjXd5o0x-rW4w';
-
   /// Resolves the canonical public cover image URL for a given book title.
   /// Falls back to [bookAtomicHabits] if no specific title match is found.
   static String coverForTitle(String? title) {

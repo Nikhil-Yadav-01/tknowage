@@ -6,6 +6,8 @@ class CafeItem {
   final String description;
   final String books;
   final String imageUrl;
+  final double? latitude;
+  final double? longitude;
 
   const CafeItem({
     required this.name,
@@ -14,7 +16,11 @@ class CafeItem {
     required this.description,
     required this.books,
     required this.imageUrl,
+    this.latitude,
+    this.longitude,
   });
+
+  bool get hasCoordinates => latitude != null && longitude != null;
 
   CafeItem copyWith({
     String? name,
@@ -23,6 +29,8 @@ class CafeItem {
     String? description,
     String? books,
     String? imageUrl,
+    double? latitude,
+    double? longitude,
   }) {
     return CafeItem(
       name: name ?? this.name,
@@ -31,6 +39,8 @@ class CafeItem {
       description: description ?? this.description,
       books: books ?? this.books,
       imageUrl: imageUrl ?? this.imageUrl,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 
@@ -41,6 +51,8 @@ class CafeItem {
     'description': description,
     'books': books,
     'imageUrl': imageUrl,
+    if (latitude != null) 'latitude': latitude,
+    if (longitude != null) 'longitude': longitude,
   };
 
   factory CafeItem.fromJson(Map<String, dynamic> json) => CafeItem(
@@ -50,6 +62,8 @@ class CafeItem {
     description: json['description'] as String,
     books: json['books'] as String,
     imageUrl: json['imageUrl'] as String,
+    latitude: (json['latitude'] as num?)?.toDouble(),
+    longitude: (json['longitude'] as num?)?.toDouble(),
   );
 
   @override
@@ -62,7 +76,9 @@ class CafeItem {
           rating == other.rating &&
           description == other.description &&
           books == other.books &&
-          imageUrl == other.imageUrl;
+          imageUrl == other.imageUrl &&
+          latitude == other.latitude &&
+          longitude == other.longitude;
 
   @override
   int get hashCode => Object.hash(
@@ -72,5 +88,7 @@ class CafeItem {
     description,
     books,
     imageUrl,
+    latitude,
+    longitude,
   );
 }

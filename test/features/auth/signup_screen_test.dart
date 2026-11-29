@@ -13,6 +13,7 @@ import 'package:tknowage/features/auth/presentation/signup_screen.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
+import 'package:tknowage/shared/presentation/components/t9a_map_view.dart';
 
 class TestSignupNavigationService extends Fake implements AppNavigationService {
   String? lastPushedPath;
@@ -221,6 +222,9 @@ class _TestSignupController extends SignupController {
 
 void main() {
   group('SignupStep1Screen Widget Tests', () {
+    setUpAll(T9AMapConfig.enableOfflineTestTiles);
+    tearDownAll(T9AMapConfig.reset);
+
     late MockAuthRepository mockRepository;
     late TestSignupNavigationService testNav;
     late AppNavigationService previousService;
@@ -387,6 +391,7 @@ void main() {
       ));
       await tester.pump();
 
+      expect(find.byType(T9AMapView), findsOneWidget);
       await tester.tap(find.text('Confirm Location'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));

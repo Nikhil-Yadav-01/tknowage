@@ -1,20 +1,68 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/core/location/location_service.dart';
 import 'package:tknowage/features/address/data/repositories/address_repository_provider.dart';
 import 'package:tknowage/features/address/data/repositories/mock_address_repository.dart';
 import 'package:tknowage/features/address/presentation/providers/confirm_location_controller.dart';
 
+class _MockLocationService implements LocationService {
+  LocationFetchResult liveResult = const LocationFetchResult(
+    status: LocationFetchStatus.success,
+    latitude: 12.9716,
+    longitude: 77.5946,
+    city: 'Bengaluru',
+    stateName: 'Karnataka',
+    pincode: '560001',
+    addressLine: 'MG Road, Bengaluru, Karnataka',
+  );
+
+  @override
+  Future<LocationFetchResult> fetchCurrentLocation() async => liveResult;
+
+  @override
+  Future<LocationFetchResult> reverseGeocode(
+    double latitude,
+    double longitude,
+  ) async =>
+      LocationFetchResult(
+        status: LocationFetchStatus.success,
+        latitude: latitude,
+        longitude: longitude,
+        addressLine: 'Indiranagar, Bengaluru ($latitude, $longitude)',
+      );
+
+  @override
+  Future<LocationFetchResult?> searchAddress(String query) async {
+    if (query.trim().isEmpty) return null;
+    return LocationFetchResult(
+      status: LocationFetchStatus.success,
+      latitude: 19.0760,
+      longitude: 72.8777,
+      addressLine: '$query, Mumbai, Maharashtra',
+    );
+  }
+
+  @override
+  Future<bool> openLocationSettings() async => true;
+
+  @override
+  Future<bool> openAppSettings() async => true;
+}
+
 void main() {
   group('ConfirmLocationController Tests', () {
     late MockAddressRepository repository;
+    late _MockLocationService locationService;
     late ProviderContainer container;
 
     setUp(() {
       repository = MockAddressRepository();
+      locationService = _MockLocationService();
       container = ProviderContainer(
         overrides: [
           addressRepositoryProvider.overrideWithValue(repository),
+          locationServiceProvider.overrideWithValue(locationService),
         ],
       );
     });
@@ -97,19 +145,39 @@ void main() {
       expect(state.isSatelliteView, false);
     });
 
-    test('fetchLiveLocation updates selectedAddress and resets isLocating',
+    test('fetchLiveLocation updates coordinates, selectedAddress and resets isLocating',
         () async {
       await container.read(confirmLocationControllerProvider(null).future);
       final controller =
           container.read(confirmLocationControllerProvider(null).notifier);
 
       final liveAddr = await controller.fetchLiveLocation();
-      expect(liveAddr, contains('Latitude: 40.7589'));
-      expect(liveAddr, contains('Longitude: -73.9851'));
+      expect(liveAddr, 'MG Road, Bengaluru, Karnataka');
 
       final state = container.read(confirmLocationControllerProvider(null)).value!;
       expect(state.selectedAddress, liveAddr);
+      expect(state.latitude, 12.9716);
+      expect(state.longitude, 77.5946);
       expect(state.isLocating, false);
+    });
+
+    test('updateCoordinates and searchAddress move map and resolve address',
+        () async {
+      await container.read(confirmLocationControllerProvider(null).future);
+      final controller =
+          container.read(confirmLocationControllerProvider(null).notifier);
+
+      await controller.updateCoordinates(13.0827, 80.2707);
+      var state = container.read(confirmLocationControllerProvider(null)).value!;
+      expect(state.latitude, 13.0827);
+      expect(state.longitude, 80.2707);
+      expect(state.selectedAddress, contains('Indiranagar, Bengaluru'));
+
+      await controller.searchAddress('Marine Drive');
+      state = container.read(confirmLocationControllerProvider(null)).value!;
+      expect(state.latitude, 19.0760);
+      expect(state.longitude, 72.8777);
+      expect(state.selectedAddress, contains('Marine Drive'));
     });
 
     test('submitAddress returns payload on valid fields', () async {

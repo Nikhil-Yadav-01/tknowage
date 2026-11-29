@@ -72,12 +72,16 @@ class MockBookDetailsRepository implements BookDetailsRepository {
         name: 'Blue Tokai',
         distance: '0.8 km away',
         type: 'cafe',
+        latitude: 12.9784,
+        longitude: 77.6408,
       ),
       BookAvailabilityLocation(
         id: 'loc-002',
         name: 'Third Wave Coffee',
         distance: '1.2 km away',
         type: 'cafe',
+        latitude: 12.9352,
+        longitude: 77.6245,
       ),
     ],
   );

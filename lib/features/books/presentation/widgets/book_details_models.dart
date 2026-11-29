@@ -9,12 +9,18 @@ class AvailabilityItem {
   final String name;
   final String distance;
   final IconData icon;
+  final double? latitude;
+  final double? longitude;
 
   const AvailabilityItem({
     required this.name,
     required this.distance,
     required this.icon,
+    this.latitude,
+    this.longitude,
   });
+
+  bool get hasCoordinates => latitude != null && longitude != null;
 }
 
 extension BookAvailabilityLocationX on BookAvailabilityLocation {
@@ -33,6 +39,8 @@ extension BookAvailabilityLocationX on BookAvailabilityLocation {
       name: name,
       distance: distance,
       icon: icon,
+      latitude: latitude,
+      longitude: longitude,
     );
   }
 }

@@ -3,17 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/core/location/map_launcher.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/route_guards.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/core/utils/share_service.dart';
 import 'package:tknowage/features/books/data/repositories/book_details_repository_provider.dart';
 import 'package:tknowage/features/books/data/repositories/mock_book_details_repository.dart';
+import 'package:tknowage/features/books/domain/models/book_availability_location.dart';
 import 'package:tknowage/features/books/domain/models/book_details.dart';
 import 'package:tknowage/features/books/domain/repositories/book_details_repository.dart';
 import 'package:tknowage/features/books/presentation/book_details_screen.dart';
+import 'package:tknowage/features/books/presentation/widgets/book_availability_section.dart';
 import 'package:tknowage/features/books/presentation/widgets/book_details_loading_skeleton.dart';
 import 'package:tknowage/shared/presentation/components/empty_view.dart';
+import 'package:tknowage/shared/presentation/components/t9a_map_view.dart';
 
 class LoadingBookDetailsRepository implements BookDetailsRepository {
   final Completer<BookDetails> completer;
@@ -86,6 +91,8 @@ void main() {
   }
 
   group('BookDetailsScreen Widget Tests', () {
+    setUpAll(T9AMapConfig.enableOfflineTestTiles);
+    tearDownAll(T9AMapConfig.reset);
     testWidgets('renders loading skeleton when state is loading',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
@@ -188,7 +195,192 @@ void main() {
       expect(find.textContaining('to cart'), findsNothing);
       expect(testNav.bookCartCalled, isTrue);
     });
+
+    testWidgets('tapping BookMapPreview opens interactive pickup map sheet',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(buildTestableScreen());
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final previewFinder = find.byType(BookMapPreview);
+      expect(previewFinder, findsOneWidget);
+      expect(find.byType(T9AMapView), findsOneWidget);
+
+      await tester.ensureVisible(previewFinder);
+      await tester.tap(previewFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pickup Locations — Atomic Habits'), findsOneWidget);
+      expect(find.byType(T9AMapView), findsNWidgets(2));
+    });
+
+    testWidgets('tapping directions launches external maps when coordinates exist and warns when missing',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final spyLauncher = _SpyMapLauncher();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            bookDetailsRepositoryProvider.overrideWithValue(
+              MockBookDetailsRepository(),
+            ),
+            mapLauncherProvider.overrideWithValue(spyLauncher),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookDetailsScreen(
+              listingId: 101,
+              bookTitle: 'Atomic Habits',
+              author: 'James Clear',
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final dirIcon = find.byIcon(Icons.directions_outlined).first;
+      await tester.ensureVisible(dirIcon);
+      await tester.tap(dirIcon);
+      await tester.pump();
+
+      expect(spyLauncher.calls.length, 1);
+      expect(spyLauncher.calls.single.latitude, 12.9784);
+      expect(spyLauncher.calls.single.longitude, 77.6408);
+      expect(spyLauncher.calls.single.label, 'Blue Tokai');
+
+      // Missing coordinates repo -> shows explicit unavailable message & placeholder
+      final missingCoordsLauncher = _SpyMapLauncher();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            bookDetailsRepositoryProvider.overrideWithValue(
+              _MissingCoordsBookDetailsRepository(),
+            ),
+            mapLauncherProvider.overrideWithValue(missingCoordsLauncher),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookDetailsScreen(
+              listingId: 102,
+              bookTitle: 'Atomic Habits',
+              author: 'James Clear',
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Location coordinates unavailable'), findsOneWidget);
+      final missingDirIcon = find.byIcon(Icons.directions_outlined).first;
+      await tester.ensureVisible(missingDirIcon);
+      await tester.tap(missingDirIcon);
+      await tester.pump();
+
+      expect(
+        find.text('Location coordinates are unavailable for Unknown Cafe.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tapping Share invokes ShareService with book title, pricing, and deep link',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final spyShare = _SpyShareService();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            bookDetailsRepositoryProvider.overrideWithValue(
+              MockBookDetailsRepository(),
+            ),
+            shareServiceProvider.overrideWithValue(spyShare),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookDetailsScreen(
+              listingId: 101,
+              bookTitle: 'Atomic Habits',
+              author: 'James Clear',
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byTooltip('Share book'));
+      await tester.pump();
+
+      expect(spyShare.calls.length, 1);
+      expect(spyShare.calls.single.subject, 'Atomic Habits on T9A');
+      expect(spyShare.calls.single.text, contains('Atomic Habits'));
+      expect(spyShare.calls.single.text, contains('James Clear'));
+      expect(spyShare.calls.single.text, contains('https://tknowage.in/books/details'));
+      expect(find.text('Share integration pending'), findsNothing);
+    });
   });
+}
+
+class _SpyShareService implements ShareService {
+  final List<({String text, String? subject})> calls = [];
+
+  @override
+  Future<ShareOutcome> shareText({
+    required String text,
+    String? subject,
+  }) async {
+    calls.add((text: text, subject: subject));
+    return ShareOutcome.shared;
+  }
+}
+
+class _SpyMapLauncher extends Fake implements MapLauncher {
+  final List<({double? latitude, double? longitude, String? label})> calls = [];
+
+  @override
+  Future<MapLaunchStatus> openDirections({
+    required double? latitude,
+    required double? longitude,
+    String? label,
+  }) async {
+    calls.add((latitude: latitude, longitude: longitude, label: label));
+    if (!UrlLauncherMapLauncher.hasValidCoordinates(latitude, longitude)) {
+      return MapLaunchStatus.invalidCoordinates;
+    }
+    return MapLaunchStatus.launched;
+  }
+}
+
+class _MissingCoordsBookDetailsRepository extends MockBookDetailsRepository {
+  @override
+  Future<BookDetails> getBookDetails(
+    String bookTitle, {
+    int? listingId,
+    String? author,
+    double? defaultBuyPrice,
+    double? defaultRentPrice,
+  }) async {
+    return MockBookDetailsRepository.defaultBook.copyWith(
+      availabilityLocations: const [
+        BookAvailabilityLocation(
+          id: 'loc-missing',
+          name: 'Unknown Cafe',
+          distance: 'Distance unavailable',
+          type: 'cafe',
+        ),
+      ],
+    );
+  }
 }
 
 class _TrackingBookDetailsRepository extends MockBookDetailsRepository {

@@ -1,11 +1,14 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../core/constants/app_options.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/t9a_map_view.dart';
 import '../../domain/models/auth_role.dart';
 import 'auth_glass_card.dart';
 import 'auth_text_field.dart';
@@ -691,11 +694,13 @@ class SignupStep3 extends StatelessWidget {
   }
 }
 
-class SignupStep4 extends StatelessWidget {
+class SignupStep4 extends StatefulWidget {
   final TextEditingController locationSearchController;
   final VoidCallback onUseCurrentLocation;
   final VoidCallback onConfirmLocation;
   final VoidCallback? onBack;
+  final void Function(double latitude, double longitude)? onMapPositionChanged;
+  final ValueChanged<String>? onSearchSubmitted;
   final double? latitude;
   final double? longitude;
   final String city;
@@ -708,6 +713,8 @@ class SignupStep4 extends StatelessWidget {
     required this.onUseCurrentLocation,
     required this.onConfirmLocation,
     this.onBack,
+    this.onMapPositionChanged,
+    this.onSearchSubmitted,
     required this.latitude,
     required this.longitude,
     required this.city,
@@ -718,13 +725,49 @@ class SignupStep4 extends StatelessWidget {
   });
 
   @override
+  State<SignupStep4> createState() => _SignupStep4State();
+}
+
+class _SignupStep4State extends State<SignupStep4> {
+  static const double _defaultLat = 12.9716;
+  static const double _defaultLng = 77.5946;
+
+  final MapController _mapController = MapController();
+  double _zoom = 14.5;
+  bool _isSatellite = false;
+
+  double get _effectiveLat => widget.latitude ?? _defaultLat;
+  double get _effectiveLng => widget.longitude ?? _defaultLng;
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  void _changeZoom(double delta) {
+    final nextZoom = (_zoom + delta).clamp(3.0, 18.0);
+    setState(() => _zoom = nextZoom);
+    _mapController.move(LatLng(_effectiveLat, _effectiveLng), nextZoom);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         Expanded(
           child: Stack(
             children: [
-              const Positioned.fill(child: _FakeMap()),
+              Positioned.fill(
+                child: T9AMapView(
+                  latitude: _effectiveLat,
+                  longitude: _effectiveLng,
+                  zoom: _zoom,
+                  isSatellite: _isSatellite,
+                  mapController: _mapController,
+                  onCenterChanged: widget.onMapPositionChanged,
+                ),
+              ),
               Positioned(
                 top: 20,
                 left: 20,
@@ -745,29 +788,41 @@ class SignupStep4 extends StatelessWidget {
                         ),
                         const SizedBox(height: 18),
                         _MapSearchBar(
-                          controller: locationSearchController,
-                          onCurrentLocation: onUseCurrentLocation,
+                          controller: widget.locationSearchController,
+                          onCurrentLocation: widget.onUseCurrentLocation,
+                          onSubmitted: widget.onSearchSubmitted,
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-              const Center(child: _MapPin()),
-              const Positioned(right: 16, bottom: 250, child: _MapControls()),
+              const IgnorePointer(child: Center(child: _MapPin())),
+              Positioned(
+                right: 16,
+                bottom: 24,
+                child: _MapControls(
+                  isSatellite: _isSatellite,
+                  onCurrentLocation: widget.onUseCurrentLocation,
+                  onToggleSatellite: () =>
+                      setState(() => _isSatellite = !_isSatellite),
+                  onZoomIn: () => _changeZoom(1),
+                  onZoomOut: () => _changeZoom(-1),
+                ),
+              ),
             ],
           ),
         ),
         _LocationBottomCard(
-          latitude: latitude,
-          longitude: longitude,
-          city: city,
-          state: state,
-          isLocating: isLocating,
-          isSubmitting: isSubmitting,
-          onDetectLocation: onUseCurrentLocation,
-          onConfirm: onConfirmLocation,
-          onBack: onBack,
+          latitude: widget.latitude,
+          longitude: widget.longitude,
+          city: widget.city,
+          state: widget.state,
+          isLocating: widget.isLocating,
+          isSubmitting: widget.isSubmitting,
+          onDetectLocation: widget.onUseCurrentLocation,
+          onConfirm: widget.onConfirmLocation,
+          onBack: widget.onBack,
         ),
       ],
     );
@@ -1490,56 +1545,14 @@ class _BookDecoration extends StatelessWidget {
   }
 }
 
-class _FakeMap extends StatelessWidget {
-  const _FakeMap();
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _MapPainter(),
-      child: Container(color: const Color(0xFFE5E3DF)),
-    );
-  }
-}
-
-class _MapPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint roadPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.85)
-      ..strokeWidth = 14
-      ..strokeCap = StrokeCap.round;
-    final Paint secondaryRoadPaint = Paint()
-      ..color = const Color(0xFFC7CDD1)
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-    for (int i = 0; i < 8; i++) {
-      final double y = size.height * (0.12 + i * 0.12);
-      canvas.drawLine(
-        Offset(-40, y),
-        Offset(size.width + 40, y - 80),
-        roadPaint,
-      );
-    }
-    for (int i = 0; i < 6; i++) {
-      final double x = size.width * (0.08 + i * 0.18);
-      canvas.drawLine(
-        Offset(x, -40),
-        Offset(x + 100, size.height + 40),
-        secondaryRoadPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 class _MapSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback onCurrentLocation;
+  final ValueChanged<String>? onSubmitted;
   const _MapSearchBar({
     required this.controller,
     required this.onCurrentLocation,
+    this.onSubmitted,
   });
   @override
   Widget build(BuildContext context) {
@@ -1572,6 +1585,8 @@ class _MapSearchBar extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
+                  onSubmitted: onSubmitted,
+                  textInputAction: TextInputAction.search,
                   style: TextStyle(color: colors.onSurface),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -1647,7 +1662,20 @@ class _MapPin extends StatelessWidget {
 }
 
 class _MapControls extends StatelessWidget {
-  const _MapControls();
+  final bool isSatellite;
+  final VoidCallback onCurrentLocation;
+  final VoidCallback onToggleSatellite;
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
+
+  const _MapControls({
+    required this.isSatellite,
+    required this.onCurrentLocation,
+    required this.onToggleSatellite,
+    required this.onZoomIn,
+    required this.onZoomOut,
+  });
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1655,9 +1683,15 @@ class _MapControls extends StatelessWidget {
 
     return Column(
       children: [
-        const _MapControlButton(icon: Icons.my_location_rounded),
+        _MapControlButton(
+          icon: Icons.my_location_rounded,
+          onTap: onCurrentLocation,
+        ),
         const SizedBox(height: 8),
-        const _MapControlButton(icon: Icons.streetview_rounded),
+        _MapControlButton(
+          icon: isSatellite ? Icons.map_outlined : Icons.layers_outlined,
+          onTap: onToggleSatellite,
+        ),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
@@ -1673,9 +1707,10 @@ class _MapControls extends StatelessWidget {
           ),
           child: Column(
             children: [
-              const _MapControlButton(
+              _MapControlButton(
                 icon: Icons.add_rounded,
                 showShadow: false,
+                onTap: onZoomIn,
               ),
               SizedBox(
                 width: 42,
@@ -1684,9 +1719,10 @@ class _MapControls extends StatelessWidget {
                   color: colors.outlineVariant.withAlpha(80),
                 ),
               ),
-              const _MapControlButton(
+              _MapControlButton(
                 icon: Icons.remove_rounded,
                 showShadow: false,
+                onTap: onZoomOut,
               ),
             ],
           ),
@@ -1699,29 +1735,33 @@ class _MapControls extends StatelessWidget {
 class _MapControlButton extends StatelessWidget {
   final IconData icon;
   final bool showShadow;
-  const _MapControlButton({required this.icon, this.showShadow = true});
+  final VoidCallback onTap;
+
+  const _MapControlButton({
+    required this.icon,
+    this.showShadow = true,
+    required this.onTap,
+  });
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
 
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: 0.9),
+    return Material(
+      color: colors.surface.withValues(alpha: 0.9),
+      borderRadius: BorderRadius.circular(12),
+      elevation: showShadow ? 2 : 0,
+      shadowColor: isDark ? Colors.black26 : const Color(0x0F00658E),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: showShadow
-            ? [
-                BoxShadow(
-                  color: isDark ? Colors.black26 : const Color(0x0F00658E),
-                  blurRadius: 12,
-                  offset: const Offset(0, 5),
-                ),
-              ]
-            : null,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(icon, color: colors.onSurface),
+        ),
       ),
-      child: Icon(icon, color: colors.onSurface),
     );
   }
 }

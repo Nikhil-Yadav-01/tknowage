@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/location/map_launcher.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
 import 'package:tknowage/features/explore/data/repositories/explore_repository_provider.dart';
 import 'package:tknowage/features/explore/data/repositories/mock_explore_repository.dart';
@@ -236,6 +237,47 @@ void main() {
         find.widgetWithText(ChoiceChip, 'Fiction'),
       );
       expect(chip.selected, true);
+    });
+
+    testWidgets('tapping partner cafe direction button launches external maps or warns if missing',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Uri? launchedUri;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            exploreRepositoryProvider.overrideWithValue(
+              const MockExploreRepository(),
+            ),
+            mapLauncherProvider.overrideWithValue(
+              UrlLauncherMapLauncher(
+                launchOverride: (uri, _) async {
+                  launchedUri = uri;
+                  return true;
+                },
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const ExploreScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dirBtn = find.byIcon(Icons.directions_rounded).first;
+      await tester.ensureVisible(dirBtn);
+      await tester.tap(dirBtn);
+      await tester.pump();
+
+      expect(launchedUri, isNotNull);
+      expect(launchedUri.toString(), contains('12.935200'));
+      expect(launchedUri.toString(), contains('77.624500'));
     });
   });
 }

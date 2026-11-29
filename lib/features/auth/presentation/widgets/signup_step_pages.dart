@@ -137,6 +137,9 @@ class SignupStepPages extends StatelessWidget {
           onUseCurrentLocation: onUseCurrentLocation,
           onConfirmLocation: onConfirmLocation,
           onBack: onBack,
+          onMapPositionChanged: (lat, lng) =>
+              controller.pickMapCoordinates(lat, lng),
+          onSearchSubmitted: (query) => controller.searchMapLocation(query),
           latitude: state.latitude,
           longitude: state.longitude,
           city: controllers.city.text.isNotEmpty

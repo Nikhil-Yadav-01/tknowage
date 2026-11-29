@@ -204,7 +204,6 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
               ),
               const SizedBox(height: 12),
               NearbyMapView(
-                mapImage: data.mapImageUrl,
                 onTap: _addFromMap,
               ),
             ],

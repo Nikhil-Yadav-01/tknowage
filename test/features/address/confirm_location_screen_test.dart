@@ -20,6 +20,7 @@ import 'package:tknowage/features/address/presentation/widgets/confirm_location_
 import 'package:tknowage/features/address/presentation/widgets/location_search_bar.dart';
 import 'package:tknowage/features/address/presentation/widgets/save_address_button.dart';
 import 'package:tknowage/shared/presentation/components/error_view.dart';
+import 'package:tknowage/shared/presentation/components/t9a_map_view.dart';
 
 class DelayedAddressRepository extends MockAddressRepository {
   final Completer<String> completer = Completer<String>();
@@ -69,7 +70,9 @@ class TestAddressNavigationService extends Fake
 void main() {
   setUpAll(() {
     HttpOverrides.global = null;
+    T9AMapConfig.enableOfflineTestTiles();
   });
+  tearDownAll(T9AMapConfig.reset);
 
   Widget buildTestWidget({
     required AddressRepository repository,
@@ -298,6 +301,7 @@ void main() {
 
       expect(find.byType(ErrorView), findsNothing);
       expect(find.byType(ConfirmLocationMap), findsOneWidget);
+      expect(find.byType(T9AMapView), findsOneWidget);
     });
   });
 }

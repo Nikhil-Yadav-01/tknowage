@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/location/location_service.dart';
 import '../../data/repositories/address_repository_provider.dart';
 import '../../domain/models/confirm_location_state.dart';
 
@@ -68,17 +69,35 @@ class ConfirmLocationController
     );
   }
 
-  /// Triggers a simulated live location fetch via GPS reverse geocoding.
+  /// Triggers a real GPS fetch + reverse geocoding, moving map coordinates.
   Future<String> fetchLiveLocation() async {
     final current = state.valueOrNull;
     if (current == null) return '';
 
     state = AsyncData(current.copyWith(isLocating: true));
     try {
+      final locationService = ref.read(locationServiceProvider);
+      final gpsResult = await locationService.fetchCurrentLocation();
+      if (gpsResult.isSuccess && gpsResult.hasCoordinates) {
+        final resolvedAddress = (gpsResult.addressLine?.isNotEmpty ?? false)
+            ? gpsResult.addressLine!
+            : 'Lat: ${gpsResult.latitude!.toStringAsFixed(4)}, Lng: ${gpsResult.longitude!.toStringAsFixed(4)}';
+        state = AsyncData(
+          current.copyWith(
+            latitude: gpsResult.latitude,
+            longitude: gpsResult.longitude,
+            selectedAddress: resolvedAddress,
+            isLocating: false,
+          ),
+        );
+        return resolvedAddress;
+      }
+
+      // Fallback to repository reverse geocoding using current map center
       final repo = ref.read(addressRepositoryProvider);
       final liveAddress = await repo.reverseGeocodeLocation(
-        latitude: 40.7589,
-        longitude: -73.9851,
+        latitude: current.latitude,
+        longitude: current.longitude,
       );
       final finalAddress =
           liveAddress.isNotEmpty ? liveAddress : current.selectedAddress;
@@ -89,9 +108,63 @@ class ConfirmLocationController
         ),
       );
       return finalAddress;
-    } catch (e) {
+    } catch (_) {
       state = AsyncData(current.copyWith(isLocating: false));
       rethrow;
+    }
+  }
+
+  /// Updates map pin coordinates after user pan/tap and reverse-geocodes address.
+  Future<void> updateCoordinates(double latitude, double longitude) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+
+    state = AsyncData(
+      current.copyWith(latitude: latitude, longitude: longitude),
+    );
+
+    try {
+      final geocoded = await ref
+          .read(locationServiceProvider)
+          .reverseGeocode(latitude, longitude);
+      final latest = state.valueOrNull;
+      if (latest == null) return;
+      if (geocoded.addressLine?.isNotEmpty ?? false) {
+        state = AsyncData(
+          latest.copyWith(selectedAddress: geocoded.addressLine),
+        );
+      }
+    } catch (_) {
+      // Keep coordinates updated even when reverse geocoding is offline
+    }
+  }
+
+  /// Searches an address query, moving coordinates when geocoder resolves a match.
+  Future<void> searchAddress(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(selectedAddress: trimmed));
+
+    try {
+      final match =
+          await ref.read(locationServiceProvider).searchAddress(trimmed);
+      final latest = state.valueOrNull;
+      if (latest != null && match != null && match.hasCoordinates) {
+        state = AsyncData(
+          latest.copyWith(
+            latitude: match.latitude,
+            longitude: match.longitude,
+            selectedAddress: (match.addressLine?.isNotEmpty ?? false)
+                ? match.addressLine
+                : trimmed,
+          ),
+        );
+      }
+    } catch (_) {
+      // Text address remains updated cleanly even offline
     }
   }
 
