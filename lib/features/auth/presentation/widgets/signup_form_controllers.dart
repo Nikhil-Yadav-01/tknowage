@@ -174,18 +174,43 @@ class SignupFormControllers {
       final k = key.toLowerCase();
       if (k.contains('name') ||
           k.contains('mobile') ||
+          k.contains('phone') ||
           k.contains('email') ||
           k.contains('dob')) {
         return 1;
       }
       if (k.contains('password') ||
           k.contains('role') ||
+          k.contains('address') ||
           k.contains('city') ||
           k.contains('state') ||
           k.contains('pincode') ||
           k.contains('referral')) {
         return 2;
       }
+    }
+    return null;
+  }
+
+  /// Fallback step inference when backend returns a flat error message without
+  /// structured `fieldErrors`.
+  int? stepForErrorMessage(String message) {
+    final lower = message.toLowerCase();
+    if (lower.contains('email') ||
+        lower.contains('mobile') ||
+        lower.contains('phone') ||
+        lower.contains('already registered') ||
+        lower.contains('already exists')) {
+      return 1;
+    }
+    if (lower.contains('address') ||
+        lower.contains('city') ||
+        lower.contains('state') ||
+        lower.contains('pincode') ||
+        lower.contains('password') ||
+        lower.contains('role') ||
+        lower.contains('referral')) {
+      return 2;
     }
     return null;
   }

@@ -168,6 +168,7 @@ class SignupStep2 extends StatelessWidget {
   final bool isLocating;
   final List<String> locationMissingFields;
   final String? passwordError;
+  final String? addressError;
   final String? cityError;
   final String? stateError;
   final String? pincodeError;
@@ -207,6 +208,7 @@ class SignupStep2 extends StatelessWidget {
     this.isLocating = false,
     this.locationMissingFields = const [],
     this.passwordError,
+    this.addressError,
     this.cityError,
     this.stateError,
     this.pincodeError,
@@ -362,9 +364,11 @@ class SignupStep2 extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   AuthTextField(
-                    label: 'Street / House Address (Optional)',
+                    label: 'Street / House Address',
                     hintText: 'House / Street / Landmark',
                     controller: addressController,
+                    errorText: addressError,
+                    validator: requiredValidator,
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 16),
@@ -706,6 +710,7 @@ class SignupStep4 extends StatefulWidget {
   final String city;
   final String state;
   final bool isLocating;
+  final bool isSearching;
   final bool isSubmitting;
 
   const SignupStep4({
@@ -720,6 +725,7 @@ class SignupStep4 extends StatefulWidget {
     required this.city,
     required this.state,
     this.isLocating = false,
+    this.isSearching = false,
     this.isSubmitting = false,
     super.key,
   });
@@ -748,83 +754,113 @@ class _SignupStep4State extends State<SignupStep4> {
   void _changeZoom(double delta) {
     final nextZoom = (_zoom + delta).clamp(3.0, 18.0);
     setState(() => _zoom = nextZoom);
-    _mapController.move(LatLng(_effectiveLat, _effectiveLng), nextZoom);
+    LatLng center;
+    try {
+      center = _mapController.camera.center;
+    } catch (_) {
+      center = LatLng(_effectiveLat, _effectiveLng);
+    }
+    _mapController.move(center, nextZoom);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: T9AMapView(
-                  latitude: _effectiveLat,
-                  longitude: _effectiveLng,
-                  zoom: _zoom,
-                  isSatellite: _isSatellite,
-                  mapController: _mapController,
-                  onCenterChanged: widget.onMapPositionChanged,
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxHeight < 560;
+        final bottomMaxHeight =
+            (constraints.maxHeight * (compact ? 0.42 : 0.45)).clamp(150.0, 340.0);
+
+        return Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                compact ? 6 : 12,
+                20,
+                compact ? 6 : 12,
               ),
-              Positioned(
-                top: 20,
-                left: 20,
-                right: 20,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppStrings.signupTitleStep4,
-                          style: TextStyle(
-                            color: context.colors.onSurface,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                          ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppStrings.signupTitleStep4,
+                        style: TextStyle(
+                          color: context.colors.onSurface,
+                          fontSize: compact ? 18 : 24,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(height: 18),
-                        _MapSearchBar(
-                          controller: widget.locationSearchController,
-                          onCurrentLocation: widget.onUseCurrentLocation,
-                          onSubmitted: widget.onSearchSubmitted,
-                        ),
-                      ],
-                    ),
+                      ),
+                      SizedBox(height: compact ? 6 : 12),
+                      _MapSearchBar(
+                        controller: widget.locationSearchController,
+                        isSearching: widget.isSearching,
+                        onSubmitted: widget.onSearchSubmitted,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const IgnorePointer(child: Center(child: _MapPin())),
-              Positioned(
-                right: 16,
-                bottom: 24,
-                child: _MapControls(
-                  isSatellite: _isSatellite,
-                  onCurrentLocation: widget.onUseCurrentLocation,
-                  onToggleSatellite: () =>
-                      setState(() => _isSatellite = !_isSatellite),
-                  onZoomIn: () => _changeZoom(1),
-                  onZoomOut: () => _changeZoom(-1),
-                ),
+            ),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: T9AMapView(
+                      latitude: _effectiveLat,
+                      longitude: _effectiveLng,
+                      zoom: _zoom,
+                      isSatellite: _isSatellite,
+                      mapController: _mapController,
+                      onCenterChanged: widget.onMapPositionChanged,
+                      onTap: widget.onMapPositionChanged,
+                    ),
+                  ),
+                  const IgnorePointer(child: Center(child: _MapPin())),
+                  Positioned(
+                    right: 10,
+                    top: 8,
+                    bottom: 8,
+                    child: Align(
+                      alignment: Alignment.bottomRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.bottomRight,
+                        child: _MapControls(
+                          isSatellite: _isSatellite,
+                          isLocating: widget.isLocating,
+                          onCurrentLocation: widget.onUseCurrentLocation,
+                          onToggleSatellite: () =>
+                              setState(() => _isSatellite = !_isSatellite),
+                          onZoomIn: () => _changeZoom(1),
+                          onZoomOut: () => _changeZoom(-1),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-        _LocationBottomCard(
-          latitude: widget.latitude,
-          longitude: widget.longitude,
-          city: widget.city,
-          state: widget.state,
-          isLocating: widget.isLocating,
-          isSubmitting: widget.isSubmitting,
-          onDetectLocation: widget.onUseCurrentLocation,
-          onConfirm: widget.onConfirmLocation,
-          onBack: widget.onBack,
-        ),
-      ],
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: bottomMaxHeight),
+              child: _LocationBottomCard(
+                latitude: widget.latitude,
+                longitude: widget.longitude,
+                city: widget.city,
+                state: widget.state,
+                isLocating: widget.isLocating,
+                isSubmitting: widget.isSubmitting,
+                onDetectLocation: widget.onUseCurrentLocation,
+                onConfirm: widget.onConfirmLocation,
+                onBack: widget.onBack,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1511,63 +1547,86 @@ class _BookDecoration extends StatelessWidget {
 
 class _MapSearchBar extends StatelessWidget {
   final TextEditingController controller;
-  final VoidCallback onCurrentLocation;
+  final bool isSearching;
   final ValueChanged<String>? onSubmitted;
   const _MapSearchBar({
     required this.controller,
-    required this.onCurrentLocation,
+    this.isSearching = false,
     this.onSubmitted,
   });
+
+  void _triggerSearch() {
+    onSubmitted?.call(controller.text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: colors.surface.withValues(alpha: 0.82),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: colors.outlineVariant.withAlpha(128)),
-            boxShadow: [
-              BoxShadow(
-                color: isDark ? Colors.black26 : const Color(0x0F00658E),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
+    return Container(
+      height: 50,
+      padding: const EdgeInsets.only(left: 14, right: 6),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.outlineVariant.withAlpha(140)),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : const Color(0x0F00658E),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-          child: Row(
-            children: [
-              Icon(Icons.search_rounded, color: colors.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  onSubmitted: onSubmitted,
-                  textInputAction: TextInputAction.search,
-                  style: TextStyle(color: colors.onSurface),
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    hintText: AppStrings.hintSetLocation,
-                  ),
-                ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onSubmitted: onSubmitted,
+              textInputAction: TextInputAction.search,
+              style: TextStyle(color: colors.onSurface, fontSize: 14),
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                isDense: true,
+                hintText: AppStrings.hintSetLocation,
               ),
-              IconButton(
-                onPressed: onCurrentLocation,
+            ),
+          ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              if (value.text.isEmpty || isSearching) {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                tooltip: 'Clear search',
+                visualDensity: VisualDensity.compact,
+                onPressed: controller.clear,
                 icon: Icon(
-                  Icons.my_location_rounded,
+                  Icons.close_rounded,
+                  size: 18,
                   color: colors.onSurfaceVariant,
                 ),
-              ),
-            ],
+              );
+            },
           ),
-        ),
+          IconButton(
+            tooltip: 'Search location',
+            onPressed: isSearching ? null : _triggerSearch,
+            icon: isSearching
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: colors.primary,
+                    ),
+                  )
+                : Icon(Icons.search_rounded, color: colors.primary),
+          ),
+        ],
       ),
     );
   }
@@ -1627,6 +1686,7 @@ class _MapPin extends StatelessWidget {
 
 class _MapControls extends StatelessWidget {
   final bool isSatellite;
+  final bool isLocating;
   final VoidCallback onCurrentLocation;
   final VoidCallback onToggleSatellite;
   final VoidCallback onZoomIn;
@@ -1634,6 +1694,7 @@ class _MapControls extends StatelessWidget {
 
   const _MapControls({
     required this.isSatellite,
+    this.isLocating = false,
     required this.onCurrentLocation,
     required this.onToggleSatellite,
     required this.onZoomIn,
@@ -1646,38 +1707,43 @@ class _MapControls extends StatelessWidget {
     final isDark = context.theme.brightness == Brightness.dark;
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         _MapControlButton(
-          icon: Icons.my_location_rounded,
-          onTap: onCurrentLocation,
+          icon: isLocating ? Icons.gps_fixed_rounded : Icons.my_location_rounded,
+          tooltip: 'Detect current location',
+          onTap: isLocating ? () {} : onCurrentLocation,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         _MapControlButton(
           icon: isSatellite ? Icons.map_outlined : Icons.layers_outlined,
+          tooltip: isSatellite ? 'Street view' : 'Satellite view',
           onTap: onToggleSatellite,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
             color: colors.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
                 color: isDark ? Colors.black26 : const Color(0x0F00658E),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               _MapControlButton(
                 icon: Icons.add_rounded,
+                tooltip: 'Zoom in',
                 showShadow: false,
                 onTap: onZoomIn,
               ),
               SizedBox(
-                width: 42,
+                width: 36,
                 child: Divider(
                   height: 1,
                   color: colors.outlineVariant.withAlpha(80),
@@ -1685,6 +1751,7 @@ class _MapControls extends StatelessWidget {
               ),
               _MapControlButton(
                 icon: Icons.remove_rounded,
+                tooltip: 'Zoom out',
                 showShadow: false,
                 onTap: onZoomOut,
               ),
@@ -1698,11 +1765,13 @@ class _MapControls extends StatelessWidget {
 
 class _MapControlButton extends StatelessWidget {
   final IconData icon;
+  final String? tooltip;
   final bool showShadow;
   final VoidCallback onTap;
 
   const _MapControlButton({
     required this.icon,
+    this.tooltip,
     this.showShadow = true,
     required this.onTap,
   });
@@ -1712,21 +1781,22 @@ class _MapControlButton extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
 
-    return Material(
-      color: colors.surface.withValues(alpha: 0.9),
-      borderRadius: BorderRadius.circular(12),
+    final button = Material(
+      color: colors.surface.withValues(alpha: 0.94),
+      borderRadius: BorderRadius.circular(10),
       elevation: showShadow ? 2 : 0,
       shadowColor: isDark ? Colors.black26 : const Color(0x0F00658E),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Icon(icon, color: colors.onSurface),
+          width: 36,
+          height: 36,
+          child: Icon(icon, size: 18, color: colors.onSurface),
         ),
       ),
     );
+    return tooltip != null ? Tooltip(message: tooltip!, child: button) : button;
   }
 }
 
@@ -1782,96 +1852,99 @@ class _LocationBottomCard extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 48,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: colors.outlineVariant.withAlpha(128),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  if (hasCoords) const _ServiceBadge(),
-                  if (hasCoords) const SizedBox(height: 16),
-                  Text(
-                    city.trim().isEmpty ? 'City not set' : city,
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    state.trim().isEmpty
-                        ? 'Please turn on GPS or confirm your city & state'
-                        : state,
-                    style: TextStyle(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _CoordinateDetailBox(
-                          title: 'Latitude',
-                          value: latStr,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 48,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: colors.outlineVariant.withAlpha(128),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _CoordinateDetailBox(
-                          title: 'Longitude',
-                          value: longStr,
+                    ),
+                    const SizedBox(height: 12),
+                    if (hasCoords) const _ServiceBadge(),
+                    if (hasCoords) const SizedBox(height: 10),
+                    Text(
+                      city.trim().isEmpty ? 'City not set' : city,
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      state.trim().isEmpty
+                          ? 'Please turn on GPS or confirm your city & state'
+                          : state,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _CoordinateDetailBox(
+                            title: 'Latitude',
+                            value: latStr,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _CoordinateDetailBox(
+                            title: 'Longitude',
+                            value: longStr,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (!hasCoords) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: isLocating ? null : onDetectLocation,
+                          icon: isLocating
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.my_location_rounded, size: 18),
+                          label: Text(
+                            isLocating
+                                ? 'Detecting real location...'
+                                : 'Turn On Location & Detect Coordinates',
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                  if (!hasCoords) ...[
                     const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: isLocating ? null : onDetectLocation,
-                        icon: isLocating
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.my_location_rounded, size: 18),
-                        label: Text(
-                          isLocating
-                              ? 'Detecting real location...'
-                              : 'Turn On Location & Detect Coordinates',
-                        ),
+                    if (onBack != null)
+                      _SignupPrimaryAndBackButtons(
+                        primaryText: AppStrings.confirmLocation,
+                        primaryIcon: Icons.chevron_right_rounded,
+                        isPrimaryLoading: isSubmitting,
+                        onPrimary: onConfirm,
+                        onBack: onBack!,
+                      )
+                    else
+                      AuthGradientButton(
+                        text: AppStrings.confirmLocation,
+                        icon: Icons.chevron_right_rounded,
+                        loading: isSubmitting,
+                        onPressed: onConfirm,
                       ),
-                    ),
                   ],
-                  const SizedBox(height: 16),
-                  if (onBack != null)
-                    _SignupPrimaryAndBackButtons(
-                      primaryText: AppStrings.confirmLocation,
-                      primaryIcon: Icons.chevron_right_rounded,
-                      isPrimaryLoading: isSubmitting,
-                      onPrimary: onConfirm,
-                      onBack: onBack!,
-                    )
-                  else
-                    AuthGradientButton(
-                      text: AppStrings.confirmLocation,
-                      icon: Icons.chevron_right_rounded,
-                      loading: isSubmitting,
-                      onPressed: onConfirm,
-                    ),
-                ],
+                ),
               ),
             ),
           ),

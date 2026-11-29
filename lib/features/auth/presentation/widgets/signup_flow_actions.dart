@@ -180,6 +180,31 @@ class SignupFlowCoordinator {
     }
   }
 
+  Future<void> pickMapLocation(
+    BuildContext context,
+    double latitude,
+    double longitude,
+  ) async {
+    final controller = ref.read(signupControllerProvider.notifier);
+    final result = await controller.pickMapCoordinates(latitude, longitude);
+    if (!context.mounted || result == null) return;
+    controllers.applyLocationResult(result);
+  }
+
+  Future<void> searchLocation(BuildContext context, String query) async {
+    FocusScope.of(context).unfocus();
+    final controller = ref.read(signupControllerProvider.notifier);
+    final result = await controller.searchMapLocation(query);
+    if (!context.mounted) return;
+    if (result.isSuccess && result.hasCoordinates) {
+      controllers.applyLocationResult(result);
+      return;
+    }
+    if (result.message != null && result.message!.isNotEmpty) {
+      context.showErrorSnackBar(result.message!);
+    }
+  }
+
   Future<void> confirmMapLocation(BuildContext context) async {
     if (!ref.read(signupControllerProvider).hasCoordinates) {
       final proceed = await showSignupConfirmWithoutGpsDialog(
@@ -216,11 +241,16 @@ class SignupFlowCoordinator {
       RouteGuards.allowAuthenticatedSignupCompletion = false;
       if (!context.mounted) return;
       context.showErrorSnackBar(e.message);
-      final step = controllers.stepForFieldErrors(e.fieldErrors);
+      final step = controllers.stepForFieldErrors(e.fieldErrors) ??
+          controllers.stepForErrorMessage(e.message);
       if (step != null) await jumpToStep(step);
     } catch (e) {
       RouteGuards.allowAuthenticatedSignupCompletion = false;
-      if (context.mounted) context.showErrorSnackBar(_formatError(e));
+      if (!context.mounted) return;
+      final msg = _formatError(e);
+      context.showErrorSnackBar(msg);
+      final step = controllers.stepForErrorMessage(msg);
+      if (step != null) await jumpToStep(step);
     }
   }
 

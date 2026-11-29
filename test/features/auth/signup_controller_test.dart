@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/core/location/location_service.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
 import 'package:tknowage/features/auth/presentation/providers/signup_controller.dart';
+import 'package:tknowage/features/auth/presentation/widgets/signup_form_controllers.dart';
 
 void main() {
   group('SignupController Tests', () {
@@ -62,6 +64,7 @@ void main() {
 
       controller.updatePassword('securePass123');
       controller.updateConfirmPassword('securePass123');
+      controller.updateAddress('123 MG Road');
       controller.updateCity('Bengaluru');
       controller.updateState('Karnataka');
       controller.updatePincode('560001');
@@ -69,6 +72,7 @@ void main() {
       var state = container.read(signupControllerProvider);
       expect(state.password, 'securePass123');
       expect(state.confirmPassword, 'securePass123');
+      expect(state.address, '123 MG Road');
       expect(state.city, 'Bengaluru');
       expect(state.stateName, 'Karnataka');
       expect(state.pincode, '560001');
@@ -191,5 +195,122 @@ void main() {
       expect(state.isSubmitting, false);
       expect(state.errorMessage, 'Registration failed. Please try again.');
     });
+
+    test('address is required for isStep2Valid and missingRegistrationFields', () {
+      final controller = container.read(signupControllerProvider.notifier);
+      controller.updateFullName('Rohan Verma');
+      controller.updateMobile('9876543210');
+      controller.updateEmail('rohan@example.com');
+      controller.updateDob(DateTime(1998, 5, 10));
+      controller.updatePassword('StrongPass@1');
+      controller.updateConfirmPassword('StrongPass@1');
+      controller.updateCity('Pune');
+      controller.updateState('Maharashtra');
+      controller.updatePincode('411001');
+
+      expect(container.read(signupControllerProvider).isStep2Valid, false);
+      expect(
+        container.read(signupControllerProvider).missingRegistrationFields,
+        contains('Street / House Address'),
+      );
+
+      controller.updateAddress('Flat 4B, Koregaon Park');
+      expect(container.read(signupControllerProvider).isStep2Valid, true);
+      expect(
+        container.read(signupControllerProvider).missingRegistrationFields,
+        isEmpty,
+      );
+    });
+
+    test('searchMapLocation resolves coordinates or surfaces explicit not-found error', () async {
+      final searchContainer = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(mockRepository),
+          locationServiceProvider.overrideWithValue(_FakeSearchLocationService()),
+        ],
+      );
+      addTearDown(searchContainer.dispose);
+
+      final controller =
+          searchContainer.read(signupControllerProvider.notifier);
+
+      final found = await controller.searchMapLocation('Indiranagar');
+      expect(found.isSuccess, true);
+      expect(found.hasCoordinates, true);
+      expect(searchContainer.read(signupControllerProvider).city, 'Bengaluru');
+      expect(searchContainer.read(signupControllerProvider).isSearching, false);
+
+      final missing = await controller.searchMapLocation('NowherePlace123');
+      expect(missing.isSuccess, false);
+      expect(missing.message, contains('No location found'));
+      expect(
+        searchContainer.read(signupControllerProvider).errorMessage,
+        contains('No location found'),
+      );
+    });
+
+    test('stepForFieldErrors and stepForErrorMessage map address and duplicate email', () {
+      final formControllers = SignupFormControllers();
+      addTearDown(formControllers.dispose);
+
+      expect(
+        formControllers.stepForFieldErrors({'address': 'Address field is required'}),
+        2,
+      );
+      expect(
+        formControllers.stepForErrorMessage('The Address field is required.'),
+        2,
+      );
+      expect(
+        formControllers.stepForErrorMessage('Email or mobile already registered'),
+        1,
+      );
+    });
   });
+}
+
+class _FakeSearchLocationService implements LocationService {
+  @override
+  Future<LocationFetchResult> fetchCurrentLocation() async =>
+      const LocationFetchResult(status: LocationFetchStatus.coordinatesUnavailable);
+
+  @override
+  Future<bool> openAppSettings() async => false;
+
+  @override
+  Future<bool> openLocationSettings() async => false;
+
+  @override
+  Future<LocationFetchResult> reverseGeocode(
+    double latitude,
+    double longitude,
+  ) async =>
+      LocationFetchResult(
+        status: LocationFetchStatus.success,
+        latitude: latitude,
+        longitude: longitude,
+        city: 'Bengaluru',
+        stateName: 'Karnataka',
+        pincode: '560038',
+        addressLine: '100 Feet Road, Indiranagar',
+      );
+
+  @override
+  Future<LocationFetchResult?> searchAddress(String query) async {
+    if (query.toLowerCase().contains('indiranagar')) {
+      return const LocationFetchResult(
+        status: LocationFetchStatus.success,
+        latitude: 12.9784,
+        longitude: 77.6408,
+        city: 'Bengaluru',
+        stateName: 'Karnataka',
+        pincode: '560038',
+        addressLine: 'Indiranagar, Bengaluru',
+      );
+    }
+    return LocationFetchResult(
+      status: LocationFetchStatus.coordinatesUnavailable,
+      message: 'No location found for "$query".',
+    );
+  }
 }

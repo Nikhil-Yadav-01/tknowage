@@ -219,7 +219,10 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
   }
 
   /// Updates map coordinates from a user map drag/tap and reverse-geocodes address.
-  Future<void> pickMapCoordinates(double latitude, double longitude) async {
+  Future<LocationFetchResult?> pickMapCoordinates(
+    double latitude,
+    double longitude,
+  ) async {
     updateCoordinates(latitude: latitude, longitude: longitude);
     try {
       final result = await ref
@@ -242,21 +245,46 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
             : state.locationSearchText,
         locationMissingFields: result.missingFields,
       );
+      return result;
     } catch (_) {
       // Keep picked coordinates cleanly when reverse geocoding is offline
+      return null;
     }
   }
 
   /// Searches for a typed address and recenters Step 4 map on resolved coordinates.
-  Future<void> searchMapLocation(String query) async {
+  Future<LocationFetchResult> searchMapLocation(String query) async {
     final trimmed = query.trim();
-    if (trimmed.isEmpty) return;
-    updateLocationSearch(trimmed);
+    if (trimmed.isEmpty) {
+      return const LocationFetchResult(
+        status: LocationFetchStatus.coordinatesUnavailable,
+        message: 'Enter a city, area, or pincode to search.',
+      );
+    }
+
+    state = state.copyWith(
+      locationSearchText: trimmed,
+      isSearching: true,
+      errorMessage: null,
+    );
 
     try {
       final result = await ref.read(locationServiceProvider).searchAddress(trimmed);
-      if (result == null || !result.hasCoordinates) return;
+      if (result == null || !result.isSuccess || !result.hasCoordinates) {
+        final msg = result?.message ??
+            'No location found for "$trimmed". Try adding city or pincode.';
+        state = state.copyWith(
+          isSearching: false,
+          errorMessage: msg,
+        );
+        return LocationFetchResult(
+          status: result?.status ?? LocationFetchStatus.coordinatesUnavailable,
+          message: msg,
+        );
+      }
+
       state = state.copyWith(
+        isSearching: false,
         latitude: result.latitude,
         longitude: result.longitude,
         city: (result.city?.isNotEmpty ?? false) ? result.city : state.city,
@@ -267,14 +295,20 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
             (result.pincode?.isNotEmpty ?? false) ? result.pincode : state.pincode,
         address: (result.addressLine?.isNotEmpty ?? false)
             ? result.addressLine
-            : trimmed,
+            : (state.address.trim().isNotEmpty ? state.address : trimmed),
         locationSearchText: (result.addressLine?.isNotEmpty ?? false)
             ? result.addressLine
             : trimmed,
         locationMissingFields: result.missingFields,
       );
+      return result;
     } catch (_) {
-      // Preserve text search query even when offline
+      const msg = 'Unable to search location right now. Tap the map or use GPS.';
+      state = state.copyWith(isSearching: false, errorMessage: msg);
+      return const LocationFetchResult(
+        status: LocationFetchStatus.coordinatesUnavailable,
+        message: msg,
+      );
     }
   }
 

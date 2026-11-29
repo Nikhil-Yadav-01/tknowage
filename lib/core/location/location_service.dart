@@ -114,11 +114,21 @@ class GeolocatorLocationService implements LocationService {
     if (trimmed.isEmpty) return null;
     try {
       final matches = await locationFromAddress(trimmed);
-      if (matches.isEmpty) return null;
+      if (matches.isEmpty) {
+        return LocationFetchResult(
+          status: LocationFetchStatus.coordinatesUnavailable,
+          message:
+              'No location found for "$trimmed". Try adding city or pincode.',
+        );
+      }
       final first = matches.first;
       return _buildResultFromCoordinates(first.latitude, first.longitude);
     } catch (_) {
-      return null;
+      return const LocationFetchResult(
+        status: LocationFetchStatus.coordinatesUnavailable,
+        message:
+            'Address search is unavailable on this device right now. Tap the map or use GPS instead.',
+      );
     }
   }
 

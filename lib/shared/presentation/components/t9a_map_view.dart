@@ -57,10 +57,14 @@ class _T9AMapViewState extends State<T9AMapView> {
   @override
   void didUpdateWidget(covariant T9AMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final coordsChanged = oldWidget.latitude != widget.latitude ||
-        oldWidget.longitude != widget.longitude;
-    final zoomChanged = oldWidget.zoom != widget.zoom;
-    if (_mapReady && (coordsChanged || zoomChanged)) {
+    if (!_mapReady) return;
+    final currentCenter = _controller.camera.center;
+    final currentZoom = _controller.camera.zoom;
+    final coordsChanged =
+        (currentCenter.latitude - widget.latitude).abs() > 0.0001 ||
+            (currentCenter.longitude - widget.longitude).abs() > 0.0001;
+    final zoomChanged = (currentZoom - widget.zoom).abs() > 0.05;
+    if (coordsChanged || zoomChanged) {
       _controller.move(
         LatLng(widget.latitude, widget.longitude),
         widget.zoom,

@@ -25,6 +25,7 @@ class SignupFormState {
   final double? longitude;
   final String locationSearchText;
   final bool isLocating;
+  final bool isSearching;
   final List<String> locationMissingFields;
 
   final Set<String> selectedCategories;
@@ -63,6 +64,7 @@ class SignupFormState {
     this.longitude,
     this.locationSearchText = '',
     this.isLocating = false,
+    this.isSearching = false,
     this.locationMissingFields = const [],
     this.selectedCategories = const <String>{},
     this.selectedLanguages = const <String>{'English'},
@@ -94,6 +96,7 @@ class SignupFormState {
     return password.length >= 8 &&
         confirmPassword == password &&
         (roleId != null || userType.trim().isNotEmpty) &&
+        address.trim().isNotEmpty &&
         city.trim().isNotEmpty &&
         stateName.trim().isNotEmpty &&
         AppValidators.pincode(pincode) == null;
@@ -118,6 +121,7 @@ class SignupFormState {
     if (password.length < 8) missing.add('Password');
     if (confirmPassword != password) missing.add('Confirm Password');
     if (roleId == null && userType.trim().isEmpty) missing.add('User Role');
+    if (address.trim().isEmpty) missing.add('Street / House Address');
     if (city.trim().isEmpty) missing.add('City');
     if (stateName.trim().isEmpty) missing.add('State');
     if (AppValidators.pincode(pincode) != null) missing.add('6-digit Pincode');
@@ -173,6 +177,7 @@ class SignupFormState {
     bool clearCoordinates = false,
     String? locationSearchText,
     bool? isLocating,
+    bool? isSearching,
     List<String>? locationMissingFields,
     Set<String>? selectedCategories,
     Set<String>? selectedLanguages,
@@ -212,6 +217,7 @@ class SignupFormState {
       longitude: clearCoordinates ? null : (longitude ?? this.longitude),
       locationSearchText: locationSearchText ?? this.locationSearchText,
       isLocating: isLocating ?? this.isLocating,
+      isSearching: isSearching ?? this.isSearching,
       locationMissingFields:
           locationMissingFields ?? this.locationMissingFields,
       selectedCategories: selectedCategories ?? this.selectedCategories,

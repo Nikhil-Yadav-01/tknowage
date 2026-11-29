@@ -123,6 +123,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
                           onVerifyReferral: _flow.verifyReferral,
                           onUseCurrentLocation: () =>
                               _flow.detectCurrentLocation(context),
+                          onPickLocation: (lat, lng) =>
+                              _flow.pickMapLocation(context, lat, lng),
+                          onSearchLocation: (query) =>
+                              _flow.searchLocation(context, query),
                           onConfirmLocation: () =>
                               _flow.confirmMapLocation(context),
                           onCompleteKyc: () => _flow.handleCompleteKyc(context),

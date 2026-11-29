@@ -26,6 +26,8 @@ class SignupStepPages extends StatelessWidget {
   final VoidCallback onRetryRoles;
   final VoidCallback onVerifyReferral;
   final VoidCallback onUseCurrentLocation;
+  final void Function(double latitude, double longitude) onPickLocation;
+  final ValueChanged<String> onSearchLocation;
   final VoidCallback onConfirmLocation;
   final VoidCallback onCompleteKyc;
   final VoidCallback onExploreBooks;
@@ -45,6 +47,8 @@ class SignupStepPages extends StatelessWidget {
     required this.onRetryRoles,
     required this.onVerifyReferral,
     required this.onUseCurrentLocation,
+    required this.onPickLocation,
+    required this.onSearchLocation,
     required this.onConfirmLocation,
     required this.onCompleteKyc,
     required this.onExploreBooks,
@@ -102,6 +106,7 @@ class SignupStepPages extends StatelessWidget {
           isLocating: state.isLocating,
           locationMissingFields: state.locationMissingFields,
           passwordError: state.errorFor('password'),
+          addressError: state.errorFor('address'),
           cityError: state.errorFor('city'),
           stateError: state.errorFor('state'),
           pincodeError: state.errorFor('pincode'),
@@ -137,18 +142,16 @@ class SignupStepPages extends StatelessWidget {
           onUseCurrentLocation: onUseCurrentLocation,
           onConfirmLocation: onConfirmLocation,
           onBack: onBack,
-          onMapPositionChanged: (lat, lng) =>
-              controller.pickMapCoordinates(lat, lng),
-          onSearchSubmitted: (query) => controller.searchMapLocation(query),
+          onMapPositionChanged: onPickLocation,
+          onSearchSubmitted: onSearchLocation,
           latitude: state.latitude,
           longitude: state.longitude,
-          city: controllers.city.text.isNotEmpty
-              ? controllers.city.text
-              : state.city,
-          state: controllers.state.text.isNotEmpty
-              ? controllers.state.text
-              : state.stateName,
+          city: state.city.trim().isNotEmpty ? state.city : controllers.city.text,
+          state: state.stateName.trim().isNotEmpty
+              ? state.stateName
+              : controllers.state.text,
           isLocating: state.isLocating,
+          isSearching: state.isSearching,
           isSubmitting: state.isSubmitting,
         ),
         SignupStep5(

@@ -378,6 +378,7 @@ void main() {
         confirmPassword: 'Password1!',
         roleId: 1,
         userType: 'Reader',
+        address: '123 Mall Road',
         city: 'Kanpur',
         stateName: 'Uttar Pradesh',
         pincode: '208001',
@@ -400,6 +401,47 @@ void main() {
       expect(find.text('Complete KYC'), findsOneWidget);
       expect(testNav.lastOtpQuery, isNull);
       expect(LocalStorage.hasPendingSignupWelcome, true);
+    });
+
+    testWidgets('Step 4 renders search bar above map without overlapping controls on small viewport',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final step4State = SignupFormState(
+        currentStep: 4,
+        fullName: 'Aditya Kumar',
+        mobile: '9876543210',
+        email: 'aditya@example.com',
+        dob: DateTime(1998, 1, 1),
+        password: 'Password1!',
+        confirmPassword: 'Password1!',
+        roleId: 1,
+        userType: 'Reader',
+        address: '123 Mall Road',
+        city: 'Kanpur',
+        stateName: 'Uttar Pradesh',
+        pincode: '208001',
+        latitude: 26.4499,
+        longitude: 80.3319,
+      );
+
+      await tester.pumpWidget(createTestWidget(
+        repository: mockRepository,
+        initialFormState: step4State,
+      ));
+      await tester.pump();
+
+      final searchRect = tester.getRect(find.byTooltip('Search location'));
+      final zoomInRect = tester.getRect(find.byTooltip('Zoom in'));
+      final gpsRect = tester.getRect(find.byTooltip('Detect current location'));
+
+      // Search icon sits cleanly above the map controls without vertical overlap
+      expect(searchRect.bottom <= gpsRect.top, isTrue);
+      expect(gpsRect.overlaps(zoomInRect), isFalse);
+      expect(tester.takeException(), isNull);
     });
   });
 }

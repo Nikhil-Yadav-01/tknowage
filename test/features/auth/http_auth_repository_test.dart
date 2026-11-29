@@ -211,6 +211,7 @@ void main() {
         confirmPassword: 'StrongPassword@1',
         roleId: 2,
         userType: 'Lister',
+        address: '12 MG Road',
         city: 'Pune',
         stateName: 'Maharashtra',
         pincode: '411001',
