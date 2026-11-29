@@ -4,17 +4,23 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/domain/models/auth_session.dart';
 import '../../features/auth/domain/models/auth_user.dart';
 import '../../features/auth/domain/models/otp_verification_state.dart';
+import '../../core/utils/app_validators.dart';
+import '../storage/auth_flow_stage.dart';
 import '../storage/local_storage.dart';
+import '../storage/token_storage.dart';
 import 'app_routes.dart';
 
 /// Redirection guards for GoRouter enforcing guest vs. authenticated &
-/// verification-complete (Mobile OTP + Aadhaar KYC) route access.
+/// sequential verification-stage access (`AuthFlowStage`).
 class RouteGuards {
   RouteGuards._();
 
   /// Flag permitting newly registered users to complete Step 5 / launch OTP
   /// right after auto-authentication on Signup Step 4.
   static bool allowAuthenticatedSignupCompletion = false;
+
+  /// Current sequential milestone for the active user session.
+  static AuthFlowStage currentStage = AuthFlowStage.unauthenticated;
 
   /// Default test user session for isolated navigation tests.
   static const AuthUser defaultUser = AuthUser(
@@ -33,26 +39,56 @@ class RouteGuards {
   static final ValueNotifier<AuthSession> sessionListenable =
       ValueNotifier<AuthSession>(AuthSession.unauthenticated);
 
+  static AuthFlowStage deriveStageFromUser(AuthUser? user) {
+    if (user == null) {
+      return LocalStorage.hasCompletedOnboarding
+          ? AuthFlowStage.unauthenticated
+          : AuthFlowStage.onboarding;
+    }
+    if (user.isPhoneVerified && user.isKycVerified) {
+      return AuthFlowStage.fullyAuthorized;
+    }
+    if (user.isPhoneVerified) {
+      return AuthFlowStage.phoneOtpVerified;
+    }
+    if (allowAuthenticatedSignupCompletion ||
+        LocalStorage.hasPendingSignupWelcome) {
+      return AuthFlowStage.authenticatedPendingWelcome;
+    }
+    return AuthFlowStage.authenticated;
+  }
+
   /// Updates the active session and triggers GoRouter redirect re-evaluation.
-  static void updateSession(AuthSession session) {
+  static void updateSession(AuthSession session, {AuthFlowStage? stage}) {
+    currentStage = stage ??
+        (session.user != null
+            ? TokenStorage.instance.getFlowStageForUser(session.user)
+            : deriveStageFromUser(null));
     sessionListenable.value = session;
   }
 
   /// Sets an authenticated session (convenient for testing or post-login).
-  static void setAuthenticated([AuthUser? user]) {
-    sessionListenable.value =
-        AuthSession(user: user ?? defaultUser, isGuest: false);
+  static void setAuthenticated([AuthUser? user, AuthFlowStage? stage]) {
+    final resolved = user ?? defaultUser;
+    currentStage = stage ?? deriveStageFromUser(resolved);
+    sessionListenable.value = AuthSession(user: resolved, isGuest: false);
   }
 
   /// Sets explicit guest mode (from "Continue as Guest" button or test setup).
   static void setGuest() {
     allowAuthenticatedSignupCompletion = false;
+    currentStage = LocalStorage.hasCompletedOnboarding
+        ? AuthFlowStage.unauthenticated
+        : AuthFlowStage.onboarding;
     sessionListenable.value = AuthSession.guest;
   }
 
   /// Resets the session state for test isolation or logout.
   static void reset() {
     allowAuthenticatedSignupCompletion = false;
+    currentStage = LocalStorage.hasCompletedOnboarding
+        ? AuthFlowStage.unauthenticated
+        : AuthFlowStage.onboarding;
     sessionListenable.value = AuthSession.unauthenticated;
   }
 
@@ -96,6 +132,35 @@ class RouteGuards {
     AppRoutes.signup,
   };
 
+  static String otpRedirectForUser(AuthUser user) {
+    final mobile = AppValidators.normalizeMobile10Digits(user.phoneNumber.trim());
+    if (mobile.isNotEmpty) {
+      return '${AppRoutes.otp}?identifier=${Uri.encodeQueryComponent(mobile)}&flow=${OtpVerificationFlow.postSignupKyc.name}&autoSend=true';
+    }
+    return AppRoutes.otp;
+  }
+
+  static AuthFlowStage _effectiveAuthStage(AuthUser user) {
+    if (!user.isPhoneVerified &&
+        (allowAuthenticatedSignupCompletion ||
+            LocalStorage.hasPendingSignupWelcome)) {
+      return AuthFlowStage.authenticatedPendingWelcome;
+    }
+    final base = currentStage.isAuthenticated
+        ? currentStage
+        : deriveStageFromUser(user);
+    if (!user.isPhoneVerified && base.isPhoneOtpVerified) {
+      return AuthFlowStage.authenticated;
+    }
+    if (!user.isKycVerified && base == AuthFlowStage.fullyAuthorized) {
+      return AuthFlowStage.phoneOtpVerified;
+    }
+    if (user.isPhoneVerified && user.isKycVerified) {
+      return AuthFlowStage.fullyAuthorized;
+    }
+    return base;
+  }
+
   /// Route redirection callback for GoRouter.
   static String? redirect(BuildContext context, GoRouterState state) {
     final session = sessionListenable.value;
@@ -108,20 +173,7 @@ class RouteGuards {
     final user = session.user;
     final isAuth = session.isAuthenticated && user != null;
 
-    // Allow freshly registered users to remain on (or resume) Signup Step 5
-    // until they tap "Complete KYC" or "Back to Login".
-    if (isAuth &&
-        location == AppRoutes.signup &&
-        (allowAuthenticatedSignupCompletion ||
-            LocalStorage.hasPendingSignupWelcome)) {
-      return null;
-    }
-
-    // 1. Unauthenticated / Guest access control:
-    //    - Onboarding, Login, Signup, OTP are always accessible.
-    //    - Guest-browsable catalog routes (/home, /explore, /books/details, /explore/search)
-    //      require an active Guest session (`AuthSession.guest`).
-    //    - Everything else redirects to /login (preserving ?from= for protected targets).
+    // 1. Unauthenticated / Guest access control.
     if (!isAuth) {
       if (onboardingAuthRoutes.contains(location)) {
         return null;
@@ -136,49 +188,71 @@ class RouteGuards {
       return '${AppRoutes.login}?from=$from';
     }
 
-    // 2. Authenticated verification enforcement:
-    //    No authenticated user can enter Home until BOTH Mobile OTP and Aadhaar KYC
-    //    are verified.
     if (location == AppRoutes.splash) {
       return null;
     }
 
-    if (!user.isPhoneVerified) {
-      if (allowAuthenticatedSignupCompletion ||
-          LocalStorage.hasPendingSignupWelcome) {
-        return AppRoutes.signup;
-      }
-      if (location == AppRoutes.otp) {
-        return null;
-      }
-      final mobile = user.phoneNumber.trim();
-      if (mobile.isNotEmpty) {
-        return '${AppRoutes.otp}?identifier=${Uri.encodeQueryComponent(mobile)}&flow=${OtpVerificationFlow.postSignupKyc.name}&autoSend=true';
-      }
-      return AppRoutes.otp;
-    }
+    // 2. Sequential stage verification enforcement for all authenticated roles.
+    final stage = _effectiveAuthStage(user);
+    switch (stage) {
+      case AuthFlowStage.onboarding:
+      case AuthFlowStage.unauthenticated:
+        return AppRoutes.login;
 
-    if (!user.isKycVerified) {
-      if (verificationRoutes.contains(location)) {
-        return null;
-      }
-      return AppRoutes.kycAadhaar;
-    }
+      case AuthFlowStage.authenticatedPendingWelcome:
+        return location == AppRoutes.signup ? null : AppRoutes.signup;
 
-    // 3. Fully verified user on /login or /signup -> resume ?from= or open Home.
-    if (authOnlyRoutes.contains(location)) {
-      final fromParam = state.uri.queryParameters['from'];
-      if (fromParam != null && fromParam.isNotEmpty) {
-        final decodedFrom = Uri.decodeComponent(fromParam);
-        if (decodedFrom.startsWith('/') &&
-            !authOnlyRoutes.contains(decodedFrom)) {
-          return decodedFrom;
+      case AuthFlowStage.authenticated:
+        return location == AppRoutes.otp ? null : otpRedirectForUser(user);
+
+      case AuthFlowStage.phoneOtpVerified:
+        const allowed = {
+          AppRoutes.otp,
+          AppRoutes.kycStatus,
+          AppRoutes.kycDocument,
+          AppRoutes.kycAadhaar,
+          AppRoutes.kycVerificationStatus,
+        };
+        if (allowed.contains(location) || verificationRoutes.contains(location)) {
+          return location == AppRoutes.kycPan ||
+                  location == AppRoutes.kycBankDetails
+              ? AppRoutes.kycAadhaar
+              : null;
         }
-      }
-      return AppRoutes.home;
-    }
+        return AppRoutes.kycAadhaar;
 
-    // 4. Otherwise allow navigation.
-    return null;
+      case AuthFlowStage.aadhaarVerified:
+        const allowed = {
+          AppRoutes.kycAadhaar,
+          AppRoutes.kycPan,
+          AppRoutes.kycStatus,
+          AppRoutes.kycDocument,
+        };
+        return allowed.contains(location) ? null : AppRoutes.kycPan;
+
+      case AuthFlowStage.panVerified:
+        const allowed = {
+          AppRoutes.kycAadhaar,
+          AppRoutes.kycPan,
+          AppRoutes.kycBankDetails,
+          AppRoutes.kycStatus,
+          AppRoutes.kycDocument,
+        };
+        return allowed.contains(location) ? null : AppRoutes.kycBankDetails;
+
+      case AuthFlowStage.fullyAuthorized:
+        if (authOnlyRoutes.contains(location)) {
+          final fromParam = state.uri.queryParameters['from'];
+          if (fromParam != null && fromParam.isNotEmpty) {
+            final decodedFrom = Uri.decodeComponent(fromParam);
+            if (decodedFrom.startsWith('/') &&
+                !authOnlyRoutes.contains(decodedFrom)) {
+              return decodedFrom;
+            }
+          }
+          return AppRoutes.home;
+        }
+        return null;
+    }
   }
 }

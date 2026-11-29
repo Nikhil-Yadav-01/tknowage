@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/storage/auth_flow_stage.dart';
 import '../../../core/utils/app_validators.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
@@ -14,6 +15,7 @@ import '../data/repositories/kyc_repository_provider.dart';
 import '../domain/models/kyc_status_data.dart';
 import 'providers/kyc_submission_draft_controller.dart';
 import 'widgets/kyc_step_progress.dart';
+import 'widgets/kyc_switch_account_button.dart';
 
 /// Final Step 3 of sequential KYC: collects Bank Account details matching
 /// live server schema (`bankHolterName`, `bankname`, `ifceCode`, `accountNO`)
@@ -87,9 +89,9 @@ class _KycBankDetailsScreenState extends ConsumerState<KycBankDetailsScreen> {
 
       final currentSession = ref.read(authSessionProvider);
       if (currentSession.isAuthenticated && currentSession.user != null) {
-        await ref.read(authSessionProvider.notifier).updateUser(
-              currentSession.user!.copyWith(isKycVerified: true),
-            );
+        await ref
+            .read(authSessionProvider.notifier)
+            .advanceFlowStage(AuthFlowStage.fullyAuthorized);
       }
 
       if (!mounted) return;
@@ -271,6 +273,7 @@ class _KycBankDetailsScreenState extends ConsumerState<KycBankDetailsScreen> {
               icon: Icons.arrow_back_rounded,
               onPressed: () => AppNavigator.maybePop(context),
             ),
+            const Center(child: KycSwitchAccountButton()),
           ],
         ),
       ),

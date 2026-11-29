@@ -9,6 +9,7 @@ import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.da
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/domain/models/otp_verification_state.dart';
 import 'package:tknowage/features/auth/presentation/login_screen.dart';
+import 'package:tknowage/features/auth/presentation/widgets/forgot_password_sheet.dart';
 import 'package:tknowage/features/auth/presentation/widgets/auth_branding.dart';
 import 'package:tknowage/features/auth/presentation/widgets/auth_footer.dart';
 import 'package:tknowage/features/auth/presentation/widgets/auth_gradient_button.dart';
@@ -401,7 +402,47 @@ void main() {
       expect(testNav.otpNavigated, true);
       expect(testNav.homeNavigated, false);
     });
+
+    testWidgets('ForgotPasswordSheet Resend OTP on Step 2 triggers sendOtp again',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final spyRepo = _SendOtpCountingAuthRepository();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(spyRepo)],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: ForgotPasswordSheet(initialIdentifier: '9876543210'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Send OTP'));
+      await tester.pumpAndSettle();
+      expect(spyRepo.sendOtpCount, 1);
+      expect(find.text('Resend OTP'), findsOneWidget);
+
+      await tester.tap(find.text('Resend OTP'));
+      await tester.pumpAndSettle();
+      expect(spyRepo.sendOtpCount, 2);
+    });
   });
+}
+
+class _SendOtpCountingAuthRepository extends MockAuthRepository {
+  int sendOtpCount = 0;
+
+  @override
+  Future<bool> sendOtp({required String phoneNumber}) async {
+    sendOtpCount++;
+    return true;
+  }
 }
 
 class _UnverifiedPhoneMockAuthRepository extends MockAuthRepository {

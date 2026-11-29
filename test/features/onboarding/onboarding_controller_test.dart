@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/features/onboarding/presentation/providers/onboarding_controller.dart';
 
 void main() {
@@ -7,11 +8,13 @@ void main() {
     late ProviderContainer container;
 
     setUp(() {
+      LocalStorage.reset();
       container = ProviderContainer();
     });
 
     tearDown(() {
       container.dispose();
+      LocalStorage.reset();
     });
 
     test('initial state defaults to first page (page 0)', () {

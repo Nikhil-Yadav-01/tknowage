@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/network/api_client.dart';
 import 'package:tknowage/core/network/api_endpoints.dart';
+import 'package:tknowage/core/storage/auth_flow_stage.dart';
+import 'package:tknowage/core/storage/token_storage.dart';
 import 'package:tknowage/features/auth/data/repositories/http_auth_repository.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/domain/models/signup_form_state.dart';
@@ -307,6 +309,45 @@ void main() {
       );
       expect(updated.phoneNumber, '9123456789');
       expect(updated.isPhoneVerified, false);
+    });
+
+    test('login with rejected KYC status clears cached KYC and returns isKycVerified false', () async {
+      TokenStorage.reset();
+      addTearDown(TokenStorage.reset);
+
+      await TokenStorage.instance.setFlowStage(
+        user: const AuthUser(
+          id: 'u-rej-1',
+          name: 'Test User',
+          email: 'rej@example.com',
+          phoneNumber: '9876543210',
+        ),
+        stage: AuthFlowStage.fullyAuthorized,
+      );
+
+      adapter.onRequest = (options) async {
+        if (options.path == ApiEndpoints.login) {
+          return jsonResponse({
+            'statusCode': 200,
+            'data': {
+              'token': 'jwt_rej',
+              'userId': 'u-rej-1',
+              'name': 'Test User',
+              'email': 'rej@example.com',
+              'kycStatus': 'rejected',
+            },
+          });
+        }
+        return jsonResponse({'statusCode': 200, 'data': {}});
+      };
+
+      final user = await repository.loginWithUsernameOrEmail(
+        usernameOrEmail: 'rej@example.com',
+        password: 'StrongPassword@1',
+      );
+
+      expect(user.isPhoneVerified, true);
+      expect(user.isKycVerified, false);
     });
   });
 }

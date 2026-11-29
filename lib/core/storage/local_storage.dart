@@ -10,9 +10,24 @@ class LocalStorage {
   static SharedPreferences? _prefs;
   static final Map<String, dynamic> _memoryCache = {};
   static const String _keyOnboardingCompleted = 't9a_onboarding_completed';
+  static const String _keyOnboardingStep = 't9a_onboarding_step';
   static const String _keyPendingSignupWelcome = 't9a_pending_signup_welcome';
   static const String _keyNotificationsEnabled = 't9a_notifications_enabled';
   static const String _keyDarkModeEnabled = 't9a_dark_mode_enabled';
+
+  /// Current onboarding carousel page index (0..2) before completion.
+  static int get onboardingStep =>
+      _prefs?.getInt(_keyOnboardingStep) ??
+      (_memoryCache[_keyOnboardingStep] as int? ?? 0);
+
+  /// Persists the last visited onboarding page index (0..2).
+  static Future<void> setOnboardingStep(int step) async {
+    if (_prefs != null) {
+      await _prefs!.setInt(_keyOnboardingStep, step);
+    } else {
+      _memoryCache[_keyOnboardingStep] = step;
+    }
+  }
 
   /// Whether the user has enabled notifications (defaults to `true`).
   static bool get notificationsEnabled =>
@@ -34,8 +49,10 @@ class LocalStorage {
       getBool(_keyOnboardingCompleted) ?? false;
 
   /// Marks onboarding as completed so future launches skip directly to Login.
-  static Future<void> markOnboardingCompleted() =>
-      setBool(_keyOnboardingCompleted, true);
+  static Future<void> markOnboardingCompleted() async {
+    await remove(_keyOnboardingStep);
+    await setBool(_keyOnboardingCompleted, true);
+  }
 
   /// Whether a newly registered user is still on Signup Step 5 awaiting
   /// manual tap on "Complete KYC".

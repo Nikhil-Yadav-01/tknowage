@@ -1,6 +1,7 @@
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/storage/auth_flow_stage.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../domain/models/auth_role.dart';
@@ -71,6 +72,7 @@ class HttpAuthRepository implements AuthRepository {
       );
     }
 
+    var isKycRejected = dto.isKycRejected;
     var user = dto.toDomain(
       fallbackEmail: isPhoneLogin ? '' : normalizedIdentifier,
       fallbackPhone: isPhoneLogin ? normalizedIdentifier : '',
@@ -91,6 +93,9 @@ class HttpAuthRepository implements AuthRepository {
       );
       if (profileResult.isSuccess && profileResult.dataOrNull != null) {
         final profileDto = profileResult.dataOrNull!;
+        if (profileDto.isKycRejected) {
+          isKycRejected = true;
+        }
         user = user.copyWith(
           id: (profileDto.userId?.isNotEmpty ?? false)
               ? profileDto.userId
@@ -109,11 +114,20 @@ class HttpAuthRepository implements AuthRepository {
           profileImageUrl: profileDto.profileImageUrl ?? user.profileImageUrl,
           isEmailVerified: profileDto.isEmailVerified || user.isEmailVerified,
           isPhoneVerified: profileDto.isPhoneVerified || user.isPhoneVerified,
-          isKycVerified: profileDto.isKycVerified || user.isKycVerified,
+          isKycVerified: isKycRejected
+              ? false
+              : (profileDto.isKycVerified || user.isKycVerified),
         );
       }
     } catch (_) {
       // Login succeeded; return primary authenticated user if profile lookup is partial.
+    }
+
+    if (isKycRejected) {
+      await TokenStorage.instance.clearKycVerification(user);
+      return TokenStorage.instance.applyCachedVerification(user).copyWith(
+            isKycVerified: false,
+          );
     }
 
     return TokenStorage.instance.applyCachedVerification(user);
@@ -181,7 +195,11 @@ class HttpAuthRepository implements AuthRepository {
         isPhoneVerified: false,
         isKycVerified: false,
       );
-      await TokenStorage.instance.clearUserVerification(newUser);
+      await TokenStorage.instance.clearKycDraft();
+      await TokenStorage.instance.setFlowStage(
+        user: newUser,
+        stage: AuthFlowStage.authenticatedPendingWelcome,
+      );
       return newUser;
     }
 
@@ -205,7 +223,11 @@ class HttpAuthRepository implements AuthRepository {
       isPhoneVerified: false,
       isKycVerified: false,
     );
-    await TokenStorage.instance.clearUserVerification(freshUser);
+    await TokenStorage.instance.clearKycDraft();
+    await TokenStorage.instance.setFlowStage(
+      user: freshUser,
+      stage: AuthFlowStage.authenticatedPendingWelcome,
+    );
     return freshUser;
   }
 

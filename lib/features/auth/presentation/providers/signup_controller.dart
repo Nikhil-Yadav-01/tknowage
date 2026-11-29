@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/location/location_service.dart';
 import '../../../../core/storage/app_preferences_provider.dart';
+import '../../../../core/storage/auth_flow_stage.dart';
 import '../../../../core/storage/local_storage.dart';
 import '../../data/repositories/auth_repository_provider.dart';
 import '../../domain/models/auth_role.dart';
@@ -360,7 +361,11 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
     try {
       final repo = ref.read(authRepositoryProvider);
       final user = await repo.registerUser(data: state);
-      await ref.read(authSessionProvider.notifier).signIn(user);
+      await LocalStorage.setPendingSignupWelcome(true);
+      await ref.read(authSessionProvider.notifier).signIn(
+            user,
+            initialStage: AuthFlowStage.authenticatedPendingWelcome,
+          );
       await ref
           .read(appPreferencesProvider.notifier)
           .setNotificationsEnabled(state.pushNotifications);

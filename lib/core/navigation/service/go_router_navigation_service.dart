@@ -206,6 +206,9 @@ class GoRouterNavigationService implements AppNavigationService {
     BuildContext context, {
     required OtpVerificationQuery query,
   }) {
+    if (_router.routeInformationProvider.value.uri.path == AppRoutes.otp) {
+      return;
+    }
     final params = <String>[
       if (query.identifier.trim().isNotEmpty)
         'identifier=${Uri.encodeQueryComponent(query.identifier.trim())}',
@@ -377,13 +380,24 @@ class GoRouterNavigationService implements AppNavigationService {
   void toKycDocument(BuildContext context) => push(context, AppRoutes.kycDocument);
 
   @override
-  void toKycAadhaar(BuildContext context) => push(context, AppRoutes.kycAadhaar);
+  void toKycAadhaar(BuildContext context) {
+    if (_router.routeInformationProvider.value.uri.path ==
+        AppRoutes.kycAadhaar) {
+      return;
+    }
+    push(context, AppRoutes.kycAadhaar);
+  }
 
   @override
   void toKycPassport(BuildContext context) => push(context, AppRoutes.kycPassport);
 
   @override
-  void toKycPan(BuildContext context) => push(context, AppRoutes.kycPan);
+  void toKycPan(BuildContext context) {
+    if (_router.routeInformationProvider.value.uri.path == AppRoutes.kycPan) {
+      return;
+    }
+    push(context, AppRoutes.kycPan);
+  }
 
   @override
   void toKycSelfie(BuildContext context, {bool replace = false}) {
@@ -392,6 +406,10 @@ class GoRouterNavigationService implements AppNavigationService {
 
   @override
   void toKycBankDetails(BuildContext context) {
+    if (_router.routeInformationProvider.value.uri.path ==
+        AppRoutes.kycBankDetails) {
+      return;
+    }
     push(context, AppRoutes.kycBankDetails);
   }
 

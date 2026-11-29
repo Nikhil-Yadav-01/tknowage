@@ -88,6 +88,7 @@ class AuthResponseDto {
   final bool isEmailVerified;
   final bool isPhoneVerified;
   final bool isKycVerified;
+  final bool isKycRejected;
 
   const AuthResponseDto({
     this.token,
@@ -101,6 +102,7 @@ class AuthResponseDto {
     this.isEmailVerified = false,
     this.isPhoneVerified = false,
     this.isKycVerified = false,
+    this.isKycRejected = false,
   });
 
   factory AuthResponseDto.fromJson(Map<String, dynamic> json) {
@@ -129,7 +131,20 @@ class AuthResponseDto {
           src['isOtpVerified'] == true ||
           src['otpVerified'] == true,
       isKycVerified: _parseKycVerified(src),
+      isKycRejected: _parseKycRejected(src),
     );
+  }
+
+  static bool _parseKycRejected(Map<String, dynamic> src) {
+    final statusRaw =
+        (src['kycStatus'] ?? src['verificationStatus'])
+                ?.toString()
+                .trim()
+                .toLowerCase() ??
+            '';
+    return statusRaw == 'rejected' ||
+        statusRaw == 'declined' ||
+        statusRaw == 'failed';
   }
 
   static bool _parseKycVerified(Map<String, dynamic> src) {

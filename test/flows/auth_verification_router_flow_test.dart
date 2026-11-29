@@ -6,6 +6,7 @@ import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/app_router.dart';
 import 'package:tknowage/core/navigation/app_routes.dart';
 import 'package:tknowage/core/navigation/route_guards.dart';
+import 'package:tknowage/core/storage/auth_flow_stage.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
@@ -14,7 +15,9 @@ import 'package:tknowage/features/auth/presentation/otp_verification_screen.dart
 import 'package:tknowage/features/auth/presentation/signup_screen.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
 import 'package:tknowage/features/kyc/presentation/aadhaar_verification_screen.dart';
+import 'package:tknowage/features/kyc/presentation/kyc_bank_details_screen.dart';
 import 'package:tknowage/features/kyc/presentation/kyc_status_screen.dart';
+import 'package:tknowage/features/kyc/presentation/pan_verification_screen.dart';
 import 'package:tknowage/features/profile/presentation/membership_plans_screen.dart';
 import 'package:tknowage/features/profile/presentation/profile_screen.dart';
 
@@ -214,6 +217,54 @@ void main() {
     expect(
       AppRouter.router.routeInformationProvider.value.uri.path,
       AppRoutes.kycAadhaar,
+    );
+
+    // 2b. Aadhaar completed -> resumes straight at PAN Verification
+    RouteGuards.setAuthenticated(
+      const AuthUser(
+        id: 'u_new',
+        name: 'New User',
+        email: 'new@example.com',
+        phoneNumber: '9876543210',
+        token: 'jwt_new',
+        isPhoneVerified: true,
+        isKycVerified: false,
+      ),
+      AuthFlowStage.aadhaarVerified,
+    );
+    AppRouter.router.go(AppRoutes.home);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(HomeScreen), findsNothing);
+    expect(find.byType(PanVerificationScreen), findsOneWidget);
+    expect(
+      AppRouter.router.routeInformationProvider.value.uri.path,
+      AppRoutes.kycPan,
+    );
+
+    // 2c. PAN completed -> resumes straight at Bank Details
+    RouteGuards.setAuthenticated(
+      const AuthUser(
+        id: 'u_new',
+        name: 'New User',
+        email: 'new@example.com',
+        phoneNumber: '9876543210',
+        token: 'jwt_new',
+        isPhoneVerified: true,
+        isKycVerified: false,
+      ),
+      AuthFlowStage.panVerified,
+    );
+    AppRouter.router.go(AppRoutes.home);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(HomeScreen), findsNothing);
+    expect(find.byType(KycBankDetailsScreen), findsOneWidget);
+    expect(
+      AppRouter.router.routeInformationProvider.value.uri.path,
+      AppRoutes.kycBankDetails,
     );
 
     // 3. Both Mobile OTP and Aadhaar KYC verified -> Home renders

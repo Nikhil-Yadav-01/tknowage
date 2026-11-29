@@ -191,5 +191,38 @@ void main() {
       expect(storage.getAuthToken(), isNull);
       expect(client.authToken, isNull);
     });
+
+    test('401 during guest session preserves guest browsing without logging out', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = TokenStorage.withPrefs(prefs);
+      await storage.setGuest(true);
+
+      final adapter = MockDioAdapter()
+        ..responseStatusCode = 401
+        ..responseData = {'message': 'Unauthorized'};
+
+      final testDio = Dio(BaseOptions(baseUrl: ApiEndpoints.baseUrl))
+        ..httpClientAdapter = adapter;
+
+      final container = ProviderContainer(
+        overrides: [
+          tokenStorageProvider.overrideWithValue(storage),
+          dioProvider.overrideWithValue(testDio),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(authSessionProvider).isGuestSession, isTrue);
+
+      final client = container.read(apiClientProvider);
+      await client.get(
+        endpoint: ApiEndpoints.nearbyBooks,
+        parser: (d) => d,
+      );
+
+      expect(container.read(authSessionProvider).isGuestSession, isTrue);
+      expect(storage.isGuest, isTrue);
+    });
   });
 }

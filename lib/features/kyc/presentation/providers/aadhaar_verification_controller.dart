@@ -3,12 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../data/repositories/kyc_repository_provider.dart';
 import '../../domain/models/aadhaar_verification_state.dart';
+import 'kyc_submission_draft_controller.dart';
 
 /// Riverpod controller managing user inputs and submission for Aadhaar verification.
 class AadhaarVerificationController
     extends AutoDisposeNotifier<AadhaarVerificationState> {
   @override
   AadhaarVerificationState build() {
+    final draft = ref.read(kycSubmissionDraftProvider);
+    final hasFront = draft.aadhaarFrontImagePath?.isNotEmpty == true;
+    final hasBack = draft.aadhaarBackImagePath?.isNotEmpty == true;
+    if (draft.aadhaarNumber.isNotEmpty || hasFront || hasBack) {
+      return AadhaarVerificationState(
+        aadhaarNumber: draft.aadhaarNumber,
+        isFrontCaptured: hasFront,
+        isBackCaptured: hasBack,
+        frontCardPath: draft.aadhaarFrontImagePath,
+        backCardPath: draft.aadhaarBackImagePath,
+      );
+    }
     return const AadhaarVerificationState();
   }
 

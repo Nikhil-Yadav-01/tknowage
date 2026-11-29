@@ -7,7 +7,10 @@ import '../../../core/design/app_gradients.dart';
 import '../../../core/design/app_durations.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/navigation/route_guards.dart';
+import '../../../core/storage/auth_flow_stage.dart';
 import '../../../core/storage/local_storage.dart';
+import '../../../core/utils/app_validators.dart';
+import '../../auth/domain/models/otp_verification_state.dart';
 import 'widgets/branding.dart';
 import 'widgets/floating_book.dart';
 import 'widgets/footer.dart';
@@ -67,12 +70,44 @@ class _SplashScreenState extends State<SplashScreen>
   void _openOnboardingScreen() {
     if (!mounted) return;
     final session = RouteGuards.sessionListenable.value;
-    if (session.isAuthenticated) {
-      if (!(session.user?.isPhoneVerified ?? false) &&
-          LocalStorage.hasPendingSignupWelcome) {
-        AppNavigator.toSignup(context);
-      } else {
-        AppNavigator.toHome(context, clearStack: true);
+    if (session.isAuthenticated && session.user != null) {
+      final user = session.user!;
+      final stage = (!user.isPhoneVerified && LocalStorage.hasPendingSignupWelcome)
+          ? AuthFlowStage.authenticatedPendingWelcome
+          : RouteGuards.currentStage;
+      switch (stage) {
+        case AuthFlowStage.authenticatedPendingWelcome:
+          AppNavigator.toSignup(context);
+          return;
+        case AuthFlowStage.authenticated:
+          final mobile = AppValidators.normalizeMobile10Digits(user.phoneNumber);
+          AppNavigator.toOtpVerification(
+            context,
+            query: OtpVerificationQuery(
+              identifier: mobile,
+              displayTarget: AppValidators.indianMobile(mobile) == null
+                  ? AppValidators.maskMobileForDisplay(mobile)
+                  : '',
+              flow: OtpVerificationFlow.postSignupKyc,
+              allowEditIdentifier: true,
+              autoSendOtpOnInit: true,
+            ),
+          );
+          return;
+        case AuthFlowStage.phoneOtpVerified:
+          AppNavigator.toKycAadhaar(context);
+          return;
+        case AuthFlowStage.aadhaarVerified:
+          AppNavigator.toKycPan(context);
+          return;
+        case AuthFlowStage.panVerified:
+          AppNavigator.toKycBankDetails(context);
+          return;
+        case AuthFlowStage.fullyAuthorized:
+        case AuthFlowStage.onboarding:
+        case AuthFlowStage.unauthenticated:
+          AppNavigator.toHome(context, clearStack: true);
+          return;
       }
     } else if (session.isGuestSession) {
       AppNavigator.toHome(context, clearStack: true);

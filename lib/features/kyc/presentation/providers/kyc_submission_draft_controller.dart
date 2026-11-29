@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/storage/token_storage.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../data/dto/kyc_dtos.dart';
 
 /// Shared draft collecting multi-step KYC documents & payout details cleanly
@@ -91,12 +93,61 @@ class KycSubmissionDraft {
       accountHolderName: accountHolderName ?? this.accountHolderName,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'fullName': fullName,
+        'aadhaarNumber': aadhaarNumber,
+        'aadhaarFrontImagePath': aadhaarFrontImagePath,
+        'aadhaarBackImagePath': aadhaarBackImagePath,
+        'panNumber': panNumber,
+        'panImagePath': panImagePath,
+        'bankName': bankName,
+        'ifscCode': ifscCode,
+        'accountNumber': accountNumber,
+        'accountHolderName': accountHolderName,
+      };
+
+  factory KycSubmissionDraft.fromJson(Map<String, dynamic> json) {
+    return KycSubmissionDraft(
+      fullName: json['fullName'] as String? ?? '',
+      aadhaarNumber: json['aadhaarNumber'] as String? ?? '',
+      aadhaarFrontImagePath: json['aadhaarFrontImagePath'] as String?,
+      aadhaarBackImagePath: json['aadhaarBackImagePath'] as String?,
+      panNumber: json['panNumber'] as String? ?? '',
+      panImagePath: json['panImagePath'] as String?,
+      bankName: json['bankName'] as String? ?? '',
+      ifscCode: json['ifscCode'] as String? ?? '',
+      accountNumber: json['accountNumber'] as String? ?? '',
+      accountHolderName: json['accountHolderName'] as String? ?? '',
+    );
+  }
 }
 
 class KycSubmissionDraftController extends Notifier<KycSubmissionDraft> {
   @override
   KycSubmissionDraft build() {
+    ref.listen(authSessionProvider, (prev, next) {
+      final prevId = prev?.user?.id;
+      final nextId = next.user?.id;
+      if (!next.isAuthenticated || (prevId != null && prevId != nextId)) {
+        state = const KycSubmissionDraft();
+      }
+    });
+
+    final user = ref.read(authSessionProvider).user;
+    if (user != null) {
+      final saved = ref.read(tokenStorageProvider).getKycDraftForUser(user);
+      if (saved != null) {
+        return KycSubmissionDraft.fromJson(saved);
+      }
+    }
     return const KycSubmissionDraft();
+  }
+
+  void _persistDraft() {
+    final user = ref.read(authSessionProvider).user;
+    if (user == null) return;
+    ref.read(tokenStorageProvider).saveKycDraftForUser(user, state.toJson());
   }
 
   void setAadhaarDetails({
@@ -109,6 +160,7 @@ class KycSubmissionDraftController extends Notifier<KycSubmissionDraft> {
       aadhaarFrontImagePath: frontImagePath,
       aadhaarBackImagePath: backImagePath,
     );
+    _persistDraft();
   }
 
   void setPanDetails({
@@ -121,6 +173,7 @@ class KycSubmissionDraftController extends Notifier<KycSubmissionDraft> {
       panNumber: panNumber,
       panImagePath: panImagePath,
     );
+    _persistDraft();
   }
 
   void setBankDetails({
@@ -135,10 +188,12 @@ class KycSubmissionDraftController extends Notifier<KycSubmissionDraft> {
       accountNumber: accountNumber,
       accountHolderName: accountHolderName,
     );
+    _persistDraft();
   }
 
   void reset() {
     state = const KycSubmissionDraft();
+    ref.read(tokenStorageProvider).clearKycDraft();
   }
 }
 

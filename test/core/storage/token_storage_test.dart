@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tknowage/core/network/api_client.dart';
+import 'package:tknowage/core/storage/auth_flow_stage.dart';
 import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/core/storage/secure_store.dart';
 import 'package:tknowage/core/storage/token_storage.dart';
@@ -244,6 +247,77 @@ void main() {
       final restored = restartContainer.read(authSessionProvider);
       expect(restored.isGuestSession, isTrue);
       expect(TokenStorage.instance.isGuest, isTrue);
+    });
+
+    test('single-user isolation clears previous user stage and KYC draft on switch', () async {
+      final storage = TokenStorage.inMemory();
+      const userB = AuthUser(
+        id: 'user_202',
+        name: 'Priya Singh',
+        email: 'priya@example.com',
+        phoneNumber: '9123456789',
+        token: 'jwt_user_202',
+      );
+
+      await storage.saveAuthData(token: testUser.token!, user: testUser);
+      await storage.setFlowStage(
+        user: testUser,
+        stage: AuthFlowStage.aadhaarVerified,
+      );
+      await storage.saveKycDraftForUser(testUser, {
+        'aadhaarNumber': '123456789012',
+        'aadhaarFrontImagePath': '/tmp/a_f.jpg',
+        'aadhaarBackImagePath': '/tmp/a_b.jpg',
+      });
+
+      expect(storage.getFlowStageForUser(testUser), AuthFlowStage.aadhaarVerified);
+      expect(storage.getKycDraftForUser(testUser), isNotNull);
+
+      // Switch to User B -> User A's draft & stage are wiped
+      await storage.saveAuthData(token: userB.token!, user: userB);
+      expect(storage.getKycDraftForUser(userB), isNull);
+      expect(storage.getKycDraftForUser(testUser), isNull);
+      expect(storage.getFlowStageForUser(userB), AuthFlowStage.authenticated);
+      expect(storage.getFlowStageForUser(testUser), AuthFlowStage.phoneOtpVerified);
+    });
+
+    test('resolveResumableStage verifies disk images and downgrades if missing', () async {
+      final tempDir = Directory.systemTemp.createTempSync('stage_resume_test_');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+
+      final fFile = File('${tempDir.path}/f.jpg')..writeAsBytesSync([1, 2]);
+      final bFile = File('${tempDir.path}/b.jpg')..writeAsBytesSync([3, 4]);
+      final pFile = File('${tempDir.path}/p.jpg')..writeAsBytesSync([5, 6]);
+
+      final storage = TokenStorage.inMemory();
+      await storage.saveAuthData(token: testUser.token!, user: testUser);
+      await storage.setFlowStage(user: testUser, stage: AuthFlowStage.panVerified);
+      await storage.saveKycDraftForUser(testUser, {
+        'fullName': 'Rohit Sharma',
+        'aadhaarNumber': '123456789012',
+        'aadhaarFrontImagePath': fFile.path,
+        'aadhaarBackImagePath': bFile.path,
+        'panNumber': 'ABCDE1234F',
+        'panImagePath': pFile.path,
+      });
+
+      expect(storage.resolveResumableStage(testUser), AuthFlowStage.panVerified);
+
+      // Delete PAN file -> downgrades cleanly to aadhaarVerified (re-upload PAN)
+      pFile.deleteSync();
+      expect(
+        storage.resolveResumableStage(testUser),
+        AuthFlowStage.aadhaarVerified,
+      );
+
+      // Delete Aadhaar front file -> downgrades cleanly to phoneOtpVerified
+      fFile.deleteSync();
+      expect(
+        storage.resolveResumableStage(testUser),
+        AuthFlowStage.phoneOtpVerified,
+      );
     });
   });
 }

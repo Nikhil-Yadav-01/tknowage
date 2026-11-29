@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
@@ -179,6 +180,7 @@ Widget createTestWidget({
   String identifier = '9876543210',
   String maskedMobileNumber = '+91 98XXX XXX01',
   OtpVerificationFlow flow = OtpVerificationFlow.postSignupKyc,
+  bool autoSendOtpOnInit = false,
   VoidCallback? onBack,
   VoidCallback? onChangeMobileNumber,
   VoidCallback? onVerificationSuccess,
@@ -192,6 +194,7 @@ Widget createTestWidget({
         identifier: identifier,
         maskedMobileNumber: maskedMobileNumber,
         flow: flow,
+        autoSendOtpOnInit: autoSendOtpOnInit,
         onBack: onBack,
         onChangeMobileNumber: onChangeMobileNumber,
         onVerificationSuccess: onVerificationSuccess,
@@ -371,5 +374,31 @@ void main() {
 
       expect(testNav.homeNavigated, true);
     });
+
+    testWidgets('failed autoSendOtpOnInit immediately unlocks Resend Now',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        createTestWidget(
+          repository: _FailingSendOtpRepository(),
+          autoSendOtpOnInit: true,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.textContaining('Resend Now'), findsOneWidget);
+    });
   });
+}
+
+class _FailingSendOtpRepository extends MockAuthRepository {
+  @override
+  Future<bool> sendOtp({required String phoneNumber}) async {
+    throw const ServerFailure('Rate limit exceeded');
+  }
 }

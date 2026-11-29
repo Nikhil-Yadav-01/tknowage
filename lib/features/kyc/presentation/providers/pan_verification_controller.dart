@@ -3,12 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../data/repositories/kyc_repository_provider.dart';
 import '../../domain/models/pan_verification_state.dart';
+import 'kyc_submission_draft_controller.dart';
 
 /// Riverpod controller managing user inputs and submission for PAN Card verification.
 class PanVerificationController
     extends AutoDisposeNotifier<PanVerificationState> {
   @override
   PanVerificationState build() {
+    final draft = ref.read(kycSubmissionDraftProvider);
+    final panPath = draft.panImagePath?.trim() ?? '';
+    if (draft.panNumber.isNotEmpty ||
+        draft.fullName.isNotEmpty ||
+        panPath.isNotEmpty) {
+      final fileName =
+          panPath.isNotEmpty ? panPath.split(RegExp(r'[/\\]')).last : null;
+      return PanVerificationState(
+        panNumber: draft.panNumber,
+        fullName: draft.fullName,
+        documentPath: panPath.isNotEmpty ? panPath : null,
+        documentName: fileName,
+      );
+    }
     return const PanVerificationState();
   }
 

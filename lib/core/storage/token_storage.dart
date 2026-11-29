@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/auth/domain/models/auth_user.dart';
 import '../utils/app_logger.dart';
+import 'auth_flow_stage.dart';
+import 'local_storage.dart';
 import 'secure_store.dart';
 
 /// Provider exposing the singleton [TokenStorage] instance.
@@ -23,7 +26,10 @@ class TokenStorage {
   static const String _keyRefreshToken = 't9a_refresh_token';
   static const String _keyAuthUser = 't9a_auth_user';
   static const String _keyIsGuest = 't9a_is_guest';
-  static const String _keyVerifiedUsers = 't9a_verified_users';
+  static const String _keyActiveUserId = 't9a_active_user_id';
+  static const String _keyAuthFlowStage = 't9a_auth_flow_stage';
+  static const String _keyKycDraftJson = 't9a_active_kyc_draft';
+  static const String _legacyKeyVerifiedUsers = 't9a_verified_users';
 
   final SharedPreferences? _prefs;
   final SecureKeyValueStore? _secureStore;
@@ -87,7 +93,9 @@ class TokenStorage {
     final encryptedToken = await _safeSecureRead(store, _keyAuthToken);
     final encryptedRefresh = await _safeSecureRead(store, _keyRefreshToken);
     final encryptedUser = await _safeSecureRead(store, _keyAuthUser);
-    final encryptedVerified = await _safeSecureRead(store, _keyVerifiedUsers);
+    final encryptedActiveUserId = await _safeSecureRead(store, _keyActiveUserId);
+    final encryptedStage = await _safeSecureRead(store, _keyAuthFlowStage);
+    final encryptedKycDraft = await _safeSecureRead(store, _keyKycDraftJson);
 
     if (encryptedToken != null && encryptedToken.isNotEmpty) {
       _memoryCache[_keyAuthToken] = encryptedToken;
@@ -98,9 +106,19 @@ class TokenStorage {
     if (encryptedUser != null && encryptedUser.isNotEmpty) {
       _memoryCache[_keyAuthUser] = encryptedUser;
     }
-    if (encryptedVerified != null && encryptedVerified.isNotEmpty) {
-      _memoryCache[_keyVerifiedUsers] = encryptedVerified;
+    if (encryptedActiveUserId != null && encryptedActiveUserId.isNotEmpty) {
+      _memoryCache[_keyActiveUserId] = encryptedActiveUserId;
     }
+    if (encryptedStage != null && encryptedStage.isNotEmpty) {
+      _memoryCache[_keyAuthFlowStage] = encryptedStage;
+    }
+    if (encryptedKycDraft != null && encryptedKycDraft.isNotEmpty) {
+      _memoryCache[_keyKycDraftJson] = encryptedKycDraft;
+    }
+    // Remove legacy multi-user verification history to enforce single-user isolation.
+    try {
+      await store.delete(_legacyKeyVerifiedUsers);
+    } catch (_) {}
 
     // 2. Migrate legacy plaintext secrets from SharedPreferences -> SecureStorage
     final prefs = _prefs;
@@ -223,7 +241,7 @@ class TokenStorage {
       await _prefs.setBool(_keyIsGuest, false);
     }
 
-    await _syncVerifiedFlags(user);
+    await _syncActiveStageForUser(user);
 
     AppLogger.info(
       'Persisted encrypted auth data for user: ${user.id}',
@@ -240,10 +258,10 @@ class TokenStorage {
     if (store != null) {
       await store.write(_keyAuthUser, userJson);
     }
-    await _syncVerifiedFlags(user);
+    await _syncActiveStageForUser(user);
   }
 
-  String? _verificationCacheKey(AuthUser user) {
+  String? _userKey(AuthUser user) {
     final id = user.id.trim().toLowerCase();
     if (id.isNotEmpty) return 'id:$id';
     final email = user.email.trim().toLowerCase();
@@ -253,79 +271,195 @@ class TokenStorage {
     return null;
   }
 
-  Map<String, dynamic> _readVerifiedMap() {
-    try {
-      final raw = _memoryCache[_keyVerifiedUsers] as String?;
-      if (raw == null || raw.isEmpty) return {};
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        return Map<String, dynamic>.from(decoded);
-      }
-    } catch (_) {}
-    return {};
+  bool _matchesActiveUser(AuthUser user) {
+    final key = _userKey(user);
+    final active = _memoryCache[_keyActiveUserId] as String?;
+    return key != null && active != null && key == active;
   }
 
-  Future<void> _writeVerifiedMap(Map<String, dynamic> map) async {
-    final encoded = jsonEncode(map);
-    _memoryCache[_keyVerifiedUsers] = encoded;
+  AuthFlowStage _deriveStageFromUser(AuthUser user) {
+    if (user.isPhoneVerified && user.isKycVerified) {
+      return AuthFlowStage.fullyAuthorized;
+    }
+    if (user.isPhoneVerified) {
+      return AuthFlowStage.phoneOtpVerified;
+    }
+    if (LocalStorage.hasPendingSignupWelcome) {
+      return AuthFlowStage.authenticatedPendingWelcome;
+    }
+    return AuthFlowStage.authenticated;
+  }
+
+  Future<void> _syncActiveStageForUser(AuthUser user) async {
+    final key = _userKey(user);
+    if (key == null) return;
+    final currentActive = _memoryCache[_keyActiveUserId] as String?;
+    if (currentActive != null && currentActive != key) {
+      await clearKycDraft();
+      _memoryCache.remove(_keyAuthFlowStage);
+      await _secureStore?.delete(_keyAuthFlowStage);
+    }
+
+    final derived = _deriveStageFromUser(user);
+    final existingRaw = _memoryCache[_keyAuthFlowStage] as String?;
+    final existing =
+        existingRaw != null ? AuthFlowStage.fromStorage(existingRaw) : null;
+    final target = (currentActive == key && existing != null && existing.index > derived.index)
+        ? existing
+        : derived;
+    await setFlowStage(user: user, stage: target);
+  }
+
+  /// Returns the persisted [AuthFlowStage] for the active [user], or derives one
+  /// cleanly from [user] flags / onboarding status.
+  AuthFlowStage getFlowStageForUser(AuthUser? user) {
+    if (user == null) {
+      return LocalStorage.hasCompletedOnboarding
+          ? AuthFlowStage.unauthenticated
+          : AuthFlowStage.onboarding;
+    }
+    final derived = _deriveStageFromUser(user);
+    if (!_matchesActiveUser(user)) {
+      return derived;
+    }
+    final storedRaw = _memoryCache[_keyAuthFlowStage] as String?;
+    if (storedRaw == null || storedRaw.isEmpty) {
+      return derived;
+    }
+    final stored = AuthFlowStage.fromStorage(storedRaw);
+    if (LocalStorage.hasPendingSignupWelcome &&
+        stored == AuthFlowStage.authenticated) {
+      return AuthFlowStage.authenticatedPendingWelcome;
+    }
+    return stored.index >= derived.index ? stored : derived;
+  }
+
+  /// Persists the single active user's [stage], clearing any previous user's
+  /// KYC draft when switching accounts.
+  Future<void> setFlowStage({
+    required AuthUser user,
+    required AuthFlowStage stage,
+  }) async {
+    final key = _userKey(user);
+    if (key == null) return;
+
+    final prevActive = _memoryCache[_keyActiveUserId] as String?;
+    if (prevActive != null && prevActive != key) {
+      await clearKycDraft();
+    }
+
+    _memoryCache[_keyActiveUserId] = key;
+    _memoryCache[_keyAuthFlowStage] = stage.name;
     final store = _secureStore;
     if (store != null) {
-      await store.write(_keyVerifiedUsers, encoded);
+      await store.write(_keyActiveUserId, key);
+      await store.write(_keyAuthFlowStage, stage.name);
     }
   }
 
-  Future<void> _syncVerifiedFlags(AuthUser user) async {
-    if (!user.isPhoneVerified && !user.isKycVerified) return;
-    await markUserVerification(
-      user: user,
-      isPhoneVerified: user.isPhoneVerified,
-      isKycVerified: user.isKycVerified,
-    );
+  /// Persists the in-progress KYC submission draft strictly scoped to [user].
+  Future<void> saveKycDraftForUser(
+    AuthUser user,
+    Map<String, dynamic> draftJson,
+  ) async {
+    final key = _userKey(user);
+    if (key == null) return;
+    final payload = jsonEncode({
+      ...draftJson,
+      'userKey': key,
+    });
+    _memoryCache[_keyKycDraftJson] = payload;
+    await _secureStore?.write(_keyKycDraftJson, payload);
   }
 
-  /// Persists per-user mobile OTP / Aadhaar KYC completion flags encrypted on device.
-  Future<void> markUserVerification({
-    required AuthUser user,
-    bool? isPhoneVerified,
-    bool? isKycVerified,
-  }) async {
-    final key = _verificationCacheKey(user);
-    if (key == null) return;
-
-    final map = _readVerifiedMap();
-    final existing = map[key] is Map
-        ? Map<String, dynamic>.from(map[key] as Map)
-        : <String, dynamic>{};
-
-    if (isPhoneVerified == true) existing['phone'] = true;
-    if (isKycVerified == true) existing['kyc'] = true;
-    map[key] = existing;
-    await _writeVerifiedMap(map);
+  /// Reads the persisted KYC draft only if it belongs to the active [user].
+  Map<String, dynamic>? getKycDraftForUser(AuthUser user) {
+    final key = _userKey(user);
+    if (key == null || !_matchesActiveUser(user)) return null;
+    try {
+      final raw = _memoryCache[_keyKycDraftJson] as String?;
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic> && decoded['userKey'] == key) {
+        return decoded;
+      }
+    } catch (_) {}
+    return null;
   }
 
-  /// Clears locally cached verification flags for [user] (e.g., on fresh signup).
-  Future<void> clearUserVerification(AuthUser user) async {
-    final key = _verificationCacheKey(user);
-    if (key == null) return;
-    final map = _readVerifiedMap();
-    if (map.remove(key) != null) {
-      await _writeVerifiedMap(map);
+  /// Validates mid-KYC persisted image paths on app resume so missing local temp
+  /// files downgrade safely to the earliest missing KYC step.
+  AuthFlowStage resolveResumableStage(AuthUser user) {
+    final stage = getFlowStageForUser(user);
+    if (stage != AuthFlowStage.aadhaarVerified &&
+        stage != AuthFlowStage.panVerified) {
+      return stage;
+    }
+    final draft = getKycDraftForUser(user);
+    if (draft == null) {
+      return AuthFlowStage.phoneOtpVerified;
+    }
+
+    final aadhaar = (draft['aadhaarNumber'] as String? ?? '').trim();
+    final frontPath = (draft['aadhaarFrontImagePath'] as String? ?? '').trim();
+    final backPath = (draft['aadhaarBackImagePath'] as String? ?? '').trim();
+    final hasAadhaarFiles = aadhaar.length == 12 &&
+        frontPath.isNotEmpty &&
+        backPath.isNotEmpty &&
+        File(frontPath).existsSync() &&
+        File(backPath).existsSync();
+    if (!hasAadhaarFiles) {
+      return AuthFlowStage.phoneOtpVerified;
+    }
+
+    if (stage == AuthFlowStage.panVerified) {
+      final fullName = (draft['fullName'] as String? ?? '').trim();
+      final panNumber = (draft['panNumber'] as String? ?? '').trim();
+      final panPath = (draft['panImagePath'] as String? ?? '').trim();
+      final hasPanFile = fullName.isNotEmpty &&
+          panNumber.length == 10 &&
+          panPath.isNotEmpty &&
+          File(panPath).existsSync();
+      if (!hasPanFile) {
+        return AuthFlowStage.aadhaarVerified;
+      }
+    }
+
+    return stage;
+  }
+
+  /// Clears any saved in-progress KYC draft immediately.
+  Future<void> clearKycDraft() async {
+    _memoryCache.remove(_keyKycDraftJson);
+    try {
+      await _secureStore?.delete(_keyKycDraftJson);
+    } catch (_) {}
+  }
+
+  /// Resets KYC verification stage back to OTP-verified (e.g., on server rejection)
+  /// while keeping only the single active user on device.
+  Future<void> clearKycVerification(AuthUser user) async {
+    await clearKycDraft();
+    if (_matchesActiveUser(user)) {
+      final wasPhoneVerified =
+          user.isPhoneVerified || getFlowStageForUser(user).isPhoneOtpVerified;
+      await setFlowStage(
+        user: user,
+        stage: wasPhoneVerified
+            ? AuthFlowStage.phoneOtpVerified
+            : AuthFlowStage.authenticated,
+      );
     }
   }
 
-  /// Merges locally persisted OTP / KYC completion flags for the matching [user].
+  /// Merges the active single-user stage flags onto [user] if [user] matches
+  /// the stored active user on device.
   AuthUser applyCachedVerification(AuthUser user) {
-    final key = _verificationCacheKey(user);
-    if (key == null) return user;
-    final map = _readVerifiedMap();
-    final entry = map[key];
-    if (entry is! Map) return user;
-
-    final cachedPhone = entry['phone'] == true;
-    final cachedKyc = entry['kyc'] == true;
+    if (!_matchesActiveUser(user)) return user;
+    final stage = getFlowStageForUser(user);
     return user.copyWith(
-      isPhoneVerified: user.isPhoneVerified || cachedPhone,
-      isKycVerified: user.isKycVerified || cachedKyc,
+      isPhoneVerified: user.isPhoneVerified || stage.isPhoneOtpVerified,
+      isKycVerified: user.isKycVerified || stage.isBankDetailsSubmitted,
     );
   }
 
@@ -337,11 +471,14 @@ class TokenStorage {
     }
   }
 
-  /// Clears all authentication tokens and user credentials on logout.
+  /// Clears all authentication tokens, user credentials, stage, and KYC draft on logout.
   Future<void> clearAuthData() async {
     _memoryCache.remove(_keyAuthToken);
     _memoryCache.remove(_keyRefreshToken);
     _memoryCache.remove(_keyAuthUser);
+    _memoryCache.remove(_keyActiveUserId);
+    _memoryCache.remove(_keyAuthFlowStage);
+    _memoryCache.remove(_keyKycDraftJson);
     _memoryCache[_keyIsGuest] = false;
 
     final store = _secureStore;
@@ -349,6 +486,10 @@ class TokenStorage {
       await store.delete(_keyAuthToken);
       await store.delete(_keyRefreshToken);
       await store.delete(_keyAuthUser);
+      await store.delete(_keyActiveUserId);
+      await store.delete(_keyAuthFlowStage);
+      await store.delete(_keyKycDraftJson);
+      await store.delete(_legacyKeyVerifiedUsers);
     }
 
     if (_prefs != null) {

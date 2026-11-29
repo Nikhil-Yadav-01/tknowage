@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/storage/auth_flow_stage.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../../auth/presentation/widgets/auth_gradient_button.dart';
 import 'providers/kyc_submission_draft_controller.dart';
 import 'providers/pan_verification_controller.dart';
 import 'widgets/kyc_step_progress.dart';
+import 'widgets/kyc_switch_account_button.dart';
 import 'widgets/pan_form_section.dart';
 import 'widgets/pan_upload_section.dart';
 
@@ -124,6 +127,10 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
             panNumber: state.panNumber,
             panImagePath: state.documentPath ?? '',
           );
+      await ref
+          .read(authSessionProvider.notifier)
+          .advanceFlowStage(AuthFlowStage.panVerified);
+      if (!mounted) return;
 
       context.showSuccessSnackBar('PAN Card saved. Next: Bank payout details');
       AppNavigator.toKycBankDetails(context);
@@ -201,6 +208,7 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
               icon: Icons.arrow_back_rounded,
               onPressed: () => AppNavigator.maybePop(context),
             ),
+            const Center(child: KycSwitchAccountButton()),
           ],
         ),
       ),

@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/storage/auth_flow_stage.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import 'providers/aadhaar_verification_controller.dart';
 import 'providers/kyc_submission_draft_controller.dart';
 import 'widgets/aadhaar_consent_card.dart';
 import 'widgets/aadhaar_number_card.dart';
 import 'widgets/aadhaar_scan_section.dart';
 import 'widgets/kyc_step_progress.dart';
+import 'widgets/kyc_switch_account_button.dart';
 
 /// Step 1 of KYC: Aadhaar Card verification collecting 12-digit Aadhaar number
 /// plus real Front & Back document images (zero fake capture / zero mock data).
@@ -98,6 +101,10 @@ class _AadhaarVerificationScreenState
             frontImagePath: state.frontCardPath ?? '',
             backImagePath: state.backCardPath ?? '',
           );
+      await ref
+          .read(authSessionProvider.notifier)
+          .advanceFlowStage(AuthFlowStage.aadhaarVerified);
+      if (!mounted) return;
 
       context.showSuccessSnackBar('Aadhaar details saved. Next: PAN verification');
       AppNavigator.toKycPan(context);
@@ -197,6 +204,7 @@ class _AadhaarVerificationScreenState
               ),
             ),
           ),
+          const Center(child: KycSwitchAccountButton()),
         ],
       ),
     );

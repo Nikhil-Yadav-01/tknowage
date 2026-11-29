@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/storage/auth_flow_stage.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../data/repositories/auth_repository_provider.dart';
 import '../../domain/models/auth_user.dart';
@@ -86,7 +87,11 @@ class OtpVerificationController
 
   /// Updates the registered user's 10-digit mobile number on backend profile
   /// and sends a fresh OTP to the corrected number.
-  Future<AuthUser?> updateMobileAndResend(String newMobile) async {
+  Future<AuthUser?> updateMobileAndResend(
+    String newMobile, {
+    String? nameOverride,
+    String? emailOverride,
+  }) async {
     final cleanMobile = AppValidators.normalizeMobile10Digits(newMobile);
     final mobileErr = AppValidators.indianMobile(cleanMobile);
     if (mobileErr != null) {
@@ -100,11 +105,22 @@ class OtpVerificationController
       AuthUser? updatedUser;
 
       if (currentSession.isAuthenticated && currentSession.user != null) {
+        final effectiveUser = currentSession.user!.copyWith(
+          name: (nameOverride != null && nameOverride.trim().isNotEmpty)
+              ? nameOverride.trim()
+              : currentSession.user!.name,
+          email: (emailOverride != null && emailOverride.trim().isNotEmpty)
+              ? emailOverride.trim()
+              : currentSession.user!.email,
+        );
         updatedUser = await repo.updateMobileNumber(
-          currentUser: currentSession.user!,
+          currentUser: effectiveUser,
           newMobile10Digits: cleanMobile,
         );
-        await ref.read(authSessionProvider.notifier).updateUser(updatedUser);
+        await ref.read(authSessionProvider.notifier).updateUser(
+              updatedUser,
+              stage: AuthFlowStage.authenticated,
+            );
       }
 
       await repo.sendOtp(phoneNumber: cleanMobile);
@@ -143,14 +159,18 @@ class OtpVerificationController
         isSuccess: true,
       );
 
-      // Preserve existing authenticated session JWT while marking phone verified;
-      // if backend returned a full user + JWT directly, sign in cleanly.
+      // Preserve existing authenticated session JWT while advancing stage to
+      // phoneOtpVerified; if backend returned a full user + JWT directly, sign in cleanly.
       final session = ref.read(authSessionProvider);
       if (verifiedResult.token != null && verifiedResult.token!.isNotEmpty) {
-        await ref.read(authSessionProvider.notifier).signIn(verifiedResult);
+        await ref.read(authSessionProvider.notifier).signIn(
+              verifiedResult,
+              initialStage: AuthFlowStage.phoneOtpVerified,
+            );
       } else if (session.isAuthenticated && session.user != null) {
-        await ref.read(authSessionProvider.notifier).updateUser(
-              session.user!.copyWith(isPhoneVerified: true),
+        await ref.read(authSessionProvider.notifier).advanceFlowStage(
+              AuthFlowStage.phoneOtpVerified,
+              updatedUser: session.user!.copyWith(isPhoneVerified: true),
             );
       }
 

@@ -72,7 +72,7 @@ class SignupStep1 extends StatelessWidget {
             style: _descriptionStyle(context),
           ),
           const SizedBox(height: 24),
-          _ProfilePicture(onTap: () {}),
+          const _ProfilePicture(),
           const SizedBox(height: 24),
           AuthGlassCard(
             child: Form(
@@ -984,64 +984,28 @@ class _StepScrollView extends StatelessWidget {
 }
 
 class _ProfilePicture extends StatelessWidget {
-  final VoidCallback onTap;
-  const _ProfilePicture({required this.onTap});
+  const _ProfilePicture();
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
 
-    return SizedBox(
-      width: 104,
-      height: 104,
-      child: Stack(
-        children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest,
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.surface, width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: isDark ? Colors.black26 : const Color(0x0F00658E),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Icon(Icons.person_rounded, color: colors.outline, size: 54),
-          ),
-          Positioned(
-            right: 2,
-            bottom: 4,
-            child: GestureDetector(
-              onTap: onTap,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primary.withAlpha(60),
-                      blurRadius: 12,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.photo_camera_rounded,
-                  color: colors.onPrimary,
-                  size: 18,
-                ),
-              ),
-            ),
+    return Container(
+      width: 96,
+      height: 96,
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        shape: BoxShape.circle,
+        border: Border.all(color: colors.surface, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : const Color(0x0F00658E),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
+      child: Icon(Icons.person_rounded, color: colors.outline, size: 54),
     );
   }
 }

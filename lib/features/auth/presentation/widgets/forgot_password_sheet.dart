@@ -59,7 +59,16 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
   }
 
   Future<void> _sendOtp() async {
-    if (!(_step1Key.currentState?.validate() ?? false)) return;
+    final isResend = _step == 2;
+    if (_step == 1) {
+      if (!(_step1Key.currentState?.validate() ?? false)) return;
+    } else {
+      final err = AppValidators.emailOrMobile(_identifierController.text);
+      if (err != null) {
+        setState(() => _errorMessage = err);
+        return;
+      }
+    }
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -69,6 +78,10 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
       final repo = ref.read(authRepositoryProvider);
       await repo.sendOtp(phoneNumber: _identifierController.text);
       if (!mounted) return;
+      if (isResend) {
+        _otpController.clear();
+        context.showSuccessSnackBar('A new OTP has been sent.');
+      }
       setState(() {
         _isLoading = false;
         _step = 2;

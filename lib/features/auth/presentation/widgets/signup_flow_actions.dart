@@ -5,6 +5,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/location/location_service.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/navigation/route_guards.dart';
+import '../../../../core/storage/auth_flow_stage.dart';
 import '../../../../core/storage/local_storage.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../../../core/utils/context_extensions.dart';
@@ -67,9 +68,48 @@ class SignupFlowCoordinator {
       if (!controllers.validateStep2()) return;
       controllers.syncStep2(controller);
       final updated = ref.read(signupControllerProvider);
-      if (updated.roleId == null && updated.userType.trim().isEmpty) {
+      final rolesAsync = ref.read(authRolesProvider);
+      if (rolesAsync.hasError ||
+          (!rolesAsync.isLoading && (rolesAsync.valueOrNull?.isEmpty ?? true))) {
+        context.showErrorSnackBar(
+          'Unable to verify user roles from server. Tap Retry first.',
+        );
+        return;
+      }
+      final loadedRoles = rolesAsync.valueOrNull;
+      final roleMatches = loadedRoles == null ||
+          loadedRoles.any((r) => r.id == updated.roleId);
+      if (!roleMatches ||
+          (updated.roleId == null && updated.userType.trim().isEmpty)) {
         context.showErrorSnackBar('Please select a user role to continue.');
         return;
+      }
+      final referral = updated.referralCode.trim();
+      if (referral.isNotEmpty) {
+        final refErr = AppValidators.referralCode(referral);
+        if (refErr != null) {
+          context.showErrorSnackBar(refErr);
+          return;
+        }
+        if (updated.isReferralValid == false) {
+          context.showErrorSnackBar(
+            updated.referralMessage ??
+                'Referral code is invalid. Clear it or enter a valid code.',
+          );
+          return;
+        }
+        if (updated.isReferralValid == null) {
+          final isValid = await controller.verifyReferralCode();
+          if (!context.mounted) return;
+          if (!isValid) {
+            final latest = ref.read(signupControllerProvider);
+            context.showErrorSnackBar(
+              latest.referralMessage ??
+                  'Referral code is invalid. Clear it or enter a valid code.',
+            );
+            return;
+          }
+        }
       }
     } else if (state.currentStep == 4) {
       await confirmMapLocation(context);
@@ -224,6 +264,9 @@ class SignupFlowCoordinator {
       await ref.read(authRepositoryProvider).sendOtp(phoneNumber: cleanMobile);
       RouteGuards.allowAuthenticatedSignupCompletion = false;
       await LocalStorage.setPendingSignupWelcome(false);
+      await ref
+          .read(authSessionProvider.notifier)
+          .advanceFlowStage(AuthFlowStage.authenticated);
       if (!context.mounted) return;
       context.showSuccessSnackBar(
         'Verification code sent to ${AppValidators.maskMobileForDisplay(cleanMobile)}',

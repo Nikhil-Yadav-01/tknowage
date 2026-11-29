@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/storage/auth_flow_stage.dart';
+import '../../../core/storage/token_storage.dart';
 import '../../../core/utils/app_validators.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/auth_shell.dart';
+import '../domain/models/auth_user.dart';
 import '../domain/models/otp_verification_state.dart';
 import 'providers/auth_session_provider.dart';
 import 'providers/login_controller.dart';
@@ -50,22 +53,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         .updatePassword(_passwordController.text);
   }
 
-  Future<void> _handleLogin() async {
-    FocusScope.of(context).unfocus();
+  void _navigateAfterAuth(AuthUser user) {
+    final stage = ref.read(tokenStorageProvider).resolveResumableStage(user);
 
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-
-    final controller = ref.read(loginControllerProvider.notifier);
-    controller.updateUsername(_usernameController.text.trim());
-    controller.updatePassword(_passwordController.text);
-
-    try {
-      final user = await controller.login();
-      if (!mounted || user == null) return;
-
-      if (!user.isPhoneVerified) {
+    switch (stage) {
+      case AuthFlowStage.authenticatedPendingWelcome:
+        AppNavigator.toSignup(context);
+        return;
+      case AuthFlowStage.authenticated:
         context.showInfoSnackBar(
           'Please verify your mobile OTP and Aadhaar KYC to continue.',
         );
@@ -83,29 +78,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         );
         return;
-      }
-
-      if (!user.isKycVerified) {
+      case AuthFlowStage.phoneOtpVerified:
         context.showInfoSnackBar(
           'Please complete Aadhaar & KYC verification to access Home.',
         );
         AppNavigator.toKycAadhaar(context);
         return;
-      }
-
-      final missingParts = <String>[];
-      if (user.name.trim().isEmpty) missingParts.add('name');
-      if (user.phoneNumber.trim().isEmpty) missingParts.add('mobile number');
-
-      if (missingParts.isNotEmpty) {
+      case AuthFlowStage.aadhaarVerified:
         context.showInfoSnackBar(
-          'Signed in! Missing profile details: ${missingParts.join(' & ')}. Update in Profile/KYC.',
+          'Aadhaar saved. Please complete PAN verification to continue.',
         );
-      } else {
-        context.showSuccessSnackBar('Welcome back, ${user.name}!');
-      }
+        AppNavigator.toKycPan(context);
+        return;
+      case AuthFlowStage.panVerified:
+        context.showInfoSnackBar(
+          'PAN saved. Please submit bank details to finish KYC.',
+        );
+        AppNavigator.toKycBankDetails(context);
+        return;
+      case AuthFlowStage.fullyAuthorized:
+      case AuthFlowStage.onboarding:
+      case AuthFlowStage.unauthenticated:
+        break;
+    }
 
-      AppNavigator.toHome(context, clearStack: true);
+    final missingParts = <String>[];
+    if (user.name.trim().isEmpty) missingParts.add('name');
+    if (user.phoneNumber.trim().isEmpty) missingParts.add('mobile number');
+
+    if (missingParts.isNotEmpty) {
+      context.showInfoSnackBar(
+        'Signed in! Missing profile details: ${missingParts.join(' & ')}. Update in Profile/KYC.',
+      );
+    } else {
+      context.showSuccessSnackBar('Welcome back, ${user.name}!');
+    }
+
+    AppNavigator.toHome(context, clearStack: true);
+  }
+
+  Future<void> _handleLogin() async {
+    FocusScope.of(context).unfocus();
+
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    final controller = ref.read(loginControllerProvider.notifier);
+    controller.updateUsername(_usernameController.text.trim());
+    controller.updatePassword(_passwordController.text);
+
+    try {
+      final user = await controller.login();
+      if (!mounted || user == null) return;
+      _navigateAfterAuth(user);
     } catch (e) {
       if (!mounted) return;
       final msg = e is AppFailure
@@ -152,7 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final user =
           await ref.read(loginControllerProvider.notifier).loginWithGoogle();
       if (!mounted || user == null) return;
-      AppNavigator.toHome(context, clearStack: true);
+      _navigateAfterAuth(user);
     } catch (e) {
       if (!mounted) return;
       final msg = e is AppFailure
@@ -168,7 +194,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final user =
           await ref.read(loginControllerProvider.notifier).loginWithApple();
       if (!mounted || user == null) return;
-      AppNavigator.toHome(context, clearStack: true);
+      _navigateAfterAuth(user);
     } catch (e) {
       if (!mounted) return;
       final msg = e is AppFailure

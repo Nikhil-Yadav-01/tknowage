@@ -33,6 +33,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   final client = ApiClient(
     dio,
     onUnauthorized: () {
+      if (!ref.read(authSessionProvider).isAuthenticated) return;
       ref.read(authSessionProvider.notifier).logout();
       AppNavigator.handleSessionExpired();
     },
@@ -80,7 +81,9 @@ class ApiClient {
         path.contains(ApiEndpoints.register) ||
         path.contains(ApiEndpoints.sendOtp) ||
         path.contains(ApiEndpoints.verifyOtp) ||
-        path.contains(ApiEndpoints.forgetPassword);
+        path.contains(ApiEndpoints.forgetPassword) ||
+        path.contains(ApiEndpoints.roles) ||
+        path.contains(ApiEndpoints.checkReferralCode);
 
     if (isAuthEndpoint) return;
 
