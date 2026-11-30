@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/context_extensions.dart';
@@ -78,9 +79,19 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     final controller = ref.read(signupControllerProvider.notifier);
     final rolesAsync = ref.watch(authRolesProvider);
 
-    return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
-      body: Stack(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (state.isLastStep) {
+          SystemNavigator.pop();
+          return;
+        }
+        _flow.goBack(context);
+      },
+      child: Scaffold(
+        backgroundColor: context.theme.scaffoldBackgroundColor,
+        body: Stack(
         fit: StackFit.expand,
         children: [
           const SignupBackgroundGlow(),
@@ -141,6 +152,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -44,14 +44,24 @@ class VerificationStatusScreen extends ConsumerWidget {
       loading: const VerificationStatusLoadingSkeleton(),
       onRetry: () =>
           ref.read(verificationStatusControllerProvider(query).notifier).refresh(),
-      builder: (data) => KycStepShell(
-        title: 'T9A',
-        maxWidth: 480,
-        padding: const EdgeInsets.fromLTRB(20, 23, 20, 32),
-        onRefresh: () => ref
-            .read(verificationStatusControllerProvider(query).notifier)
-            .refresh(),
-        body: Column(
+      builder: (data) => PopScope(
+        canPop: !submissionConfirmed,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && submissionConfirmed) {
+            AppNavigator.toHome(context, clearStack: true);
+          }
+        },
+        child: KycStepShell(
+          title: 'T9A',
+          maxWidth: 480,
+          padding: const EdgeInsets.fromLTRB(20, 23, 20, 32),
+          onBack: submissionConfirmed
+              ? () => AppNavigator.toHome(context, clearStack: true)
+              : null,
+          onRefresh: () => ref
+              .read(verificationStatusControllerProvider(query).notifier)
+              .refresh(),
+          body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
                 const Center(child: StatusIllustration()),
@@ -127,6 +137,7 @@ class VerificationStatusScreen extends ConsumerWidget {
                 ),
               ],
             ),
+        ),
       ),
     );
   }

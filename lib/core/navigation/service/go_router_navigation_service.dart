@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../storage/auth_flow_stage.dart';
+import '../route_guards.dart';
 
 import '../../../features/address/domain/models/confirm_location_state.dart';
 import '../../../features/auth/domain/models/otp_verification_state.dart';
@@ -96,19 +100,7 @@ class GoRouterNavigationService implements AppNavigationService {
       return;
     }
 
-    if (_history.isNotEmpty && _history.last.startsWith('/kyc')) {
-      toProfile(context);
-      return;
-    }
-
-    if (_history.isNotEmpty &&
-        (_history.last.startsWith(AppRoutes.signup) ||
-            _history.last.startsWith(AppRoutes.otp))) {
-      toLogin(context);
-      return;
-    }
-
-    toHome(context);
+    _handleEmptyStackBack(context);
   }
 
   @override
@@ -116,7 +108,7 @@ class GoRouterNavigationService implements AppNavigationService {
     try {
       final nav = Navigator.of(context);
       if (nav.canPop()) {
-        nav.maybePop();
+        nav.pop();
         if (_history.length > 1) _history.removeLast();
         return;
       }
@@ -143,19 +135,91 @@ class GoRouterNavigationService implements AppNavigationService {
       return;
     }
 
-    if (_history.isNotEmpty && _history.last.startsWith('/kyc')) {
-      toProfile(context);
+    _handleEmptyStackBack(context);
+  }
+
+  void _handleEmptyStackBack(BuildContext context) {
+    final currentPath = _history.isNotEmpty
+        ? _history.last
+        : _router.routeInformationProvider.value.uri.path;
+
+    if (currentPath == AppRoutes.kycBankDetails) {
+      _replaceRootWith(context, AppRoutes.kycPan);
       return;
     }
 
-    if (_history.isNotEmpty &&
-        (_history.last.startsWith(AppRoutes.signup) ||
-            _history.last.startsWith(AppRoutes.otp))) {
-      toLogin(context);
+    if (currentPath == AppRoutes.kycPan) {
+      _replaceRootWith(context, AppRoutes.kycAadhaar);
+      return;
+    }
+
+    if (currentPath == AppRoutes.kycVerificationStatus) {
+      if (RouteGuards.currentStage == AuthFlowStage.fullyAuthorized) {
+        toHome(context, clearStack: true);
+      } else {
+        toProfile(context);
+      }
+      return;
+    }
+
+    if (currentPath.startsWith('/kyc')) {
+      if (RouteGuards.currentStage == AuthFlowStage.fullyAuthorized) {
+        toProfile(context);
+      } else {
+        SystemNavigator.pop();
+      }
+      return;
+    }
+
+    if (currentPath.startsWith(AppRoutes.otp)) {
+      if (RouteGuards.currentStage == AuthFlowStage.authenticated) {
+        SystemNavigator.pop();
+      } else {
+        toLogin(context);
+      }
+      return;
+    }
+
+    if (currentPath.startsWith(AppRoutes.signup)) {
+      if (RouteGuards.currentStage ==
+          AuthFlowStage.authenticatedPendingWelcome) {
+        SystemNavigator.pop();
+      } else {
+        toLogin(context);
+      }
       return;
     }
 
     toHome(context);
+  }
+
+  String get _currentRoutePath =>
+      _router.routeInformationProvider.value.uri.path;
+
+  bool get _isOnSplash {
+    return _currentRoutePath == AppRoutes.splash ||
+        (_history.isNotEmpty && _history.last == AppRoutes.splash);
+  }
+
+  void _replaceRootWith(
+    BuildContext context,
+    String path, {
+    Object? extra,
+  }) {
+    _history.clear();
+    go(context, path, extra: extra);
+  }
+
+  void _pushOrReplaceFromSplash(
+    BuildContext context,
+    String path, {
+    Object? extra,
+  }) {
+    if (_isOnSplash) {
+      _replaceRootWith(context, path, extra: extra);
+      return;
+    }
+    push(context, path, extra: extra);
   }
 
   @override
@@ -175,7 +239,13 @@ class GoRouterNavigationService implements AppNavigationService {
 
   @override
   void toOnboarding(BuildContext context, {bool replace = true}) {
-    replace ? this.replace(context, AppRoutes.onboarding) : go(context, AppRoutes.onboarding);
+    if (replace && _isOnSplash) {
+      _replaceRootWith(context, AppRoutes.onboarding);
+      return;
+    }
+    replace
+        ? this.replace(context, AppRoutes.onboarding)
+        : go(context, AppRoutes.onboarding);
   }
 
   @override
@@ -194,7 +264,7 @@ class GoRouterNavigationService implements AppNavigationService {
     final path = clean.isNotEmpty
         ? '${AppRoutes.otp}?identifier=${Uri.encodeQueryComponent(clean)}'
         : AppRoutes.otp;
-    push(
+    _pushOrReplaceFromSplash(
       context,
       path,
       extra: OtpVerificationQuery(identifier: phoneNumber),
@@ -206,7 +276,7 @@ class GoRouterNavigationService implements AppNavigationService {
     BuildContext context, {
     required OtpVerificationQuery query,
   }) {
-    if (_router.routeInformationProvider.value.uri.path == AppRoutes.otp) {
+    if (_currentRoutePath == AppRoutes.otp) {
       return;
     }
     final params = <String>[
@@ -215,24 +285,26 @@ class GoRouterNavigationService implements AppNavigationService {
       'flow=${query.flow.name}',
       if (query.autoSendOtpOnInit) 'autoSend=true',
     ].join('&');
-    push(
-      context,
-      '${AppRoutes.otp}?$params',
-      extra: query,
-    );
+    final targetPath = '${AppRoutes.otp}?$params';
+
+    final shouldReplaceRoot = _isOnSplash ||
+        query.flow == OtpVerificationFlow.postSignupKyc ||
+        _currentRoutePath == AppRoutes.login ||
+        _currentRoutePath == AppRoutes.signup;
+    if (shouldReplaceRoot) {
+      _replaceRootWith(context, targetPath, extra: query);
+      return;
+    }
+    push(context, targetPath, extra: query);
   }
 
   @override
   void toSignup(BuildContext context) {
-    final currentPath = _router.routeInformationProvider.value.uri.path;
-    final replaceRoot = currentPath == AppRoutes.onboarding ||
-        currentPath == AppRoutes.splash ||
-        (_history.isNotEmpty &&
-            (_history.last == AppRoutes.onboarding ||
-                _history.last == AppRoutes.splash));
+    final replaceRoot = _isOnSplash ||
+        _currentRoutePath == AppRoutes.onboarding ||
+        (_history.isNotEmpty && _history.last == AppRoutes.onboarding);
     if (replaceRoot) {
-      _history.clear();
-      go(context, AppRoutes.signup);
+      _replaceRootWith(context, AppRoutes.signup);
       return;
     }
     push(context, AppRoutes.signup);
@@ -374,43 +446,58 @@ class GoRouterNavigationService implements AppNavigationService {
 
   // KYC Routes
   @override
-  void toKycStatus(BuildContext context) => push(context, AppRoutes.kycStatus);
+  void toKycStatus(BuildContext context) =>
+      _pushOrReplaceFromSplash(context, AppRoutes.kycStatus);
 
   @override
-  void toKycDocument(BuildContext context) => push(context, AppRoutes.kycDocument);
+  void toKycDocument(BuildContext context) =>
+      _pushOrReplaceFromSplash(context, AppRoutes.kycDocument);
 
   @override
   void toKycAadhaar(BuildContext context) {
-    if (_router.routeInformationProvider.value.uri.path ==
-        AppRoutes.kycAadhaar) {
+    if (_currentRoutePath == AppRoutes.kycAadhaar) {
+      return;
+    }
+    final shouldReplaceRoot = _isOnSplash ||
+        _currentRoutePath == AppRoutes.otp ||
+        _currentRoutePath == AppRoutes.login ||
+        _currentRoutePath == AppRoutes.signup;
+    if (shouldReplaceRoot) {
+      _replaceRootWith(context, AppRoutes.kycAadhaar);
       return;
     }
     push(context, AppRoutes.kycAadhaar);
   }
 
   @override
-  void toKycPassport(BuildContext context) => push(context, AppRoutes.kycPassport);
+  void toKycPassport(BuildContext context) =>
+      _pushOrReplaceFromSplash(context, AppRoutes.kycPassport);
 
   @override
   void toKycPan(BuildContext context) {
-    if (_router.routeInformationProvider.value.uri.path == AppRoutes.kycPan) {
+    if (_currentRoutePath == AppRoutes.kycPan) {
       return;
     }
-    push(context, AppRoutes.kycPan);
+    _pushOrReplaceFromSplash(context, AppRoutes.kycPan);
   }
 
   @override
   void toKycSelfie(BuildContext context, {bool replace = false}) {
-    replace ? this.replace(context, AppRoutes.kycSelfie) : push(context, AppRoutes.kycSelfie);
+    if (replace && _isOnSplash) {
+      _replaceRootWith(context, AppRoutes.kycSelfie);
+      return;
+    }
+    replace
+        ? this.replace(context, AppRoutes.kycSelfie)
+        : _pushOrReplaceFromSplash(context, AppRoutes.kycSelfie);
   }
 
   @override
   void toKycBankDetails(BuildContext context) {
-    if (_router.routeInformationProvider.value.uri.path ==
-        AppRoutes.kycBankDetails) {
+    if (_currentRoutePath == AppRoutes.kycBankDetails) {
       return;
     }
-    push(context, AppRoutes.kycBankDetails);
+    _pushOrReplaceFromSplash(context, AppRoutes.kycBankDetails);
   }
 
   @override
@@ -426,9 +513,15 @@ class GoRouterNavigationService implements AppNavigationService {
       capturedSelfiePath: capturedSelfiePath,
       submissionConfirmed: submissionConfirmed,
     );
-    replace
-        ? this.replace(context, AppRoutes.kycVerificationStatus, extra: args)
-        : push(context, AppRoutes.kycVerificationStatus, extra: args);
+    if (replace) {
+      _replaceRootWith(context, AppRoutes.kycVerificationStatus, extra: args);
+      return;
+    }
+    _pushOrReplaceFromSplash(
+      context,
+      AppRoutes.kycVerificationStatus,
+      extra: args,
+    );
   }
 
   // Wallet Routes

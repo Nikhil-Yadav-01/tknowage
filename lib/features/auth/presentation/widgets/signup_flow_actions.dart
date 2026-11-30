@@ -293,6 +293,7 @@ class SignupFlowCoordinator {
     try {
       await ref.read(authRepositoryProvider).sendOtp(phoneNumber: cleanMobile);
       RouteGuards.allowAuthenticatedSignupCompletion = false;
+      RouteGuards.skipNextAutoSendOtp = true;
       await LocalStorage.setPendingSignupWelcome(false);
       await ref
           .read(authSessionProvider.notifier)
@@ -311,6 +312,7 @@ class SignupFlowCoordinator {
         ),
       );
     } catch (e) {
+      RouteGuards.skipNextAutoSendOtp = false;
       if (context.mounted) context.showErrorSnackBar(_formatError(e));
     } finally {
       if (context.mounted) setStartingKyc(false);

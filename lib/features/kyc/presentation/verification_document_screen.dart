@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
+import '../../../core/navigation/route_guards.dart';
+import '../../../core/storage/auth_flow_stage.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/verification_document_item.dart';
 import 'providers/verification_document_controller.dart';
 import 'widgets/verification_document_card.dart';
@@ -27,6 +30,16 @@ class VerificationDocumentScreen extends ConsumerWidget {
     } else if (document.id == 'passport' || document.title == 'Passport') {
       AppNavigator.toKycPassport(context);
     } else if (document.id == 'pan-card' || document.title == 'PAN Card') {
+      final session = ref.read(authSessionProvider);
+      final isPendingMandatoryKyc =
+          session.isAuthenticated && !(session.user?.isKycVerified ?? false);
+      if (isPendingMandatoryKyc &&
+          RouteGuards.currentStage.index < AuthFlowStage.aadhaarVerified.index) {
+        context.showInfoSnackBar(
+          'Please complete Step 1 (Aadhaar Verification) first.',
+        );
+        return;
+      }
       AppNavigator.toKycPan(context);
     } else {
       context.showInfoSnackBar(

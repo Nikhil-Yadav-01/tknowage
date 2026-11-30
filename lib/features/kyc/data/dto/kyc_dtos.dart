@@ -28,7 +28,11 @@ class KycSubmissionDto {
   });
 
   /// Map of text fields matching exact backend parameter keys
-  Map<String, String> toFormFieldMap() => {
+  Map<String, String> toFormFieldMap({
+    String? frontImageUrl,
+    String? backImageUrl,
+    String? panImageUrl,
+  }) => {
     'FullName': fullName,
     'AadhaarNumber': aadhaarNumber,
     'PANNumber': panNumber,
@@ -36,6 +40,12 @@ class KycSubmissionDto {
     'ifceCode': ifscCode, // Backend exact typo
     'accountNO': accountNumber,
     'bankHolterName': accountHolderName, // Backend exact typo
+    if (frontImageUrl != null && frontImageUrl.isNotEmpty)
+      'AadhaarFrontImage': frontImageUrl,
+    if (backImageUrl != null && backImageUrl.isNotEmpty)
+      'AadhaarBackImage': backImageUrl,
+    if (panImageUrl != null && panImageUrl.isNotEmpty)
+      'PANImage': panImageUrl,
   };
 }
 

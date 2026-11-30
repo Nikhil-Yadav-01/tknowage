@@ -160,32 +160,35 @@ class HttpKycRepository implements KycRepository {
       );
     }
 
-    final frontFile = File(submission.aadhaarFrontImagePath);
-    final backFile = File(submission.aadhaarBackImagePath);
-    final panFile = File(submission.panImagePath);
+    _validateLocalImageIfNotUrl(submission.aadhaarFrontImagePath, 'Aadhaar front');
+    _validateLocalImageIfNotUrl(submission.aadhaarBackImagePath, 'Aadhaar back');
+    _validateLocalImageIfNotUrl(submission.panImagePath, 'PAN card');
 
-    if (!frontFile.existsSync()) {
-      throw const ValidationFailure(
-        'Aadhaar front image file not found on device. Please select the image again.',
-      );
-    }
-    if (!backFile.existsSync()) {
-      throw const ValidationFailure(
-        'Aadhaar back image file not found on device. Please select the image again.',
-      );
-    }
-    if (!panFile.existsSync()) {
-      throw const ValidationFailure(
-        'PAN card image file not found on device. Please select the image again.',
-      );
-    }
+    final uploadedUrls = await Future.wait<String>([
+      _resolveOrUploadKycImage(
+        submission.aadhaarFrontImagePath,
+        label: 'Aadhaar front',
+      ),
+      _resolveOrUploadKycImage(
+        submission.aadhaarBackImagePath,
+        label: 'Aadhaar back',
+      ),
+      _resolveOrUploadKycImage(
+        submission.panImagePath,
+        label: 'PAN card',
+      ),
+    ]);
+    final frontUrl = uploadedUrls[0];
+    final backUrl = uploadedUrls[1];
+    final panUrl = uploadedUrls[2];
 
-    final formData = FormData.fromMap({
-      ...submission.toFormFieldMap(),
-      'AadhaarFrontImage': await MultipartFile.fromFile(frontFile.path),
-      'AadhaarBackImage': await MultipartFile.fromFile(backFile.path),
-      'PANImage': await MultipartFile.fromFile(panFile.path),
-    });
+    final formData = FormData.fromMap(
+      submission.toFormFieldMap(
+        frontImageUrl: frontUrl,
+        backImageUrl: backUrl,
+        panImageUrl: panUrl,
+      ),
+    );
 
     final result = await _apiClient.postMultipart<bool>(
       endpoint: ApiEndpoints.submitKyc,
@@ -198,6 +201,103 @@ class HttpKycRepository implements KycRepository {
       onSuccess: (ok) => ok,
       onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
     );
+  }
+
+  void _validateLocalImageIfNotUrl(String pathOrUrl, String label) {
+    final trimmed = pathOrUrl.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return;
+    }
+    if (!File(trimmed).existsSync()) {
+      throw ValidationFailure(
+        '$label image file not found on device. Please select the image again.',
+      );
+    }
+  }
+
+  Future<String> _resolveOrUploadKycImage(
+    String pathOrUrl, {
+    required String label,
+  }) async {
+    final trimmed = pathOrUrl.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+
+    final file = File(trimmed);
+
+    final fileName = _safeFileName(file.path, label);
+    final uploadForm = FormData.fromMap({
+      'files': await MultipartFile.fromFile(file.path, filename: fileName),
+    });
+
+    final uploadResult = await _apiClient.postMultipart<String?>(
+      endpoint: ApiEndpoints.uploadImages,
+      formData: uploadForm,
+      parser: _extractUploadedImageUrl,
+    );
+
+    final uploadedUrl = uploadResult.fold(
+      onSuccess: (url) => url,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+
+    if (uploadedUrl == null || uploadedUrl.trim().isEmpty) {
+      throw ServerFailure(
+        'Server did not return an uploaded URL for $label image. Please try again.',
+      );
+    }
+    return uploadedUrl.trim();
+  }
+
+  String _safeFileName(String path, String label) {
+    final normalized = path.replaceAll('\\', '/');
+    final segment = normalized.split('/').last.trim();
+    if (segment.isNotEmpty) return segment;
+    final slug = label.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+    return '${slug}_kyc.jpg';
+  }
+
+  String? _extractUploadedImageUrl(dynamic data) {
+    if (data is String && data.trim().isNotEmpty) {
+      return data.trim();
+    }
+    if (data is List) {
+      for (final item in data) {
+        final found = _extractUploadedImageUrl(item);
+        if (found != null) return found;
+      }
+      return null;
+    }
+    if (data is Map) {
+      for (final key in const [
+        'imageUrl',
+        'url',
+        'fileUrl',
+        'filePath',
+        'path',
+        'image',
+      ]) {
+        final val = data[key];
+        if (val is String && val.trim().isNotEmpty) {
+          return val.trim();
+        }
+      }
+      for (final listKey in const [
+        'imageUrls',
+        'urls',
+        'files',
+        'paths',
+        'data',
+      ]) {
+        final nested = data[listKey];
+        if (nested != null) {
+          final found = _extractUploadedImageUrl(nested);
+          if (found != null) return found;
+        }
+      }
+    }
+    return null;
   }
 
   @override

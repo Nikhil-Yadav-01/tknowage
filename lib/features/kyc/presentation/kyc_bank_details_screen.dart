@@ -60,17 +60,26 @@ class _KycBankDetailsScreenState extends ConsumerState<KycBankDetailsScreen> {
     super.dispose();
   }
 
+  void _saveBankDraftFields() {
+    ref.read(kycSubmissionDraftProvider.notifier).setBankDetails(
+          bankName: _bankNameController.text.trim(),
+          ifscCode: _ifscController.text.trim().toUpperCase(),
+          accountNumber: _accountController.text.trim(),
+          accountHolderName: _holderController.text.trim(),
+        );
+  }
+
+  void _handleBack() {
+    _saveBankDraftFields();
+    AppNavigator.maybePop(context);
+  }
+
   Future<void> _submitFullKyc() async {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    _saveBankDraftFields();
     final draftNotifier = ref.read(kycSubmissionDraftProvider.notifier);
-    draftNotifier.setBankDetails(
-      bankName: _bankNameController.text.trim(),
-      ifscCode: _ifscController.text.trim().toUpperCase(),
-      accountNumber: _accountController.text.trim(),
-      accountHolderName: _holderController.text.trim(),
-    );
 
     final draft = ref.read(kycSubmissionDraftProvider);
     final missing = draft.missingDocumentsAndFields;
@@ -123,11 +132,17 @@ class _KycBankDetailsScreenState extends ConsumerState<KycBankDetailsScreen> {
         .where((item) => item.contains('Aadhaar') || item.contains('PAN'))
         .toList();
 
-    return KycStepShell(
-      title: 'T9A',
-      maxWidth: 540,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
-      body: Form(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: KycStepShell(
+        title: 'T9A',
+        maxWidth: 540,
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
+        onBack: _handleBack,
+        body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         child: Column(
@@ -271,11 +286,12 @@ class _KycBankDetailsScreenState extends ConsumerState<KycBankDetailsScreen> {
             AuthOutlineButton(
               text: 'Back to PAN Verification',
               icon: Icons.arrow_back_rounded,
-              onPressed: () => AppNavigator.maybePop(context),
+              onPressed: _handleBack,
             ),
             const Center(child: KycSwitchAccountButton()),
           ],
         ),
+      ),
       ),
     );
   }

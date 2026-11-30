@@ -6,29 +6,38 @@ import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/app_router.dart';
 import 'package:tknowage/core/navigation/app_routes.dart';
 import 'package:tknowage/core/navigation/route_guards.dart';
+import 'package:tknowage/core/navigation/service/go_router_navigation_service.dart';
 import 'package:tknowage/core/storage/auth_flow_stage.dart';
+import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/presentation/login_screen.dart';
 import 'package:tknowage/features/auth/presentation/otp_verification_screen.dart';
 import 'package:tknowage/features/auth/presentation/signup_screen.dart';
+import 'package:tknowage/features/home/data/repositories/home_repository_provider.dart';
+import 'package:tknowage/features/home/data/repositories/mock_home_repository.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
 import 'package:tknowage/features/kyc/presentation/aadhaar_verification_screen.dart';
 import 'package:tknowage/features/kyc/presentation/kyc_bank_details_screen.dart';
 import 'package:tknowage/features/kyc/presentation/kyc_status_screen.dart';
 import 'package:tknowage/features/kyc/presentation/pan_verification_screen.dart';
+import 'package:tknowage/features/kyc/presentation/verification_status_screen.dart';
+import 'package:tknowage/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:tknowage/features/profile/presentation/membership_plans_screen.dart';
 import 'package:tknowage/features/profile/presentation/profile_screen.dart';
+import 'package:tknowage/features/splash/presentation/splash_screen.dart';
 
 void main() {
   setUp(() {
+    LocalStorage.reset();
     RouteGuards.reset();
-    AppNavigator.service = AppNavigator.service;
+    AppNavigator.service = GoRouterNavigationService();
   });
 
   tearDown(() {
     RouteGuards.reset();
+    LocalStorage.reset();
   });
 
   testWidgets('Imperative push updates router URL from /login -> /signup and /profile -> /profile/membership & /kyc',
@@ -285,5 +294,275 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'Cold restart resuming at Bank Details replaces Splash and steps back to PAN -> Aadhaar (never Splash)',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    RouteGuards.setAuthenticated(
+      const AuthUser(
+        id: 'u_resume',
+        name: 'Resume User',
+        email: 'resume@example.com',
+        phoneNumber: '9876543210',
+        token: 'jwt_resume',
+        isPhoneVerified: true,
+        isKycVerified: false,
+      ),
+      AuthFlowStage.panVerified,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+        ],
+        child: const T9AApp(),
+      ),
+    );
+    await tester.pump();
+
+    AppRouter.router.go(AppRoutes.splash);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    // Wait for Splash 4s timer -> lands on KycBankDetailsScreen replacing Splash
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(KycBankDetailsScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
+
+    // Back from Bank Details must open PAN Verification, never SplashScreen
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.arrow_back_rounded),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PanVerificationScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
+
+    // Back from PAN must open Aadhaar Verification, never SplashScreen
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.arrow_back_rounded),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(AadhaarVerificationScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
+  });
+
+  testWidgets(
+      'Splash -> Onboarding removes SplashScreen from tree cleanly',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+        ],
+        child: const T9AApp(),
+      ),
+    );
+    await tester.pump();
+
+    AppRouter.router.go(AppRoutes.splash);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
+  });
+
+  testWidgets(
+      'Mandatory OTP from Splash removes Splash, prevents login redirect loop, and OTP -> Aadhaar clears OTP',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    RouteGuards.setAuthenticated(
+      const AuthUser(
+        id: 'u_otp',
+        name: 'OTP User',
+        email: 'otp@example.com',
+        phoneNumber: '9876543210',
+        token: 'jwt_otp',
+        isPhoneVerified: false,
+        isKycVerified: false,
+      ),
+      AuthFlowStage.authenticated,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+        ],
+        child: const T9AApp(),
+      ),
+    );
+    await tester.pump();
+
+    AppRouter.router.go(AppRoutes.splash);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.byType(OtpVerificationScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
+
+    final otpContext = tester.element(find.byType(OtpVerificationScreen));
+    expect(AppNavigator.canPop(otpContext), isFalse);
+
+    // Advance stage to phoneOtpVerified -> navigate to Aadhaar -> OTP removed
+    RouteGuards.setAuthenticated(
+      const AuthUser(
+        id: 'u_otp',
+        name: 'OTP User',
+        email: 'otp@example.com',
+        phoneNumber: '9876543210',
+        token: 'jwt_otp',
+        isPhoneVerified: true,
+        isKycVerified: false,
+      ),
+      AuthFlowStage.phoneOtpVerified,
+    );
+    AppNavigator.toKycAadhaar(otpContext);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(AadhaarVerificationScreen), findsOneWidget);
+    expect(find.byType(OtpVerificationScreen), findsNothing);
+    expect(
+      AppNavigator.canPop(tester.element(find.byType(AadhaarVerificationScreen))),
+      isFalse,
+    );
+  });
+
+  testWidgets(
+      'Submitting KYC replaces stack with VerificationStatus and Back returns to HomeScreen',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    RouteGuards.setAuthenticated(
+      const AuthUser(
+        id: 'u_kyc_done',
+        name: 'Done User',
+        email: 'done@example.com',
+        phoneNumber: '9876543210',
+        token: 'jwt_done',
+        isPhoneVerified: true,
+        isKycVerified: false,
+      ),
+      AuthFlowStage.panVerified,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+          homeRepositoryProvider.overrideWithValue(
+            MockHomeRepository(latency: Duration.zero),
+          ),
+        ],
+        child: const T9AApp(),
+      ),
+    );
+    await tester.pump();
+
+    AppRouter.router.go(AppRoutes.kycBankDetails);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(KycBankDetailsScreen), findsOneWidget);
+
+    // Mark fully authorized & submit -> replace stack with VerificationStatus
+    RouteGuards.setAuthenticated(
+      const AuthUser(
+        id: 'u_kyc_done',
+        name: 'Done User',
+        email: 'done@example.com',
+        phoneNumber: '9876543210',
+        token: 'jwt_done',
+        isPhoneVerified: true,
+        isKycVerified: true,
+      ),
+      AuthFlowStage.fullyAuthorized,
+    );
+    AppNavigator.toKycVerificationStatus(
+      tester.element(find.byType(KycBankDetailsScreen)),
+      replace: true,
+      status: KycReviewStatus.underReview,
+      submissionConfirmed: true,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(VerificationStatusScreen), findsOneWidget);
+    expect(find.byType(KycBankDetailsScreen), findsNothing);
+
+    // Tapping AppBar Back must navigate to HomeScreen, never back to PAN/Bank
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.arrow_back_rounded),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(PanVerificationScreen), findsNothing);
+    expect(find.byType(AadhaarVerificationScreen), findsNothing);
+  });
+
+  test('RouteGuards.skipNextAutoSendOtp suppresses only the immediate redirect autoSend',
+      () {
+    const unverifiedUser = AuthUser(
+      id: 'u_guard',
+      name: 'Guard User',
+      email: 'guard@example.com',
+      phoneNumber: '9876543210',
+      token: 'jwt_guard',
+    );
+
+    RouteGuards.skipNextAutoSendOtp = true;
+    final firstRedirect = RouteGuards.otpRedirectForUser(unverifiedUser);
+    expect(firstRedirect, isNot(contains('autoSend=true')));
+    expect(RouteGuards.skipNextAutoSendOtp, isFalse);
+
+    final secondRedirect = RouteGuards.otpRedirectForUser(unverifiedUser);
+    expect(secondRedirect, contains('autoSend=true'));
   });
 }

@@ -393,15 +393,20 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
     );
     final bool hasMissingTarget = _activeIdentifier.trim().isEmpty;
 
-    return AuthShell(
-      header: OtpHeader(onBack: _handleBack),
-      overlay: _showSuccessOverlay
-          ? OtpSuccessOverlay(scale: _successScale)
-          : null,
-      showGlow: false,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      maxWidth: 440,
-      child: Column(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: AuthShell(
+        header: OtpHeader(onBack: _handleBack),
+        overlay: _showSuccessOverlay
+            ? OtpSuccessOverlay(scale: _successScale)
+            : null,
+        showGlow: false,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        maxWidth: 440,
+        child: Column(
         children: [
           const SizedBox(height: 32),
           OtpHeadingSection(
@@ -480,6 +485,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
           const OtpSecurityIllustration(),
           const SizedBox(height: 32),
         ],
+      ),
       ),
     );
   }

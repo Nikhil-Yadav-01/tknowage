@@ -19,6 +19,10 @@ class RouteGuards {
   /// right after auto-authentication on Signup Step 4.
   static bool allowAuthenticatedSignupCompletion = false;
 
+  /// One-shot guard preventing duplicate `autoSend=true` on GoRouter redirect
+  /// when callers (e.g. Signup Step 5 Complete KYC) just dispatched OTP manually.
+  static bool skipNextAutoSendOtp = false;
+
   /// Current sequential milestone for the active user session.
   static AuthFlowStage currentStage = AuthFlowStage.unauthenticated;
 
@@ -77,6 +81,7 @@ class RouteGuards {
   /// Sets explicit guest mode (from "Continue as Guest" button or test setup).
   static void setGuest() {
     allowAuthenticatedSignupCompletion = false;
+    skipNextAutoSendOtp = false;
     currentStage = LocalStorage.hasCompletedOnboarding
         ? AuthFlowStage.unauthenticated
         : AuthFlowStage.onboarding;
@@ -86,6 +91,7 @@ class RouteGuards {
   /// Resets the session state for test isolation or logout.
   static void reset() {
     allowAuthenticatedSignupCompletion = false;
+    skipNextAutoSendOtp = false;
     currentStage = LocalStorage.hasCompletedOnboarding
         ? AuthFlowStage.unauthenticated
         : AuthFlowStage.onboarding;
@@ -133,11 +139,15 @@ class RouteGuards {
   };
 
   static String otpRedirectForUser(AuthUser user) {
+    final shouldAutoSend = !skipNextAutoSendOtp;
+    skipNextAutoSendOtp = false;
     final mobile = AppValidators.normalizeMobile10Digits(user.phoneNumber.trim());
-    if (mobile.isNotEmpty) {
-      return '${AppRoutes.otp}?identifier=${Uri.encodeQueryComponent(mobile)}&flow=${OtpVerificationFlow.postSignupKyc.name}&autoSend=true';
-    }
-    return AppRoutes.otp;
+    final query = <String>[
+      if (mobile.isNotEmpty) 'identifier=${Uri.encodeQueryComponent(mobile)}',
+      'flow=${OtpVerificationFlow.postSignupKyc.name}',
+      if (shouldAutoSend) 'autoSend=true',
+    ].join('&');
+    return '${AppRoutes.otp}?$query';
   }
 
   static AuthFlowStage _effectiveAuthStage(AuthUser user) {

@@ -10,8 +10,11 @@ import 'package:tknowage/features/kyc/data/dto/kyc_dtos.dart';
 import 'package:tknowage/features/kyc/data/repositories/http_kyc_repository.dart';
 
 class MultipartMockAdapter implements HttpClientAdapter {
+  final List<RequestOptions> requests = [];
+  final List<String> bodies = [];
   RequestOptions? lastOptions;
   String? lastBodyText;
+  int uploadCallCount = 0;
 
   @override
   Future<ResponseBody> fetch(
@@ -19,10 +22,29 @@ class MultipartMockAdapter implements HttpClientAdapter {
     Stream<List<int>>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    requests.add(options);
     lastOptions = options;
     if (requestStream != null) {
       final bytes = (await requestStream.toList()).expand((e) => e).toList();
       lastBodyText = utf8.decode(bytes, allowMalformed: true);
+      bodies.add(lastBodyText!);
+    }
+
+    if (options.path.contains(ApiEndpoints.uploadImages)) {
+      uploadCallCount++;
+      return ResponseBody.fromString(
+        jsonEncode({
+          'statusCode': 200,
+          'message': 'Uploaded',
+          'data': [
+            'https://api.tknowage.in/uploads/kyc_file_$uploadCallCount.jpg',
+          ],
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
     }
 
     return ResponseBody.fromString(
@@ -72,7 +94,7 @@ void main() {
   });
 
   group('HttpKycRepository Tests', () {
-    test('submitFullKyc uploads multipart form with exact backend keys', () async {
+    test('submitFullKyc uploads images first then submits string URLs with exact backend keys', () async {
       final dto = KycSubmissionDto(
         fullName: 'Rohan Verma',
         aadhaarNumber: '123456789012',
@@ -88,6 +110,10 @@ void main() {
 
       final result = await repository.submitFullKyc(dto);
       expect(result, true);
+      expect(
+        adapter.requests.where((r) => r.path == ApiEndpoints.uploadImages).length,
+        3,
+      );
       expect(adapter.lastOptions?.path, ApiEndpoints.submitKyc);
 
       final body = adapter.lastBodyText ?? '';
@@ -101,6 +127,10 @@ void main() {
       expect(body, contains('name="AadhaarFrontImage"'));
       expect(body, contains('name="AadhaarBackImage"'));
       expect(body, contains('name="PANImage"'));
+      expect(body, contains('https://api.tknowage.in/uploads/kyc_file_1.jpg'));
+      expect(body, contains('https://api.tknowage.in/uploads/kyc_file_2.jpg'));
+      expect(body, contains('https://api.tknowage.in/uploads/kyc_file_3.jpg'));
+      expect(body, isNot(contains('filename=')));
     });
 
     test('submitFullKyc throws ValidationFailure when file does not exist on disk', () async {

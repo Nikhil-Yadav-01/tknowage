@@ -148,11 +148,16 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
     final colors = context.colors;
     final state = ref.watch(panVerificationControllerProvider);
 
-    return KycStepShell(
-      title: 'T9A',
-      maxWidth: 500,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
-      body: Form(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) AppNavigator.maybePop(context);
+      },
+      child: KycStepShell(
+        title: 'T9A',
+        maxWidth: 500,
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
+        body: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -211,6 +216,7 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
             const Center(child: KycSwitchAccountButton()),
           ],
         ),
+      ),
       ),
     );
   }

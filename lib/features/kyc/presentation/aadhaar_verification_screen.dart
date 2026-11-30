@@ -122,11 +122,16 @@ class _AadhaarVerificationScreenState
     final colors = context.colors;
     final state = ref.watch(aadhaarVerificationControllerProvider);
 
-    return KycStepShell(
-      title: 'T9A',
-      maxWidth: 600,
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
-      body: Column(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) AppNavigator.maybePop(context);
+      },
+      child: KycStepShell(
+        title: 'T9A',
+        maxWidth: 600,
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
+        body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const KycStepProgress(
@@ -206,6 +211,7 @@ class _AadhaarVerificationScreenState
           ),
           const Center(child: KycSwitchAccountButton()),
         ],
+      ),
       ),
     );
   }
