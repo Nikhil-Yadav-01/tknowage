@@ -2,13 +2,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/constants/app_network_images.dart';
 import '../../../core/design/app_sizes.dart';
+// ignore: unused_import
 import '../../../core/location/map_launcher.dart';
 import '../../../core/storage/app_preferences_provider.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
-import '../../../shared/presentation/components/t9a_map_modal.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
@@ -18,13 +17,16 @@ import '../../explore/presentation/widgets/search_models.dart';
 import '../../notifications/presentation/providers/notifications_controller.dart';
 import 'providers/home_controller.dart';
 import 'widgets/affordable_reads_section.dart';
+// ignore: unused_import
 import 'widgets/community_spotlight_section.dart';
 import 'widgets/continue_reading_section.dart';
+import 'widgets/home_app_header.dart';
 import 'widgets/home_dashboard_section.dart';
 import 'widgets/home_hero_banner.dart';
 import 'widgets/home_loading_skeleton.dart';
 import 'widgets/home_models.dart';
 import 'widgets/home_search_section.dart';
+// ignore: unused_import
 import 'widgets/partner_cafes_section.dart';
 import 'widgets/trending_books_section.dart';
 
@@ -85,7 +87,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         AppNavigator.toMyBooks(context);
       case DashboardItemType.earnings:
         AppNavigator.toWallet(context);
+      case DashboardItemType.wishlist:
+        ref.read(myBooksSelectedTabProvider.notifier).state =
+            MyBooksTab.wishlist;
+        AppNavigator.toMyBooks(context);
+      case DashboardItemType.quota:
+        AppNavigator.toMembershipPlans(context);
     }
+  }
+
+  Future<void> _onFavoriteToggle(int index, {required bool isAuthenticated}) async {
+    if (!isAuthenticated) {
+      _showMessage('Please log in to save books to your wishlist.');
+      return;
+    }
+    final errorMessage =
+        await ref.read(homeControllerProvider.notifier).toggleFavorite(index);
+    if (errorMessage != null && mounted) {
+      context.showErrorSnackBar(errorMessage);
+    }
+  }
+
+  String _greetingFor(String? fullName, {required bool isAuthenticated}) {
+    if (!isAuthenticated) return 'Welcome, Reader';
+    final trimmed = fullName?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Namaste, Reader';
+    final firstName = trimmed.split(RegExp(r'\s+')).first;
+    return 'Namaste, $firstName';
   }
 
   @override
@@ -95,98 +123,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final notificationsEnabled = ref.watch(
       appPreferencesProvider.select((prefs) => prefs.notificationsEnabled),
     );
-    final isGuest = ref.watch(authSessionProvider).isGuest;
+    final authSession = ref.watch(authSessionProvider);
+    final isGuest = !authSession.isAuthenticated;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final showUnreadBadge =
         !isGuest && notificationsEnabled && unreadCount > 0;
+    final feedValue = homeState.valueOrNull;
+    final locationLabel = (feedValue?.activeLocationLabel?.isNotEmpty ?? false)
+        ? feedValue!.activeLocationLabel!
+        : (isGuest ? 'Explore Nearby' : 'Location unavailable');
 
     return TabPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       headerHeight: AppSizes.homeHeaderHeight,
       onRefresh: () => ref.read(homeControllerProvider.notifier).refresh(),
-      leading: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.primaryContainer, width: 2),
-            ),
-            child: ClipOval(
-              child: Image.network(
-                AppNetworkImages.avatarHeader,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return ColoredBox(
-                    color: colors.surfaceContainer,
-                    child: Icon(Icons.person_rounded, color: colors.primary),
-                  );
-                },
-              ),
-            ),
-          ),
-          Positioned(
-            right: -6,
-            bottom: -5,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.primary,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                'PRO',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 8,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ],
+      leading: HomeHeaderLeading(
+        imageUrl: authSession.user?.profileImageUrl,
+        userName: authSession.user?.name,
+        badgeLabel: isGuest ? null : feedValue?.membershipTierLabel,
       ),
-      titleWidget: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Namaste, Alex',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: colors.onSurface,
-              fontSize: 21,
-              height: 1.1,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              Icon(
-                Icons.location_on_outlined,
-                color: colors.onSurfaceVariant,
-                size: 15,
-              ),
-              const SizedBox(width: 3),
-              Expanded(
-                child: Text(
-                  'Koramangala, Bangalore',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+      titleWidget: HomeHeaderTitle(
+        greeting: _greetingFor(
+          authSession.user?.name,
+          isAuthenticated: authSession.isAuthenticated,
+        ),
+        locationLabel: locationLabel,
       ),
       actions: [
         Stack(
@@ -220,8 +181,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         loading: const HomeLoadingSkeleton(),
         emptyChecker: (feed) =>
             feed.trendingBooks.isEmpty &&
-            feed.partnerCafes.isEmpty &&
-            feed.dashboardItems.isEmpty,
+            feed.affordableBooks.isEmpty &&
+            feed.dashboardItems.isEmpty &&
+            feed.continueReadingBook == null,
         builder: (feed) {
           return Column(
             children: [
@@ -238,10 +200,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onItemTap: _onDashboardItemTap,
               ),
               HomeHeroBanner(
+                subtitle: feed.heroBannerSubtitle,
                 onJoinClubTap: () => AppNavigator.toMembershipPlans(context),
               ),
               ContinueReadingSection(
                 book: feed.continueReadingBook,
+                progress: feed.continueReadingProgress,
                 onTap: feed.continueReadingBook != null
                     ? () => _openBook(
                           listingId: feed.continueReadingBook!.listingId,
@@ -266,25 +230,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   rentPrice: book.rentPrice,
                   coverImageUrl: book.imageUrl,
                 ),
-                onFavoriteToggle: (index) {
-                  ref
-                      .read(homeControllerProvider.notifier)
-                      .toggleFavorite(index);
-                },
+                onFavoriteToggle: (index) => _onFavoriteToggle(
+                  index,
+                  isAuthenticated: authSession.isAuthenticated,
+                ),
                 onSeeAll: () => AppNavigator.toExplore(context),
               ),
-              PartnerCafesSection(
-                cafes: feed.partnerCafes,
-                onCafeTap: (cafe) {
-                  openDirectionsWithFeedback(
-                    context,
-                    ref.read(mapLauncherProvider),
-                    latitude: cafe.latitude,
-                    longitude: cafe.longitude,
-                    placeName: cafe.name,
-                  );
-                },
-              ),
+              // Hidden until server exposes a public Partner Cafes endpoint.
+              // PartnerCafesSection(
+              //   cafes: feed.partnerCafes,
+              //   onCafeTap: (cafe) {
+              //     openDirectionsWithFeedback(
+              //       context,
+              //       ref.read(mapLauncherProvider),
+              //       latitude: cafe.latitude,
+              //       longitude: cafe.longitude,
+              //       placeName: cafe.name,
+              //     );
+              //   },
+              // ),
               AffordableReadsSection(
                 books: feed.affordableBooks,
                 onBookTap: (book) => _openBook(
@@ -308,11 +272,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   );
                 },
               ),
-              CommunitySpotlightSection(
-                books: feed.communityBooks,
-                onAdd: (book) =>
-                    _showMessage('${book.title} added to your list.'),
-              ),
+              // Hidden until server exposes Community Listed attribution endpoint.
+              // CommunitySpotlightSection(
+              //   books: feed.communityBooks,
+              //   onAdd: (book) =>
+              //       _showMessage('${book.title} added to your list.'),
+              // ),
             ],
           );
         },

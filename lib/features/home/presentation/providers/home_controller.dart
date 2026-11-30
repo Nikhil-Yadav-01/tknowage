@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/errors/app_failure.dart';
 import '../../data/repositories/home_repository_provider.dart';
 import '../../domain/models/home_feed_data.dart';
 
@@ -23,9 +24,12 @@ class HomeController extends AutoDisposeAsyncNotifier<HomeFeedData> {
   }
 
   /// Toggles favorite status for a trending book by index with optimistic UI update.
-  Future<void> toggleFavorite(int index) async {
+  ///
+  /// Returns a friendly error message if the remote mutation fails and reverts
+  /// the optimistic state without replacing the visible feed with a full-screen error.
+  Future<String?> toggleFavorite(int index) async {
     final current = state.value;
-    if (current == null) return;
+    if (current == null) return null;
 
     final updatedFavorites = Set<int>.from(current.favoriteTrendingIndices);
     if (updatedFavorites.contains(index)) {
@@ -41,11 +45,10 @@ class HomeController extends AutoDisposeAsyncNotifier<HomeFeedData> {
 
     try {
       await ref.read(homeRepositoryProvider).toggleFavoriteTrending(index);
-    } catch (error, stackTrace) {
-      // Revert to previous on failure
+      return null;
+    } catch (error) {
       state = AsyncData(current);
-      state =
-          AsyncError<HomeFeedData>(error, stackTrace).copyWithPrevious(state);
+      return AppFailure.from(error).message;
     }
   }
 }

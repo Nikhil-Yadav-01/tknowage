@@ -15,6 +15,10 @@ class HomeFeedData {
   final List<CommunityBook> communityBooks;
   final Set<int> favoriteTrendingIndices;
   final BookItem? continueReadingBook;
+  final String? activeLocationLabel;
+  final String? membershipTierLabel;
+  final String? heroBannerSubtitle;
+  final double? continueReadingProgress;
 
   const HomeFeedData({
     required this.dashboardItems,
@@ -24,6 +28,10 @@ class HomeFeedData {
     required this.communityBooks,
     required this.favoriteTrendingIndices,
     this.continueReadingBook,
+    this.activeLocationLabel,
+    this.membershipTierLabel,
+    this.heroBannerSubtitle,
+    this.continueReadingProgress,
   });
 
   HomeFeedData copyWith({
@@ -35,6 +43,10 @@ class HomeFeedData {
     Set<int>? favoriteTrendingIndices,
     BookItem? continueReadingBook,
     bool clearContinueReading = false,
+    String? activeLocationLabel,
+    String? membershipTierLabel,
+    String? heroBannerSubtitle,
+    double? continueReadingProgress,
   }) {
     return HomeFeedData(
       dashboardItems: dashboardItems ?? this.dashboardItems,
@@ -47,6 +59,11 @@ class HomeFeedData {
       continueReadingBook: clearContinueReading
           ? null
           : continueReadingBook ?? this.continueReadingBook,
+      activeLocationLabel: activeLocationLabel ?? this.activeLocationLabel,
+      membershipTierLabel: membershipTierLabel ?? this.membershipTierLabel,
+      heroBannerSubtitle: heroBannerSubtitle ?? this.heroBannerSubtitle,
+      continueReadingProgress:
+          continueReadingProgress ?? this.continueReadingProgress,
     );
   }
 
@@ -59,6 +76,13 @@ class HomeFeedData {
     'favoriteTrendingIndices': favoriteTrendingIndices.toList(),
     if (continueReadingBook != null)
       'continueReadingBook': continueReadingBook!.toJson(),
+    if (activeLocationLabel != null)
+      'activeLocationLabel': activeLocationLabel,
+    if (membershipTierLabel != null)
+      'membershipTierLabel': membershipTierLabel,
+    if (heroBannerSubtitle != null) 'heroBannerSubtitle': heroBannerSubtitle,
+    if (continueReadingProgress != null)
+      'continueReadingProgress': continueReadingProgress,
   };
 
   factory HomeFeedData.fromJson(Map<String, dynamic> json) {
@@ -90,6 +114,11 @@ class HomeFeedData {
       continueReadingBook: json['continueReadingBook'] != null
           ? BookItem.fromJson(json['continueReadingBook'] as Map<String, dynamic>)
           : null,
+      activeLocationLabel: json['activeLocationLabel'] as String?,
+      membershipTierLabel: json['membershipTierLabel'] as String?,
+      heroBannerSubtitle: json['heroBannerSubtitle'] as String?,
+      continueReadingProgress:
+          (json['continueReadingProgress'] as num?)?.toDouble(),
     );
   }
 }

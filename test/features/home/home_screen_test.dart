@@ -10,18 +10,27 @@ import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/storage/app_preferences_provider.dart';
 import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/books/domain/models/my_books_tab.dart';
 import 'package:tknowage/features/books/presentation/providers/my_books_controller.dart';
 import 'package:tknowage/features/home/data/repositories/home_repository_provider.dart';
 import 'package:tknowage/features/home/data/repositories/mock_home_repository.dart';
+import 'package:tknowage/features/home/domain/models/book_item.dart';
+import 'package:tknowage/features/home/domain/models/cafe_item.dart';
+import 'package:tknowage/features/home/domain/models/dashboard_item.dart';
 import 'package:tknowage/features/home/domain/models/home_feed_data.dart';
 import 'package:tknowage/features/home/domain/repositories/home_repository.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
+import 'package:tknowage/features/home/presentation/widgets/community_spotlight_section.dart';
 import 'package:tknowage/features/home/presentation/widgets/home_dashboard_section.dart';
 import 'package:tknowage/features/home/presentation/widgets/home_loading_skeleton.dart';
+import 'package:tknowage/features/home/presentation/widgets/partner_cafes_section.dart';
 import 'package:tknowage/features/home/presentation/widgets/trending_books_section.dart';
 import 'package:tknowage/shared/presentation/components/empty_view.dart';
 import 'package:tknowage/shared/presentation/components/error_view.dart';
+import 'package:tknowage/shared/presentation/components/t9a_map_modal.dart';
 
 class DelayedHomeRepository implements HomeRepository {
   final Completer<HomeFeedData> completer = Completer<HomeFeedData>();
@@ -48,6 +57,30 @@ class FailingHomeRepository implements HomeRepository {
 
   @override
   Future<void> toggleFavoriteTrending(int index) async {}
+}
+
+class _StaticFeedHomeRepository implements HomeRepository {
+  final HomeFeedData feed;
+  int favoriteCalls = 0;
+
+  _StaticFeedHomeRepository(this.feed);
+
+  @override
+  Future<HomeFeedData> getHomeFeed() async => feed;
+
+  @override
+  Future<void> toggleFavoriteTrending(int index) async {
+    favoriteCalls++;
+  }
+}
+
+class _FixedAuthSessionNotifier extends AuthSessionNotifier {
+  final AuthSession initialSession;
+
+  _FixedAuthSessionNotifier(this.initialSession);
+
+  @override
+  AuthSession build() => initialSession;
 }
 
 class _TestHomeNavigationService extends Fake
@@ -186,16 +219,139 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Header info
-      expect(find.text('Namaste, Alex'), findsOneWidget);
-      expect(find.text('Koramangala, Bangalore'), findsOneWidget);
+      // Dynamic guest header info (no hardcoded mock user or PRO pill)
+      expect(find.text('Welcome, Reader'), findsOneWidget);
+      expect(find.text('Explore Nearby'), findsOneWidget);
+      expect(find.text('PRO'), findsNothing);
 
-      // Sections
+      // Visible sections vs hidden cafes & community sections
       expect(find.byType(HomeDashboardSection), findsOneWidget);
       expect(find.byType(TrendingBooksSection), findsOneWidget);
       expect(find.text('Books Rented'), findsOneWidget);
-      expect(find.text('The Coffee Cup'), findsOneWidget);
+      expect(find.byType(PartnerCafesSection), findsNothing);
+      expect(find.byType(CommunitySpotlightSection), findsNothing);
+      expect(find.text('The Coffee Cup'), findsNothing);
+      expect(find.text('65% Complete'), findsNothing);
     });
+
+    testWidgets(
+      'authenticated header renders live name, tier, active location, banner price, and hides 65% bar',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final repo = _StaticFeedHomeRepository(
+          const HomeFeedData(
+            dashboardItems: [
+              DashboardItem(
+                title: 'Books Read',
+                value: '12',
+                type: DashboardItemType.rented,
+              ),
+            ],
+            trendingBooks: [
+              BookItem(
+                listingId: 42,
+                bookId: 9,
+                title: 'Zero to One',
+                author: 'Peter Thiel',
+                imageUrl: '',
+              ),
+            ],
+            partnerCafes: [],
+            affordableBooks: [],
+            communityBooks: [],
+            favoriteTrendingIndices: {},
+            continueReadingBook: BookItem(
+              listingId: 77,
+              title: 'Atomic Habits',
+              author: 'James Clear',
+              imageUrl: '',
+            ),
+            activeLocationLabel: 'Indiranagar, Bengaluru',
+            membershipTierLabel: 'GOLD',
+            heroBannerSubtitle: 'Starting from just ₹149/month.',
+            continueReadingProgress: null,
+          ),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              homeRepositoryProvider.overrideWithValue(repo),
+              authSessionProvider.overrideWith(
+                () => _FixedAuthSessionNotifier(
+                  const AuthSession(
+                    user: AuthUser(
+                      id: 'u1',
+                      name: 'Riya Verma',
+                      email: 'riya@example.com',
+                      phoneNumber: '9876543210',
+                      token: 'jwt_123',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const HomeScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Namaste, Riya'), findsOneWidget);
+        expect(find.text('Indiranagar, Bengaluru'), findsOneWidget);
+        expect(find.text('GOLD'), findsOneWidget);
+        expect(find.text('Starting from just ₹149/month.'), findsOneWidget);
+        expect(find.text('Atomic Habits'), findsOneWidget);
+        expect(find.text('Currently Reading'), findsOneWidget);
+        expect(find.text('65% Complete'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'guest tapping wishlist heart shows login prompt without toggling',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final repo = _StaticFeedHomeRepository(
+          const HomeFeedData(
+            dashboardItems: [],
+            trendingBooks: [
+              BookItem(
+                listingId: 42,
+                title: 'Dune',
+                author: 'Frank Herbert',
+                imageUrl: '',
+              ),
+            ],
+            partnerCafes: [],
+            affordableBooks: [],
+            communityBooks: [],
+            favoriteTrendingIndices: {},
+          ),
+        );
+
+        await tester.pumpWidget(createHomeScreenTestApp(repository: repo));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.favorite_border_rounded));
+        await tester.pump();
+
+        expect(repo.favoriteCalls, 0);
+        expect(
+          find.text('Please log in to save books to your wishlist.'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('renders empty view when feed data is empty', (tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
@@ -310,7 +466,7 @@ void main() {
       expect(testNav.toNotificationsCalls, 2);
     });
 
-    testWidgets('tapping partner cafe launches external directions with repo coords',
+    testWidgets('tapping preserved PartnerCafesSection launches external directions with repo coords',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -318,25 +474,42 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       Uri? launchedUri;
+      final launcher = UrlLauncherMapLauncher(
+        launchOverride: (uri, _) async {
+          launchedUri = uri;
+          return true;
+        },
+      );
 
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            homeRepositoryProvider.overrideWithValue(
-              MockHomeRepository(latency: Duration.zero),
-            ),
-            mapLauncherProvider.overrideWithValue(
-              UrlLauncherMapLauncher(
-                launchOverride: (uri, _) async {
-                  launchedUri = uri;
-                  return true;
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PartnerCafesSection(
+                cafes: const [
+                  CafeItem(
+                    name: 'The Coffee Cup',
+                    address: 'Koramangala, Bengaluru',
+                    rating: '4.8',
+                    books: '240 books',
+                    badge: 'Partner Hub',
+                    imageUrl: '',
+                    latitude: 12.935200,
+                    longitude: 77.624500,
+                  ),
+                ],
+                onCafeTap: (cafe) {
+                  openDirectionsWithFeedback(
+                    tester.element(find.byType(PartnerCafesSection)),
+                    launcher,
+                    latitude: cafe.latitude,
+                    longitude: cafe.longitude,
+                    placeName: cafe.name,
+                  );
                 },
               ),
             ),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: const HomeScreen(),
           ),
         ),
       );

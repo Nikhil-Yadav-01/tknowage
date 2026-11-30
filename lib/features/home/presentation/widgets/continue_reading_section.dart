@@ -6,6 +6,7 @@ import 'home_section_header.dart';
 
 class ContinueReadingSection extends StatelessWidget {
   final BookItem? book;
+  final double? progress;
   final VoidCallback? onTap;
   final VoidCallback onViewAll;
   final VoidCallback? onExploreTap;
@@ -13,6 +14,7 @@ class ContinueReadingSection extends StatelessWidget {
   const ContinueReadingSection({
     super.key,
     this.book,
+    this.progress,
     this.onTap,
     required this.onViewAll,
     this.onExploreTap,
@@ -91,27 +93,47 @@ class ContinueReadingSection extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(20),
-                            child: LinearProgressIndicator(
-                              value: 0.65,
-                              minHeight: 8,
-                              backgroundColor: colors.surfaceContainer,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                colors.primaryContainer,
+                          const SizedBox(height: 12),
+                          if (progress != null) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: LinearProgressIndicator(
+                                value: progress!.clamp(0.0, 1.0),
+                                minHeight: 8,
+                                backgroundColor: colors.surfaceContainer,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  colors.primaryContainer,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            '65% Complete',
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                            const SizedBox(height: 8),
+                            Text(
+                              '${(progress!.clamp(0.0, 1.0) * 100).round()}% Complete',
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
+                          ] else
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primaryContainer.withAlpha(65),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                'Currently Reading',
+                                style: TextStyle(
+                                  color: colors.primary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),

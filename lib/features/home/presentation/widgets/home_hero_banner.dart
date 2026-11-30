@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
-import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class HomeHeroBanner extends StatelessWidget {
   final VoidCallback onJoinClubTap;
+  final String? subtitle;
 
-  const HomeHeroBanner({super.key, required this.onJoinClubTap});
+  const HomeHeroBanner({
+    super.key,
+    required this.onJoinClubTap,
+    this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -59,11 +63,12 @@ class HomeHeroBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const SizedBox(
+                SizedBox(
                   width: 245,
                   child: Text(
-                    'Starting from just ${AppFormatters.rupeeSymbol}99/month for early birds.',
-                    style: TextStyle(
+                    subtitle ??
+                        'Flexible reading memberships tailored for every reader.',
+                    style: const TextStyle(
                       color: Color(0xD9FFFFFF),
                       fontSize: 15,
                       height: 1.45,

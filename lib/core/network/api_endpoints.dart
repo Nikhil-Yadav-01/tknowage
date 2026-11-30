@@ -5,6 +5,10 @@ class ApiEndpoints {
 
   static const String baseUrl = 'https://api.tknowage.in';
 
+  /// Placeholder JWT sent ONLY when browsing public catalog / membership endpoints
+  /// while in Guest mode. Replace this constant with the production Guest Bearer JWT.
+  static const String guestBearerToken = 'REPLACE_WITH_GUEST_BEARER_JWT';
+
   // ==========================================
   // 1. Authentication & OTP
   // ==========================================

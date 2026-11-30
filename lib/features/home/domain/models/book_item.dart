@@ -1,5 +1,6 @@
 class BookItem {
   final int listingId;
+  final int? bookId;
   final String title;
   final String author;
   final String imageUrl;
@@ -8,6 +9,7 @@ class BookItem {
 
   const BookItem({
     required this.listingId,
+    this.bookId,
     required this.title,
     required this.author,
     required this.imageUrl,
@@ -17,6 +19,7 @@ class BookItem {
 
   BookItem copyWith({
     int? listingId,
+    int? bookId,
     String? title,
     String? author,
     String? imageUrl,
@@ -25,6 +28,7 @@ class BookItem {
   }) {
     return BookItem(
       listingId: listingId ?? this.listingId,
+      bookId: bookId ?? this.bookId,
       title: title ?? this.title,
       author: author ?? this.author,
       imageUrl: imageUrl ?? this.imageUrl,
@@ -35,6 +39,7 @@ class BookItem {
 
   Map<String, dynamic> toJson() => {
     'listingId': listingId,
+    if (bookId != null) 'bookId': bookId,
     'title': title,
     'author': author,
     'imageUrl': imageUrl,
@@ -44,6 +49,7 @@ class BookItem {
 
   factory BookItem.fromJson(Map<String, dynamic> json) => BookItem(
     listingId: json['listingId'] as int? ?? 0,
+    bookId: json['bookId'] as int?,
     title: json['title'] as String,
     author: json['author'] as String,
     imageUrl: json['imageUrl'] as String,
@@ -57,6 +63,7 @@ class BookItem {
       other is BookItem &&
           runtimeType == other.runtimeType &&
           listingId == other.listingId &&
+          bookId == other.bookId &&
           title == other.title &&
           author == other.author &&
           imageUrl == other.imageUrl &&
@@ -64,5 +71,6 @@ class BookItem {
           rentPrice == other.rentPrice;
 
   @override
-  int get hashCode => Object.hash(listingId, title, author, imageUrl, buyPrice, rentPrice);
+  int get hashCode =>
+      Object.hash(listingId, bookId, title, author, imageUrl, buyPrice, rentPrice);
 }

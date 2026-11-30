@@ -117,13 +117,14 @@ class GlassDashboardCard extends StatelessWidget {
     final colors = context.colors;
     switch (type) {
       case DashboardItemType.rented:
-        return colors.primary;
-      case DashboardItemType.active:
-        return colors.secondary;
-      case DashboardItemType.listed:
-        return colors.tertiary;
       case DashboardItemType.earnings:
         return colors.primary;
+      case DashboardItemType.active:
+      case DashboardItemType.quota:
+        return colors.secondary;
+      case DashboardItemType.listed:
+      case DashboardItemType.wishlist:
+        return colors.tertiary;
     }
   }
 }

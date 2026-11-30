@@ -1,4 +1,4 @@
-enum DashboardItemType { rented, active, listed, earnings }
+enum DashboardItemType { rented, active, listed, earnings, wishlist, quota }
 
 class DashboardItem {
   final String title;
