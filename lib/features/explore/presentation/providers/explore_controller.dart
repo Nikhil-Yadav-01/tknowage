@@ -50,9 +50,24 @@ class ExploreController extends AutoDisposeAsyncNotifier<ExploreFeedData> {
     });
   }
 
+  /// Resets active category and filter criteria and reloads the feed.
+  Future<void> clearFilter() async {
+    _selectedCategory = 'All';
+    _activeFilter = null;
+
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      final repository = ref.read(exploreRepositoryProvider);
+      return repository.getExploreFeed(
+        category: _selectedCategory,
+        filter: null,
+      );
+    });
+  }
+
   /// Pull-to-refresh handler that reloads the Explore feed.
   Future<void> refresh() async {
-    state = const AsyncLoading();
+    state = const AsyncLoading<ExploreFeedData>().copyWithPrevious(state);
     state = await AsyncValue.guard(() async {
       final repository = ref.read(exploreRepositoryProvider);
       return repository.getExploreFeed(

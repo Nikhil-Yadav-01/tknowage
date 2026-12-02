@@ -49,5 +49,33 @@ void main() {
       expect(submittedRating, 5);
       expect(submittedComment, 'An insightful and timeless classic!');
     });
+
+    testWidgets('displays inline server error without dismissing sheet when onSubmitAsync fails',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: WriteReviewBottomSheet(
+              bookTitle: 'Clean Architecture',
+              bookId: 42,
+              onSubmitAsync: (rating, comment) async =>
+                  'Only readers who rented this book can review it.',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Solid book');
+      await tester.tap(find.text('Submit Review'));
+      await tester.pump();
+
+      expect(
+        find.text('Only readers who rented this book can review it.'),
+        findsOneWidget,
+      );
+      expect(find.byType(WriteReviewBottomSheet), findsOneWidget);
+    });
   });
 }

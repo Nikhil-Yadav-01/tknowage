@@ -3,20 +3,22 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class WalletSummaryCard extends StatelessWidget {
+  final String title;
   final String balance;
   final bool isWithdrawing;
   final bool isAddingMoney;
-  final VoidCallback onWithdraw;
-  final VoidCallback onAddMoney;
+  final VoidCallback? onWithdraw;
+  final VoidCallback? onAddMoney;
   final VoidCallback? onPayoutMethods;
 
   const WalletSummaryCard({
     super.key,
+    this.title = 'Total Balance',
     required this.balance,
-    required this.isWithdrawing,
-    required this.isAddingMoney,
-    required this.onWithdraw,
-    required this.onAddMoney,
+    this.isWithdrawing = false,
+    this.isAddingMoney = false,
+    this.onWithdraw,
+    this.onAddMoney,
     this.onPayoutMethods,
   });
 
@@ -59,7 +61,7 @@ class WalletSummaryCard extends StatelessWidget {
           Column(
             children: [
               Text(
-                'Total Balance',
+                title,
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
                   fontSize: 14,
@@ -76,87 +78,15 @@ class WalletSummaryCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 28),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final bool vertical = constraints.maxWidth < 430;
-
-                  final Widget withdrawButton = SizedBox(
-                    height: 54,
-                    child: ElevatedButton.icon(
-                      onPressed: isWithdrawing ? null : onWithdraw,
-                      icon: isWithdrawing
-                          ? const SizedBox(
-                              width: 19,
-                              height: 19,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.payments_outlined),
-                      label: Text(
-                        isWithdrawing ? 'Loading...' : 'Withdraw Funds',
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors.primary,
-                        foregroundColor: colors.onPrimary,
-                        disabledBackgroundColor:
-                            colors.primary.withValues(alpha: 0.65),
-                        elevation: 4,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        textStyle: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  );
-
-                  final Widget addMoneyButton = SizedBox(
-                    height: 54,
-                    child: OutlinedButton.icon(
-                      onPressed: isAddingMoney ? null : onAddMoney,
-                      icon: isAddingMoney
-                          ? SizedBox(
-                              width: 19,
-                              height: 19,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: colors.primary,
-                              ),
-                            )
-                          : const Icon(Icons.add_circle_outline_rounded),
-                      label: Text(isAddingMoney ? 'Loading...' : 'Add Money'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: colors.primary,
-                        side: BorderSide(color: colors.primary, width: 1.5),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        textStyle: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  );
-
-                  if (vertical) {
-                    return Column(
-                      children: [
-                        SizedBox(width: double.infinity, child: withdrawButton),
-                        const SizedBox(height: 12),
-                        SizedBox(width: double.infinity, child: addMoneyButton),
-                      ],
-                    );
-                  }
-
-                  return Row(
-                    children: [
-                      Expanded(child: withdrawButton),
-                      const SizedBox(width: 14),
-                      Expanded(child: addMoneyButton),
-                    ],
-                  );
-                },
-              ),
+              if (onWithdraw != null || onAddMoney != null) ...[
+                const SizedBox(height: 28),
+                _WalletActionButtons(
+                  isWithdrawing: isWithdrawing,
+                  isAddingMoney: isAddingMoney,
+                  onWithdraw: onWithdraw,
+                  onAddMoney: onAddMoney,
+                ),
+              ],
             ],
           ),
           if (onPayoutMethods != null)
@@ -194,6 +124,117 @@ class WalletGlowCircle extends StatelessWidget {
         height: 150,
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
+    );
+  }
+}
+
+class _WalletActionButtons extends StatelessWidget {
+  final bool isWithdrawing;
+  final bool isAddingMoney;
+  final VoidCallback? onWithdraw;
+  final VoidCallback? onAddMoney;
+
+  const _WalletActionButtons({
+    required this.isWithdrawing,
+    required this.isAddingMoney,
+    this.onWithdraw,
+    this.onAddMoney,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool vertical = constraints.maxWidth < 430;
+
+        final Widget? withdrawButton = onWithdraw == null
+            ? null
+            : SizedBox(
+                height: 54,
+                child: ElevatedButton.icon(
+                  onPressed: isWithdrawing ? null : onWithdraw,
+                  icon: isWithdrawing
+                      ? const SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.payments_outlined),
+                  label: Text(isWithdrawing ? 'Loading...' : 'Withdraw Funds'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    disabledBackgroundColor:
+                        colors.primary.withValues(alpha: 0.65),
+                    elevation: 4,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              );
+
+        final Widget? addMoneyButton = onAddMoney == null
+            ? null
+            : SizedBox(
+                height: 54,
+                child: OutlinedButton.icon(
+                  onPressed: isAddingMoney ? null : onAddMoney,
+                  icon: isAddingMoney
+                      ? SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.primary,
+                          ),
+                        )
+                      : const Icon(Icons.add_circle_outline_rounded),
+                  label: Text(isAddingMoney ? 'Loading...' : 'Add Money'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    side: BorderSide(color: colors.primary, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              );
+
+        final buttons = <Widget>[
+          ?withdrawButton,
+          ?addMoneyButton,
+        ];
+        if (buttons.isEmpty) return const SizedBox.shrink();
+        if (buttons.length == 1) {
+          return SizedBox(width: double.infinity, child: buttons.first);
+        }
+
+        if (vertical) {
+          return Column(
+            children: [
+              SizedBox(width: double.infinity, child: buttons[0]),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, child: buttons[1]),
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(child: buttons[0]),
+            const SizedBox(width: 14),
+            Expanded(child: buttons[1]),
+          ],
+        );
+      },
     );
   }
 }

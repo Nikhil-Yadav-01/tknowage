@@ -279,5 +279,52 @@ void main() {
       expect(launchedUri.toString(), contains('12.935200'));
       expect(launchedUri.toString(), contains('77.624500'));
     });
+
+    testWidgets(
+        'renders inline filtered empty state and keeps category chips visible when non-All category has 0 books',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        createExploreScreenTestApp(repository: _EmptyCategoryExploreRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Manga'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ExploreCategoryChips), findsOneWidget);
+      expect(find.text('No matching books found'), findsOneWidget);
+      expect(find.text('Reset Filters'), findsOneWidget);
+
+      await tester.tap(find.text('Reset Filters'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Trending Near You'), findsOneWidget);
+    });
   });
+}
+
+class _EmptyCategoryExploreRepository extends MockExploreRepository {
+  @override
+  Future<ExploreFeedData> getExploreFeed({
+    String? category,
+    ExploreFilter? filter,
+  }) async {
+    if (category != null && category != 'All') {
+      return ExploreFeedData(
+        trendingBooks: const [],
+        partnerCafes: const [],
+        affordableBooks: const [],
+        categories: MockExploreRepository.defaultCategories,
+        selectedCategory: category,
+        searchBooks: const [],
+        activeFilter: filter,
+      );
+    }
+    return super.getExploreFeed(category: category, filter: filter);
+  }
 }

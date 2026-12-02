@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../../../core/constants/app_options.dart';
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/utils/app_formatters.dart';
@@ -262,6 +263,16 @@ class MockMyBooksRepository implements MyBooksRepository {
   }
 
   @override
+  Future<void> moveWishlistToCart(WishlistBook book) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to move book to cart.', 500);
+    }
+  }
+
+  @override
   Future<void> removeListing(ListedBook book) async {
     if (simulatedDelay > Duration.zero) {
       await Future.delayed(simulatedDelay);
@@ -292,5 +303,10 @@ class MockMyBooksRepository implements MyBooksRepository {
         type: ListingStatus.available,
       ),
     );
+  }
+
+  @override
+  Future<List<String>> getBookCategories() async {
+    return AppOptions.bookListingCategories;
   }
 }

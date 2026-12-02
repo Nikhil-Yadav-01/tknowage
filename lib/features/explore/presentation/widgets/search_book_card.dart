@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 import 'search_models.dart';
@@ -73,6 +74,7 @@ class SearchBookCard extends StatelessWidget {
 
   Widget _buildBookImage(BuildContext context) {
     final colors = context.colors;
+    final resolvedUrl = ApiEndpoints.resolveMediaUrl(book.imageUrl);
 
     return Stack(
       children: [
@@ -81,35 +83,46 @@ class SearchBookCard extends StatelessWidget {
           child: SizedBox(
             width: 96,
             height: 142,
-            child: Image.network(
-              book.imageUrl,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
+            child: resolvedUrl.isEmpty
+                ? ColoredBox(
+                    color: colors.surfaceContainer,
+                    child: Center(
+                      child: Icon(
+                        Icons.menu_book_rounded,
+                        color: colors.primary,
+                        size: 36,
+                      ),
+                    ),
+                  )
+                : Image.network(
+                    resolvedUrl,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
 
-                return ColoredBox(
-                  color: colors.surfaceContainer,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: colors.primary,
-                    ),
+                      return ColoredBox(
+                        color: colors.surfaceContainer,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.primary,
+                          ),
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return ColoredBox(
+                        color: colors.surfaceContainer,
+                        child: Center(
+                          child: Icon(
+                            Icons.menu_book_rounded,
+                            color: colors.primary,
+                            size: 36,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return ColoredBox(
-                  color: colors.surfaceContainer,
-                  child: Center(
-                    child: Icon(
-                      Icons.menu_book_rounded,
-                      color: colors.primary,
-                      size: 36,
-                    ),
-                  ),
-                );
-              },
-            ),
           ),
         ),
         if (!book.isAvailable)
@@ -177,21 +190,60 @@ class SearchBookCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Icon(Icons.star_rounded, color: colors.primary, size: 17),
-                  const SizedBox(width: 3),
-                  Text(
-                    book.rating.toStringAsFixed(1),
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                  if (book.rating > 0) ...[
+                    Icon(Icons.star_rounded, color: colors.primary, size: 17),
+                    const SizedBox(width: 3),
+                    Text(
+                      book.rating.toStringAsFixed(1),
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '(${book.reviewCount})',
-                    style: TextStyle(color: colors.outline, fontSize: 11),
-                  ),
+                    if (book.reviewCount.isNotEmpty) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        '(${book.reviewCount})',
+                        style: TextStyle(color: colors.outline, fontSize: 11),
+                      ),
+                    ],
+                  ],
+                  if (book.condition != null && book.condition!.isNotEmpty) ...[
+                    if (book.rating > 0) const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        book.condition!,
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (book.listingTypeName != null &&
+                      book.listingTypeName!.isNotEmpty &&
+                      book.rating <= 0) ...[
+                    if (book.condition != null && book.condition!.isNotEmpty)
+                      const SizedBox(width: 6),
+                    Text(
+                      book.listingTypeName!,
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ],
@@ -217,38 +269,56 @@ class SearchBookCard extends StatelessWidget {
 
   Widget _buildPricingSection(BuildContext context) {
     final colors = context.colors;
+    final bool showRent = book.isRentable;
+    final bool showBuy = book.isPurchasable;
 
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 7,
       runSpacing: 3,
       children: [
-        Text(
-          'Rent at ${AppFormatters.rupee(book.rentPrice)}/day',
-          style: TextStyle(
-            color: book.isAvailable ? colors.primary : colors.outline,
-            fontSize: 12,
-            decoration: book.isAvailable
-                ? TextDecoration.none
-                : TextDecoration.lineThrough,
-            fontWeight: FontWeight.w700,
+        if (showRent)
+          Text(
+            'Rent at ${AppFormatters.rupee(book.rentPrice)}/day',
+            style: TextStyle(
+              color: book.isAvailable ? colors.primary : colors.outline,
+              fontSize: 12,
+              decoration: book.isAvailable
+                  ? TextDecoration.none
+                  : TextDecoration.lineThrough,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        Text('\u2022', style: TextStyle(color: colors.outline, fontSize: 11)),
-        Text(
-          'Buy at ${AppFormatters.rupee(book.buyPrice)}',
-          style: TextStyle(
-            color: colors.onSurface,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+        if (showRent && showBuy)
+          Text('\u2022', style: TextStyle(color: colors.outline, fontSize: 11)),
+        if (showBuy)
+          Text(
+            'Buy at ${AppFormatters.rupee(book.buyPrice)}',
+            style: TextStyle(
+              color: colors.onSurface,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
       ],
     );
   }
 
   Widget _buildLocationChip(BuildContext context) {
     final colors = context.colors;
+    final hasName = book.locationName.trim().isNotEmpty;
+    if (!hasName && !book.hasKnownDistance) {
+      return const SizedBox.shrink();
+    }
+
+    final String label;
+    if (hasName && book.hasKnownDistance) {
+      label = '${book.locationName} (${book.distanceKm.toStringAsFixed(1)} km)';
+    } else if (hasName) {
+      label = book.locationName;
+    } else {
+      label = '${book.distanceKm.toStringAsFixed(1)} km away';
+    }
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 230),
@@ -270,7 +340,7 @@ class SearchBookCard extends StatelessWidget {
           const SizedBox(width: 3),
           Flexible(
             child: Text(
-              '${book.locationName} (${book.distanceKm.toStringAsFixed(1)} km)',
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

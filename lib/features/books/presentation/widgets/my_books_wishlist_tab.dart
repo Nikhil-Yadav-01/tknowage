@@ -95,14 +95,18 @@ class MyBooksWishlistBookCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 7),
-                Text(
-                  'Rent @ ${book.rentPrice}',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                if (book.rentPrice.isNotEmpty)
+                  Text(
+                    (book.numericRentPrice != null && book.numericRentPrice! > 0) ||
+                            book.rentPrice.contains('/day')
+                        ? 'Rent @ ${book.rentPrice}'
+                        : 'Buy ${book.rentPrice}',
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
                 const SizedBox(height: 14),
                 DecoratedBox(
                   decoration: BoxDecoration(

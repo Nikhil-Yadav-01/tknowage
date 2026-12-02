@@ -1,5 +1,41 @@
 // Book Catalog, Listing, Cart & Wishlist DTOs
 // Matches https://api.tknowage.in/api/books/*, /api/cart/*, /api/books/wishlist/*
+import '../../../../core/network/api_endpoints.dart';
+
+int? _readOptionalInt(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = json[key];
+    if (value is num) return value.toInt();
+    if (value is String) {
+      final parsed = int.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+  }
+  return null;
+}
+
+double? _readOptionalDouble(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = json[key];
+    if (value is num) return value.toDouble();
+    if (value is String) {
+      final parsed = double.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+  }
+  return null;
+}
+
+String? _readOptionalString(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = json[key];
+    if (value is String && value.trim().isNotEmpty) {
+      return value.trim();
+    }
+    if (value is num) return value.toString();
+  }
+  return null;
+}
 
 class BookListItemDto {
   final int bookId;
@@ -73,11 +109,27 @@ class BookDetailsResponseDto {
   });
 
   factory BookDetailsResponseDto.fromJson(Map<String, dynamic> json) {
-    final bookData = json['book'] as Map<String, dynamic>? ?? {};
-    final imagesData = json['images'] as List<dynamic>? ?? [];
+    final dynamic rawBook = json['book'];
+    Map<String, dynamic> bookData = const {};
+    if (rawBook is List && rawBook.isNotEmpty) {
+      final first = rawBook.first;
+      if (first is Map<String, dynamic>) {
+        bookData = first;
+      }
+    } else if (rawBook is Map<String, dynamic>) {
+      bookData = rawBook;
+    } else if (json.containsKey('listingId') && json.containsKey('title')) {
+      bookData = json;
+    }
+
+    final rawImages = json['images'];
+    final imagesData = rawImages is List ? rawImages : const <dynamic>[];
     return BookDetailsResponseDto(
       book: BookDetailDto.fromJson(bookData),
-      images: imagesData.map((e) => BookImageDto.fromJson(e as Map<String, dynamic>)).toList(),
+      images: imagesData
+          .whereType<Map<String, dynamic>>()
+          .map(BookImageDto.fromJson)
+          .toList(),
     );
   }
 }
@@ -103,6 +155,11 @@ class BookDetailDto {
   final double? longitude;
   final int stockQuantity;
   final double securityMoney;
+  final String? vendor;
+  final int? categoryId;
+  final String? categoryName;
+  final int? pages;
+  final String? publishedDate;
 
   const BookDetailDto({
     required this.bookId,
@@ -125,30 +182,57 @@ class BookDetailDto {
     this.longitude,
     this.stockQuantity = 0,
     this.securityMoney = 0.0,
+    this.vendor,
+    this.categoryId,
+    this.categoryName,
+    this.pages,
+    this.publishedDate,
   });
 
   factory BookDetailDto.fromJson(Map<String, dynamic> json) {
+    final resolvedCover = ApiEndpoints.resolveMediaUrl(
+      _readOptionalString(json, const ['coverImage', 'coverImageUrl']),
+    );
     return BookDetailDto(
-      bookId: json['bookId'] as int? ?? 0,
-      title: json['title'] as String? ?? '',
-      author: json['author'] as String? ?? '',
-      publisher: json['publisher'] as String?,
-      language: json['language'] as String?,
-      edition: json['edition'] as String?,
-      coverImage: json['coverImage'] as String?,
-      description: json['description'] as String?,
-      listingId: json['listingId'] as int? ?? 0,
-      price: (json['price'] as num?)?.toDouble() ?? 0.0,
-      rentPerDay: (json['rentPerDay'] as num?)?.toDouble() ?? 0.0,
-      listingTypeId: json['listingTypeId'] as int?,
-      listingTypeName: json['listingTypeName'] as String?,
-      condition: json['condition'] as String?,
+      bookId: _readOptionalInt(json, const ['bookId', 'BookId']) ?? 0,
+      title: _readOptionalString(json, const ['title', 'bookTitle']) ?? '',
+      author: _readOptionalString(json, const ['author', 'authorName']) ?? '',
+      publisher: _readOptionalString(json, const ['publisher']),
+      language: _readOptionalString(json, const ['language']),
+      edition: _readOptionalString(json, const ['edition']),
+      coverImage: resolvedCover.isNotEmpty ? resolvedCover : null,
+      description: _readOptionalString(json, const ['description', 'summary']),
+      listingId: _readOptionalInt(json, const ['listingId', 'ListingId']) ?? 0,
+      price: _readOptionalDouble(json, const ['price', 'buyPrice']) ?? 0.0,
+      rentPerDay:
+          _readOptionalDouble(json, const ['rentPerDay', 'rentPrice']) ?? 0.0,
+      listingTypeId: _readOptionalInt(
+        json,
+        const ['listingTypeId', 'listingType', 'ListingTypeId', 'ListingType'],
+      ),
+      listingTypeName:
+          _readOptionalString(json, const ['listingTypeName', 'ListingTypeName']),
+      condition: _readOptionalString(json, const ['condition', 'bookCondition']),
       isOnlineAvailable: json['isOnlineAvailable'] as bool? ?? true,
       isPhysicalAvailable: json['isPhysicalAvailable'] as bool? ?? true,
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
-      stockQuantity: json['stockQuantity'] as int? ?? 0,
-      securityMoney: (json['securityMoney'] as num?)?.toDouble() ?? 0.0,
+      latitude: _readOptionalDouble(json, const ['latitude', 'lat']),
+      longitude: _readOptionalDouble(json, const ['longitude', 'lon', 'lng']),
+      stockQuantity:
+          _readOptionalInt(json, const ['stockQuantity', 'stock']) ?? 0,
+      securityMoney:
+          _readOptionalDouble(json, const ['securityMoney']) ?? 0.0,
+      vendor: _readOptionalString(
+        json,
+        const ['vendor', 'vendorName', 'sellerName', 'ownerName'],
+      ),
+      categoryId: _readOptionalInt(json, const ['categoryId', 'CategoryId']),
+      categoryName:
+          _readOptionalString(json, const ['categoryName', 'category']),
+      pages: _readOptionalInt(json, const ['pages', 'totalPages']),
+      publishedDate: _readOptionalString(
+        json,
+        const ['publishedDate', 'publicationYear'],
+      ),
     );
   }
 }
@@ -166,9 +250,11 @@ class BookImageDto {
 
   factory BookImageDto.fromJson(Map<String, dynamic> json) {
     return BookImageDto(
-      id: json['id'] as int? ?? 0,
-      listingId: json['listingId'] as int? ?? 0,
-      imageUrl: json['imageUrl'] as String? ?? '',
+      id: _readOptionalInt(json, const ['id']) ?? 0,
+      listingId: _readOptionalInt(json, const ['listingId']) ?? 0,
+      imageUrl: ApiEndpoints.resolveMediaUrl(
+        _readOptionalString(json, const ['imageUrl', 'url']),
+      ),
     );
   }
 }
@@ -256,6 +342,9 @@ class WishlistItemDto {
   final String? author;
   final String? coverImage;
   final double? price;
+  final double? rentPerDay;
+  final int? listingTypeId;
+  final String? listingTypeName;
 
   const WishlistItemDto({
     this.id,
@@ -265,17 +354,32 @@ class WishlistItemDto {
     this.author,
     this.coverImage,
     this.price,
+    this.rentPerDay,
+    this.listingTypeId,
+    this.listingTypeName,
   });
 
   factory WishlistItemDto.fromJson(Map<String, dynamic> json) {
+    final resolvedCover = ApiEndpoints.resolveMediaUrl(
+      _readOptionalString(json, const ['coverImage', 'coverImageUrl', 'imageUrl']),
+    );
     return WishlistItemDto(
-      id: json['id'] as int?,
-      bookId: json['bookId'] as int?,
-      listingId: json['listingId'] as int?,
-      title: json['title'] as String?,
-      author: json['author'] as String?,
-      coverImage: json['coverImage'] as String?,
-      price: (json['price'] as num?)?.toDouble(),
+      id: _readOptionalInt(json, const ['id', 'wishlistId']),
+      bookId: _readOptionalInt(json, const ['bookId', 'BookId']),
+      listingId: _readOptionalInt(json, const ['listingId', 'ListingId']),
+      title: _readOptionalString(json, const ['title', 'bookTitle']),
+      author: _readOptionalString(json, const ['author', 'authorName']),
+      coverImage: resolvedCover.isNotEmpty ? resolvedCover : null,
+      price: _readOptionalDouble(json, const ['price', 'buyPrice']),
+      rentPerDay: _readOptionalDouble(json, const ['rentPerDay', 'rentPrice']),
+      listingTypeId: _readOptionalInt(
+        json,
+        const ['listingTypeId', 'listingType', 'ListingTypeId', 'ListingType'],
+      ),
+      listingTypeName: _readOptionalString(
+        json,
+        const ['listingTypeName', 'ListingTypeName'],
+      ),
     );
   }
 }
@@ -324,6 +428,7 @@ class AddBookRequestDto {
   final String? translatorName;
   final String? publisher;
   final int? categoryId;
+  final String? categoryName;
   final String? language;
   final String? edition;
   final String? coverImage;
@@ -331,7 +436,7 @@ class AddBookRequestDto {
   final double price;
   final double? rentPerDay;
   final int listingType; // 1 = Sale, 2 = Rent, 3 = SaleAndRent
-  final String? condition; // "New", "Good", "Fair"
+  final String? condition; // "New", "Good", "Fair", "Old"
   final bool isOnlineAvailable;
   final bool isPhysicalAvailable;
   final double latitude;
@@ -346,6 +451,7 @@ class AddBookRequestDto {
     this.translatorName,
     this.publisher,
     this.categoryId,
+    this.categoryName,
     this.language,
     this.edition,
     this.coverImage,
@@ -361,6 +467,36 @@ class AddBookRequestDto {
     required this.stock,
     this.images = const [],
   });
+
+  AddBookRequestDto copyWith({
+    int? categoryId,
+    double? latitude,
+    double? longitude,
+  }) {
+    return AddBookRequestDto(
+      isbn: isbn,
+      title: title,
+      author: author,
+      translatorName: translatorName,
+      publisher: publisher,
+      categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName,
+      language: language,
+      edition: edition,
+      coverImage: coverImage,
+      description: description,
+      price: price,
+      rentPerDay: rentPerDay,
+      listingType: listingType,
+      condition: condition,
+      isOnlineAvailable: isOnlineAvailable,
+      isPhysicalAvailable: isPhysicalAvailable,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      stock: stock,
+      images: images,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     if (isbn != null) 'isbn': isbn,
@@ -435,7 +571,8 @@ class BookReviewItemDto {
   final int? id;
   final int bookId;
   final String? userName;
-  final int rating;
+  final String? avatarUrl;
+  final double rating;
   final String? comment;
   final DateTime? createdAt;
 
@@ -443,19 +580,30 @@ class BookReviewItemDto {
     this.id,
     required this.bookId,
     this.userName,
+    this.avatarUrl,
     required this.rating,
     this.comment,
     this.createdAt,
   });
 
   factory BookReviewItemDto.fromJson(Map<String, dynamic> json) {
+    final rawCreated = _readOptionalString(
+      json,
+      const ['createdAt', 'CreatedAt', 'reviewDate', 'date'],
+    );
     return BookReviewItemDto(
-      id: json['id'] as int?,
-      bookId: json['bookId'] as int? ?? 0,
-      userName: json['userName'] as String? ?? json['name'] as String?,
-      rating: json['rating'] as int? ?? 5,
-      comment: json['comment'] as String?,
-      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'].toString()) : null,
+      id: _readOptionalInt(json, const ['id', 'reviewId']),
+      bookId: _readOptionalInt(json, const ['bookId', 'BookId']) ?? 0,
+      userName: _readOptionalString(
+        json,
+        const ['userName', 'name', 'authorName', 'reviewerName', 'fullName'],
+      ),
+      avatarUrl: _readOptionalString(json, const ['avatarUrl', 'profileImage']),
+      rating: (_readOptionalDouble(json, const ['rating', 'Rating', 'stars']) ??
+              5.0)
+          .clamp(1.0, 5.0),
+      comment: _readOptionalString(json, const ['comment', 'Comment', 'reviewText', 'review']),
+      createdAt: rawCreated != null ? DateTime.tryParse(rawCreated) : null,
     );
   }
 }
@@ -539,4 +687,288 @@ class DonationBookRequestDto {
     if (country != null) 'country': country,
     if (images != null) 'images': images,
   };
+}
+
+// ============================================================================
+// My Books: User Listed Books & User Order Items
+// ============================================================================
+
+class UserListedBookDto {
+  final int listingId;
+  final int? bookId;
+  final String title;
+  final String author;
+  final String coverImage;
+  final double price;
+  final double rentPerDay;
+  final int listingTypeId;
+  final String? listingTypeName;
+  final String? condition;
+  final int stockQuantity;
+  final String? status;
+  final double totalEarned;
+  final String? location;
+  final double? latitude;
+  final double? longitude;
+  final bool isOnlineAvailable;
+  final bool isPhysicalAvailable;
+
+  const UserListedBookDto({
+    required this.listingId,
+    this.bookId,
+    required this.title,
+    this.author = '',
+    required this.coverImage,
+    required this.price,
+    required this.rentPerDay,
+    required this.listingTypeId,
+    this.listingTypeName,
+    this.condition,
+    required this.stockQuantity,
+    this.status,
+    this.totalEarned = 0.0,
+    this.location,
+    this.latitude,
+    this.longitude,
+    this.isOnlineAvailable = true,
+    this.isPhysicalAvailable = true,
+  });
+
+  factory UserListedBookDto.fromJson(Map<String, dynamic> json) {
+    final rawCover = _readOptionalString(
+      json,
+      const ['coverImage', 'CoverImage', 'coverImageUrl', 'imageUrl'],
+    );
+    final rawPrice = _readOptionalDouble(json, const ['price', 'Price']) ?? 0.0;
+    final rawRent =
+        _readOptionalDouble(json, const ['rentPerDay', 'RentPerDay', 'rentPrice']) ??
+            0.0;
+    final rawTypeId = _readOptionalInt(
+      json,
+      const ['listingTypeId', 'ListingTypeId', 'listingType', 'ListingType'],
+    );
+    final rawTypeName = _readOptionalString(
+      json,
+      const ['listingTypeName', 'ListingTypeName'],
+    );
+
+    return UserListedBookDto(
+      listingId: _readOptionalInt(json, const ['listingId', 'ListingId', 'id']) ?? 0,
+      bookId: _readOptionalInt(json, const ['bookId', 'BookId']),
+      title: _readOptionalString(json, const ['title', 'Title', 'bookTitle']) ?? '',
+      author: _readOptionalString(json, const ['author', 'Author', 'authorName']) ?? '',
+      coverImage: ApiEndpoints.resolveMediaUrl(rawCover),
+      price: rawPrice,
+      rentPerDay: rawRent,
+      listingTypeId: _resolveTypeId(rawTypeId, rawTypeName, rawPrice, rawRent),
+      listingTypeName: rawTypeName,
+      condition: _readOptionalString(json, const ['condition', 'Condition']),
+      stockQuantity:
+          _readOptionalInt(json, const ['stockQuantity', 'StockQuantity', 'stock']) ??
+              0,
+      status: _readOptionalString(json, const ['status', 'Status', 'listingStatus']),
+      totalEarned: _readOptionalDouble(
+            json,
+            const ['totalEarned', 'earned', 'earnings', 'revenue', 'totalRevenue'],
+          ) ??
+          0.0,
+      location: _readOptionalString(
+        json,
+        const ['location', 'city', 'address', 'pickupLocation'],
+      ),
+      latitude: _readOptionalDouble(json, const ['latitude', 'Latitude', 'lat']),
+      longitude: _readOptionalDouble(json, const ['longitude', 'Longitude', 'lon']),
+      isOnlineAvailable: json['isOnlineAvailable'] as bool? ?? true,
+      isPhysicalAvailable: json['isPhysicalAvailable'] as bool? ?? true,
+    );
+  }
+
+  static int _resolveTypeId(
+    int? rawId,
+    String? rawName,
+    double price,
+    double rentPerDay,
+  ) {
+    if (rawId != null && rawId >= 1 && rawId <= 3) return rawId;
+    final lower = rawName?.trim().toLowerCase() ?? '';
+    final hasSale = lower.contains('sale') || lower.contains('buy');
+    final hasRent = lower.contains('rent');
+    if (hasSale && hasRent) return 3;
+    if (hasRent) return 2;
+    if (hasSale) return 1;
+    if (price > 0 && rentPerDay > 0) return 3;
+    if (rentPerDay > 0) return 2;
+    return 1;
+  }
+}
+
+class MyBooksOrderItemDto {
+  final String orderNo;
+  final int listingId;
+  final int? bookId;
+  final String title;
+  final String author;
+  final String coverImage;
+  final double amount;
+  final double? rentPerDay;
+  final int? rentDays;
+  final String? status;
+  final String? transactionType;
+  final DateTime? orderDate;
+  final DateTime? dueDate;
+
+  const MyBooksOrderItemDto({
+    required this.orderNo,
+    required this.listingId,
+    this.bookId,
+    required this.title,
+    this.author = '',
+    required this.coverImage,
+    required this.amount,
+    this.rentPerDay,
+    this.rentDays,
+    this.status,
+    this.transactionType,
+    this.orderDate,
+    this.dueDate,
+  });
+
+  bool get isCancelledOrFailed {
+    final s = status?.toLowerCase().trim() ?? '';
+    return s.contains('cancel') || s.contains('refund') || s.contains('fail');
+  }
+
+  bool get isClosed {
+    if (isCancelledOrFailed) return true;
+    final s = status?.toLowerCase().trim() ?? '';
+    return s.contains('return') || s.contains('complete');
+  }
+
+  bool get isRental {
+    final tx = transactionType?.toLowerCase().trim() ?? '';
+    if (tx.contains('rent')) return true;
+    if (tx.contains('sale') || tx.contains('buy') || tx.contains('purchase')) {
+      return false;
+    }
+    if ((rentDays ?? 0) > 0 || (rentPerDay ?? 0) > 0) return true;
+    final s = status?.toLowerCase().trim() ?? '';
+    return s.contains('rent');
+  }
+
+  bool get isOngoingRental => isRental && !isClosed;
+
+  bool get isPurchase => !isRental && !isCancelledOrFailed;
+
+  static List<MyBooksOrderItemDto> listFromOrderJson(
+    Map<String, dynamic> orderJson,
+  ) {
+    final orderNo = _readOptionalString(
+          orderJson,
+          const ['orderNo', 'orderNumber', 'id', 'orderId'],
+        ) ??
+        'ORD';
+    final parentStatus = _readOptionalString(
+      orderJson,
+      const ['status', 'orderStatus', 'paymentStatus'],
+    );
+    final rawOrderDate = _readOptionalString(
+      orderJson,
+      const ['orderDate', 'createdAt', 'date'],
+    );
+    final parentOrderDate =
+        rawOrderDate != null ? DateTime.tryParse(rawOrderDate) : null;
+    final parentAmount = _readOptionalDouble(
+      orderJson,
+      const ['totalAmount', 'amount', 'price'],
+    );
+
+    final nested = orderJson['items'] ??
+        orderJson['orderItems'] ??
+        orderJson['books'] ??
+        orderJson['OrderItems'];
+
+    if (nested is List) {
+      final results = <MyBooksOrderItemDto>[];
+      for (final rawItem in nested) {
+        if (rawItem is! Map<String, dynamic>) continue;
+        final item = _fromMap(
+          rawItem,
+          orderNo: orderNo,
+          fallbackStatus: parentStatus,
+          fallbackOrderDate: parentOrderDate,
+          fallbackAmount: parentAmount,
+        );
+        if (item.title.isNotEmpty) {
+          results.add(item);
+        }
+      }
+      if (results.isNotEmpty) return results;
+    }
+
+    final single = _fromMap(
+      orderJson,
+      orderNo: orderNo,
+      fallbackStatus: parentStatus,
+      fallbackOrderDate: parentOrderDate,
+      fallbackAmount: parentAmount,
+    );
+    if (single.title.isNotEmpty) {
+      return [single];
+    }
+    return const [];
+  }
+
+  static MyBooksOrderItemDto _fromMap(
+    Map<String, dynamic> json, {
+    required String orderNo,
+    String? fallbackStatus,
+    DateTime? fallbackOrderDate,
+    double? fallbackAmount,
+  }) {
+    final rawCover = _readOptionalString(
+      json,
+      const ['coverImage', 'imageUrl', 'bookImage', 'coverImageUrl'],
+    );
+    final rawOrderDate = _readOptionalString(
+      json,
+      const ['orderDate', 'createdAt', 'startDate', 'date'],
+    );
+    final rawDueDate = _readOptionalString(
+      json,
+      const ['dueDate', 'returnDate', 'endDate', 'expectedReturnDate'],
+    );
+    final txId = _readOptionalInt(json, const ['transactionTypeId']);
+    final txName = _readOptionalString(
+          json,
+          const ['transactionTypeName', 'listingTypeName', 'orderType'],
+        ) ??
+        (txId == 2
+            ? 'Rent'
+            : (txId == 1 ? 'Sale' : null));
+
+    return MyBooksOrderItemDto(
+      orderNo: orderNo,
+      listingId:
+          _readOptionalInt(json, const ['listingId', 'bookListingId', 'bookId', 'id']) ??
+              0,
+      bookId: _readOptionalInt(json, const ['bookId', 'BookId']),
+      title: _readOptionalString(json, const ['title', 'bookTitle', 'name']) ?? '',
+      author: _readOptionalString(json, const ['author', 'authorName']) ?? '',
+      coverImage: ApiEndpoints.resolveMediaUrl(rawCover),
+      amount: _readOptionalDouble(
+            json,
+            const ['subtotal', 'totalAmount', 'price', 'amount'],
+          ) ??
+          fallbackAmount ??
+          0.0,
+      rentPerDay: _readOptionalDouble(json, const ['rentPerDay', 'rentPrice']),
+      rentDays: _readOptionalInt(json, const ['rentDays', 'durationDays']),
+      status: _readOptionalString(json, const ['status', 'itemStatus']) ?? fallbackStatus,
+      transactionType: txName,
+      orderDate: rawOrderDate != null
+          ? (DateTime.tryParse(rawOrderDate) ?? fallbackOrderDate)
+          : fallbackOrderDate,
+      dueDate: rawDueDate != null ? DateTime.tryParse(rawDueDate) : null,
+    );
+  }
 }

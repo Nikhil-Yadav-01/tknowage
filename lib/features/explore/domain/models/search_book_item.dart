@@ -11,8 +11,11 @@ class SearchBookItem {
   final double buyPrice;
   final String locationName;
   final double distanceKm;
+  final bool hasKnownDistance;
   final bool isAvailable;
   final bool isFavorite;
+  final String? listingTypeName;
+  final String? condition;
 
   const SearchBookItem({
     required this.id,
@@ -26,9 +29,15 @@ class SearchBookItem {
     required this.buyPrice,
     required this.locationName,
     required this.distanceKm,
+    this.hasKnownDistance = true,
     this.isAvailable = true,
     this.isFavorite = false,
+    this.listingTypeName,
+    this.condition,
   });
+
+  bool get isRentable => rentPrice > 0;
+  bool get isPurchasable => buyPrice > 0;
 
   SearchBookItem copyWith({
     String? id,
@@ -42,8 +51,11 @@ class SearchBookItem {
     double? buyPrice,
     String? locationName,
     double? distanceKm,
+    bool? hasKnownDistance,
     bool? isAvailable,
     bool? isFavorite,
+    String? listingTypeName,
+    String? condition,
   }) {
     return SearchBookItem(
       id: id ?? this.id,
@@ -57,8 +69,11 @@ class SearchBookItem {
       buyPrice: buyPrice ?? this.buyPrice,
       locationName: locationName ?? this.locationName,
       distanceKm: distanceKm ?? this.distanceKm,
+      hasKnownDistance: hasKnownDistance ?? this.hasKnownDistance,
       isAvailable: isAvailable ?? this.isAvailable,
       isFavorite: isFavorite ?? this.isFavorite,
+      listingTypeName: listingTypeName ?? this.listingTypeName,
+      condition: condition ?? this.condition,
     );
   }
 
@@ -74,8 +89,11 @@ class SearchBookItem {
     'buyPrice': buyPrice,
     'locationName': locationName,
     'distanceKm': distanceKm,
+    'hasKnownDistance': hasKnownDistance,
     'isAvailable': isAvailable,
     'isFavorite': isFavorite,
+    if (listingTypeName != null) 'listingTypeName': listingTypeName,
+    if (condition != null) 'condition': condition,
   };
 
   factory SearchBookItem.fromJson(Map<String, dynamic> json) => SearchBookItem(
@@ -90,8 +108,11 @@ class SearchBookItem {
     buyPrice: (json['buyPrice'] as num).toDouble(),
     locationName: json['locationName'] as String,
     distanceKm: (json['distanceKm'] as num).toDouble(),
+    hasKnownDistance: json['hasKnownDistance'] as bool? ?? true,
     isAvailable: json['isAvailable'] as bool? ?? true,
     isFavorite: json['isFavorite'] as bool? ?? false,
+    listingTypeName: json['listingTypeName'] as String?,
+    condition: json['condition'] as String?,
   );
 
   @override
@@ -110,8 +131,11 @@ class SearchBookItem {
           buyPrice == other.buyPrice &&
           locationName == other.locationName &&
           distanceKm == other.distanceKm &&
+          hasKnownDistance == other.hasKnownDistance &&
           isAvailable == other.isAvailable &&
-          isFavorite == other.isFavorite;
+          isFavorite == other.isFavorite &&
+          listingTypeName == other.listingTypeName &&
+          condition == other.condition;
 
   @override
   int get hashCode => Object.hash(
@@ -126,7 +150,10 @@ class SearchBookItem {
     buyPrice,
     locationName,
     distanceKm,
+    hasKnownDistance,
     isAvailable,
     isFavorite,
+    listingTypeName,
+    condition,
   );
 }

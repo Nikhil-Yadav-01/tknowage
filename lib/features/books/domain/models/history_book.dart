@@ -2,6 +2,8 @@ enum HistoryType { purchase, rental }
 
 /// Pure Dart domain model representing a past transaction / rental history entry.
 class HistoryBook {
+  final String? rentalId;
+  final int? listingId;
   final String month;
   final String title;
   final String date;
@@ -10,6 +12,8 @@ class HistoryBook {
   final String imageUrl;
 
   const HistoryBook({
+    this.rentalId,
+    this.listingId,
     required this.month,
     required this.title,
     required this.date,
@@ -19,6 +23,8 @@ class HistoryBook {
   });
 
   HistoryBook copyWith({
+    String? rentalId,
+    int? listingId,
     String? month,
     String? title,
     String? date,
@@ -27,6 +33,8 @@ class HistoryBook {
     String? imageUrl,
   }) {
     return HistoryBook(
+      rentalId: rentalId ?? this.rentalId,
+      listingId: listingId ?? this.listingId,
       month: month ?? this.month,
       title: title ?? this.title,
       date: date ?? this.date,
@@ -37,6 +45,8 @@ class HistoryBook {
   }
 
   Map<String, dynamic> toJson() => {
+    if (rentalId != null) 'rentalId': rentalId,
+    if (listingId != null) 'listingId': listingId,
     'month': month,
     'title': title,
     'date': date,
@@ -46,6 +56,8 @@ class HistoryBook {
   };
 
   factory HistoryBook.fromJson(Map<String, dynamic> json) => HistoryBook(
+    rentalId: json['rentalId'] as String?,
+    listingId: json['listingId'] as int?,
     month: json['month'] as String,
     title: json['title'] as String,
     date: json['date'] as String,
@@ -59,6 +71,8 @@ class HistoryBook {
       identical(this, other) ||
       other is HistoryBook &&
           runtimeType == other.runtimeType &&
+          rentalId == other.rentalId &&
+          listingId == other.listingId &&
           month == other.month &&
           title == other.title &&
           date == other.date &&
@@ -68,6 +82,8 @@ class HistoryBook {
 
   @override
   int get hashCode => Object.hash(
+    rentalId,
+    listingId,
     month,
     title,
     date,

@@ -29,9 +29,15 @@ abstract class MyBooksRepository {
   /// Removes an item from the user's wishlist.
   Future<void> removeFromWishlist(WishlistBook book);
 
+  /// Moves a wishlist item to the user's shopping cart.
+  Future<void> moveWishlistToCart(WishlistBook book);
+
   /// Removes a book listing from peer rental.
   Future<void> removeListing(ListedBook book);
 
   /// Adds a book listing for peer rental/sale.
   Future<void> addListing(AddBookRequestDto request);
+
+  /// Fetches available book listing category names.
+  Future<List<String>> getBookCategories();
 }

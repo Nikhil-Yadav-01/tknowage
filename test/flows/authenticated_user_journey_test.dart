@@ -9,6 +9,8 @@ import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/presentation/login_screen.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
 import 'package:tknowage/features/profile/presentation/profile_screen.dart';
+import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
+import 'package:tknowage/features/wallet/data/repositories/wallet_repository_provider.dart';
 import 'package:tknowage/features/wallet/presentation/wallet_screen.dart';
 
 void main() {
@@ -37,7 +39,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: T9AApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          walletRepositoryProvider.overrideWithValue(
+            MockWalletRepository(simulatedDelay: Duration.zero),
+          ),
+        ],
+        child: const T9AApp(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 100));
 
     final BuildContext context = tester.element(find.byType(MaterialApp));

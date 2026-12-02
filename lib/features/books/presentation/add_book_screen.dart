@@ -5,7 +5,8 @@ import '../../../core/constants/app_options.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
-import '../domain/models/listed_book.dart';
+import '../data/dto/book_dtos.dart';
+import '../data/repositories/my_books_repository_provider.dart';
 import 'providers/my_books_controller.dart';
 
 /// Screen allowing users to list physical or digital books for peer rental or sale.
@@ -29,12 +30,33 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   final _descriptionController = TextEditingController();
 
   int _selectedListingType = 3; // 1 = Sale, 2 = Rent, 3 = Sale & Rent
-  String _selectedCondition = 'Good'; // "New", "Good", "Fair"
-  String _selectedCategory = 'Fiction';
+  String _selectedCondition = 'Good'; // "New", "Like New", "Good", "Old"
+  String _selectedCategory = AppOptions.bookListingCategories.first;
+  List<String> _categories = AppOptions.bookListingCategories;
   int _stockQuantity = 1;
   bool _isSubmitting = false;
 
-  List<String> get _categories => AppOptions.bookListingCategories;
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final fetched =
+          await ref.read(myBooksRepositoryProvider).getBookCategories();
+      if (!mounted || fetched.isEmpty) return;
+      setState(() {
+        _categories = fetched;
+        if (!_categories.contains(_selectedCategory)) {
+          _selectedCategory = _categories.first;
+        }
+      });
+    } catch (_) {
+      // Retain default category fallback.
+    }
+  }
 
   @override
   void dispose() {
@@ -56,30 +78,41 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
 
     final title = _titleController.text.trim();
     final author = _authorController.text.trim();
+    final publisher = _publisherController.text.trim();
+    final language = _languageController.text.trim();
+    final edition = _editionController.text.trim();
+    final description = _descriptionController.text.trim();
     final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
     final rentPerDay = double.tryParse(_rentPriceController.text.trim()) ?? 0.0;
 
-    // Simulated network delay
-    await Future.delayed(const Duration(milliseconds: 500));
+    final request = AddBookRequestDto(
+      title: title,
+      author: author,
+      publisher: publisher.isNotEmpty ? publisher : null,
+      language: language.isNotEmpty ? language : null,
+      edition: edition.isNotEmpty ? edition : null,
+      categoryName: _selectedCategory,
+      description: description.isNotEmpty ? description : null,
+      price: _selectedListingType == 2 ? 0.0 : price,
+      rentPerDay: _selectedListingType == 1 ? null : rentPerDay,
+      listingType: _selectedListingType,
+      condition: _selectedCondition,
+      latitude: 0.0,
+      longitude: 0.0,
+      stock: _stockQuantity,
+    );
+
+    final errorMessage = await ref
+        .read(myBooksControllerProvider.notifier)
+        .createListing(request);
 
     if (!mounted) return;
 
-    final earnedStr = _selectedListingType == 2
-        ? '₹${rentPerDay.toStringAsFixed(0)}/day'
-        : '₹${price.toStringAsFixed(0)}';
-
-    // Add to MyBooks state optimistically
-    ref.read(myBooksControllerProvider.notifier).addListing(
-      ListedBook(
-        title: title,
-        location: 'By $author \u2022 My Bookshelf',
-        status: 'Available',
-        earned: earnedStr,
-        imageUrl:
-            'https://lh3.googleusercontent.com/aida-public/AB6AXuDSjiDQQkWy22cooYYV_VQlEf-d3-Rmbz91ohr7c3jvz7yNVNRSVW__PnKwNApWYGvJQUHYUCSq310ZEENOHfDJ-kwCosU7iLndDvNWtnY5NOVQUEgbn3_RzNq6_0KRTZS2CiOg09jZ1e2yYss-8dxuW9zMOlMM9zVZ-H-22fQdg8ezqsnSdv1zdflRCCsAu4aa34swLEW_Le014HXhJ6PE7WbP_V7w7YLCZ0h-3d46cxYFKR37SIA8hg',
-        type: ListingStatus.available,
-      ),
-    );
+    if (errorMessage != null) {
+      setState(() => _isSubmitting = false);
+      context.showErrorSnackBar(errorMessage);
+      return;
+    }
 
     context.showSuccessSnackBar('"$title" listed successfully for readers!');
     AppNavigator.pop(context);
@@ -332,7 +365,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
-              children: ['New', 'Good', 'Fair'].map((cond) {
+              children: ['New', 'Like New', 'Good', 'Old'].map((cond) {
                 return ChoiceChip(
                   label: Text(cond),
                   selected: _selectedCondition == cond,

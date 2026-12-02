@@ -10,7 +10,7 @@ import '../../domain/models/search_filter_chip_data.dart';
 
 enum FilterServiceType { rent, buy, both }
 
-enum FilterBookCondition { newBook, likeNew, good, used }
+enum FilterBookCondition { all, newBook, likeNew, good, old, used }
 
 class AdvancedFilterResult {
   final FilterServiceType serviceType;
@@ -33,12 +33,12 @@ class AdvancedFilterResult {
 
   factory AdvancedFilterResult.initial() {
     return const AdvancedFilterResult(
-      serviceType: FilterServiceType.rent,
+      serviceType: FilterServiceType.both,
       priceRange: RangeValues(0, 2000),
-      distance: 12,
-      condition: FilterBookCondition.newBook,
+      distance: 20,
+      condition: FilterBookCondition.all,
       availableNow: true,
-      cafePickup: true,
+      cafePickup: false,
       homeDelivery: false,
     );
   }
@@ -76,9 +76,11 @@ extension AdvancedFilterResultX on AdvancedFilterResult {
       maxPrice: priceRange.end,
       maxDistance: distance,
       condition: switch (condition) {
+        FilterBookCondition.all => ExploreBookCondition.all,
         FilterBookCondition.newBook => ExploreBookCondition.newBook,
         FilterBookCondition.likeNew => ExploreBookCondition.likeNew,
         FilterBookCondition.good => ExploreBookCondition.good,
+        FilterBookCondition.old => ExploreBookCondition.old,
         FilterBookCondition.used => ExploreBookCondition.used,
       },
       availableNow: availableNow,
@@ -89,16 +91,18 @@ extension AdvancedFilterResultX on AdvancedFilterResult {
 
   List<SearchFilterChipData> toFilterChips() {
     final chips = <SearchFilterChipData>[];
-    chips.add(
-      SearchFilterChipData(
-        id: 'service',
-        label: switch (serviceType) {
-          FilterServiceType.rent => 'Rent',
-          FilterServiceType.buy => 'Buy',
-          FilterServiceType.both => 'Rent & Buy',
-        },
-      ),
-    );
+    if (serviceType != FilterServiceType.both) {
+      chips.add(
+        SearchFilterChipData(
+          id: 'service',
+          label: switch (serviceType) {
+            FilterServiceType.rent => 'Rent',
+            FilterServiceType.buy => 'Buy',
+            FilterServiceType.both => 'Rent & Buy',
+          },
+        ),
+      );
+    }
     if (priceRange.start > 0 || priceRange.end < 2000) {
       if (priceRange.start == 0) {
         chips.add(
@@ -124,6 +128,21 @@ extension AdvancedFilterResultX on AdvancedFilterResult {
         ),
       );
     }
+    if (condition != FilterBookCondition.all) {
+      chips.add(
+        SearchFilterChipData(
+          id: 'condition',
+          label: switch (condition) {
+            FilterBookCondition.all => 'All',
+            FilterBookCondition.newBook => 'New',
+            FilterBookCondition.likeNew => 'Like New',
+            FilterBookCondition.good => 'Good',
+            FilterBookCondition.old => 'Old',
+            FilterBookCondition.used => 'Used',
+          },
+        ),
+      );
+    }
     if (availableNow) {
       chips.add(
         const SearchFilterChipData(
@@ -136,7 +155,7 @@ extension AdvancedFilterResultX on AdvancedFilterResult {
       chips.add(
         const SearchFilterChipData(
           id: 'pickup',
-          label: 'Cafe Pickup',
+          label: 'Local Pickup',
         ),
       );
     }
@@ -232,10 +251,10 @@ class _AdvancedFilterSheetState extends State<AdvancedFilterSheet> {
   void _clearAll() {
     setState(() {
       _filter = AdvancedFilterResult(
-        serviceType: FilterServiceType.rent,
+        serviceType: FilterServiceType.both,
         priceRange: RangeValues(widget.minPrice, widget.maxPrice),
         distance: widget.maxDistance,
-        condition: FilterBookCondition.newBook,
+        condition: FilterBookCondition.all,
         availableNow: false,
         cafePickup: false,
         homeDelivery: false,
@@ -623,8 +642,8 @@ class _AdvancedFilterSheetState extends State<AdvancedFilterSheet> {
         children: [
           _DeliveryOptionTile(
             value: _filter.cafePickup,
-            title: 'Café Pickup',
-            icon: Icons.local_cafe_outlined,
+            title: 'Local Pickup',
+            icon: Icons.storefront_outlined,
             onChanged: (value) {
               setState(() {
                 _filter = _filter.copyWith(cafePickup: value);
@@ -712,7 +731,9 @@ class _AdvancedFilterSheetState extends State<AdvancedFilterSheet> {
                           borderRadius: BorderRadius.circular(14),
                           child: Center(
                             child: Text(
-                              'Show ${widget.resultCount} Results',
+                              widget.resultCount > 0
+                                  ? 'Show ${widget.resultCount} Results'
+                                  : 'Apply Filters',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 14,
@@ -746,12 +767,16 @@ class _AdvancedFilterSheetState extends State<AdvancedFilterSheet> {
 
   String _conditionLabel(FilterBookCondition condition) {
     switch (condition) {
+      case FilterBookCondition.all:
+        return 'Any';
       case FilterBookCondition.newBook:
         return 'New';
       case FilterBookCondition.likeNew:
         return 'Like New';
       case FilterBookCondition.good:
         return 'Good';
+      case FilterBookCondition.old:
+        return 'Old';
       case FilterBookCondition.used:
         return 'Used';
     }

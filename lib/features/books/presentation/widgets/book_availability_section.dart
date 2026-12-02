@@ -6,12 +6,22 @@ import 'book_details_models.dart';
 
 class BookAvailabilityCard extends StatelessWidget {
   final List<AvailabilityItem> items;
+  final double? fallbackLatitude;
+  final double? fallbackLongitude;
+  final String? fallbackLocationLabel;
+  final bool isPhysicalAvailable;
+  final bool isOnlineAvailable;
   final ValueChanged<AvailabilityItem> onDirectionsTap;
   final VoidCallback onMapTap;
 
   const BookAvailabilityCard({
     super.key,
     required this.items,
+    this.fallbackLatitude,
+    this.fallbackLongitude,
+    this.fallbackLocationLabel,
+    this.isPhysicalAvailable = true,
+    this.isOnlineAvailable = true,
     required this.onDirectionsTap,
     required this.onMapTap,
   });
@@ -25,19 +35,23 @@ class BookAvailabilityCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Available Nearby',
+            'Availability & Location',
             style: TextStyle(
               color: colors.onSurface,
-              fontSize: 23,
+              fontSize: 22,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
           if (items.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'Available for doorstep delivery and peer shipping.',
+                isPhysicalAvailable
+                    ? 'Available for doorstep delivery and peer shipping.'
+                    : (isOnlineAvailable
+                        ? 'Available digitally online.'
+                        : 'Availability details not specified.'),
                 style: TextStyle(
                   color: colors.outline,
                   fontSize: 14,
@@ -59,7 +73,7 @@ class BookAvailabilityCard extends StatelessWidget {
               ),
             );
           }),
-          const SizedBox(height: 22),
+          const SizedBox(height: 18),
           _buildMapPreview(items),
         ],
       ),
@@ -68,23 +82,42 @@ class BookAvailabilityCard extends StatelessWidget {
 
   Widget _buildMapPreview(List<AvailabilityItem> items) {
     final withCoords = items.where((i) => i.hasCoordinates).toList();
-    final markers = withCoords
-        .map(
-          (i) => T9AMapMarker(
-            latitude: i.latitude!,
-            longitude: i.longitude!,
-            icon: i.icon,
-          ),
-        )
-        .toList();
+    final bool hasFallback =
+        fallbackLatitude != null && fallbackLongitude != null;
+    final double? previewLat =
+        withCoords.isNotEmpty ? withCoords.first.latitude : fallbackLatitude;
+    final double? previewLon =
+        withCoords.isNotEmpty ? withCoords.first.longitude : fallbackLongitude;
+    final List<T9AMapMarker> markers = withCoords.isNotEmpty
+        ? withCoords
+            .map(
+              (i) => T9AMapMarker(
+                latitude: i.latitude!,
+                longitude: i.longitude!,
+                icon: i.icon,
+              ),
+            )
+            .toList()
+        : (hasFallback
+            ? [
+                T9AMapMarker(
+                  latitude: fallbackLatitude!,
+                  longitude: fallbackLongitude!,
+                ),
+              ]
+            : const []);
+
+    final String label = withCoords.isNotEmpty
+        ? '${withCoords.first.name} (${withCoords.first.distance})'
+        : (hasFallback
+            ? (fallbackLocationLabel ?? 'Listing Location on Map')
+            : 'Location coordinates unavailable');
 
     return BookMapPreview(
-      latitude: withCoords.isNotEmpty ? withCoords.first.latitude : null,
-      longitude: withCoords.isNotEmpty ? withCoords.first.longitude : null,
+      latitude: previewLat,
+      longitude: previewLon,
       markers: markers,
-      locationLabel: withCoords.isNotEmpty
-          ? '${withCoords.first.name} (${withCoords.first.distance})'
-          : 'Location coordinates unavailable',
+      locationLabel: label,
       onTap: onMapTap,
     );
   }

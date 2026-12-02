@@ -253,6 +253,11 @@ class AppRouter {
               author: query?.author ?? authorParam ?? '',
               buyPrice: query?.buyPrice,
               rentPrice: query?.rentPrice,
+              coverImageUrl: query?.coverImageUrl,
+              listingTypeId: query?.listingTypeId,
+              condition: query?.condition,
+              securityMoney: query?.securityMoney,
+              categoryName: query?.categoryName,
             );
           },
         ),

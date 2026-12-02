@@ -9,6 +9,8 @@ import 'package:tknowage/features/books/presentation/book_details_screen.dart';
 import 'package:tknowage/features/explore/presentation/explore_screen.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
 import 'package:tknowage/features/profile/presentation/profile_screen.dart';
+import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
+import 'package:tknowage/features/wallet/data/repositories/wallet_repository_provider.dart';
 import 'package:tknowage/features/wallet/presentation/payout_methods_screen.dart';
 import 'package:tknowage/features/wallet/presentation/wallet_screen.dart';
 
@@ -29,7 +31,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: T9AApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          walletRepositoryProvider.overrideWithValue(
+            MockWalletRepository(simulatedDelay: Duration.zero),
+          ),
+        ],
+        child: const T9AApp(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 100));
 
     final BuildContext rootContext = tester.element(find.byType(MaterialApp));
@@ -86,7 +97,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: T9AApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          walletRepositoryProvider.overrideWithValue(
+            MockWalletRepository(simulatedDelay: Duration.zero),
+          ),
+        ],
+        child: const T9AApp(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 100));
 
     final BuildContext rootContext = tester.element(find.byType(MaterialApp));
@@ -134,7 +154,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: T9AApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          walletRepositoryProvider.overrideWithValue(
+            MockWalletRepository(simulatedDelay: Duration.zero),
+          ),
+        ],
+        child: const T9AApp(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 100));
 
     final BuildContext rootContext = tester.element(find.byType(MaterialApp));

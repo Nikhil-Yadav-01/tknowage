@@ -41,6 +41,11 @@ class FailingMyBooksRepository implements MyBooksRepository {
   }
 
   @override
+  Future<void> moveWishlistToCart(WishlistBook book) async {
+    throw const ServerFailure('Failed to move to cart', 500);
+  }
+
+  @override
   Future<void> removeListing(ListedBook book) async {
     throw const ServerFailure('Failed to remove listing', 500);
   }
@@ -49,6 +54,9 @@ class FailingMyBooksRepository implements MyBooksRepository {
   Future<void> addListing(AddBookRequestDto request) async {
     throw const ServerFailure('Failed to add listing', 500);
   }
+
+  @override
+  Future<List<String>> getBookCategories() async => const ['Fiction'];
 }
 
 void main() {
@@ -218,5 +226,50 @@ void main() {
         MyBooksTab.history,
       );
     });
+
+    test('removeFromWishlist and removeListing roll back AsyncData and return error message on failure', () async {
+      final failingActionRepo = _FailingMutationMyBooksRepository();
+      final container = ProviderContainer(
+        overrides: [
+          myBooksRepositoryProvider.overrideWithValue(failingActionRepo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(myBooksControllerProvider, (_, _) {});
+      final data = await container.read(myBooksControllerProvider.future);
+
+      final wishErr = await container
+          .read(myBooksControllerProvider.notifier)
+          .removeFromWishlist(data.wishlistBooks.first);
+      expect(wishErr, isNotNull);
+      expect(container.read(myBooksControllerProvider), isA<AsyncData<MyBooksFeedData>>());
+      expect(
+        container.read(myBooksControllerProvider).value?.wishlistBooks.length,
+        data.wishlistBooks.length,
+      );
+
+      final listErr = await container
+          .read(myBooksControllerProvider.notifier)
+          .removeListing(data.listedBooks.first);
+      expect(listErr, isNotNull);
+      expect(container.read(myBooksControllerProvider), isA<AsyncData<MyBooksFeedData>>());
+      expect(
+        container.read(myBooksControllerProvider).value?.listedBooks.length,
+        data.listedBooks.length,
+      );
+    });
   });
+}
+
+class _FailingMutationMyBooksRepository extends MockMyBooksRepository {
+  @override
+  Future<void> removeFromWishlist(WishlistBook book) async {
+    throw const ServerFailure('Wishlist remove failed', 500);
+  }
+
+  @override
+  Future<void> removeListing(ListedBook book) async {
+    throw const ServerFailure('Listing update failed', 500);
+  }
 }

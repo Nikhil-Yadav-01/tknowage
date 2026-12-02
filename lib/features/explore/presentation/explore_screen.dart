@@ -30,22 +30,16 @@ class ExploreScreen extends ConsumerStatefulWidget {
 }
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
-  AdvancedFilterResult _selectedFilter = AdvancedFilterResult.initial();
+  AdvancedFilterResult? _selectedFilter;
   final TextEditingController _searchController = TextEditingController();
 
-  void _openSearchResults(String query, List<SearchBookItem> books) {
+  void _openSearchResults(String query) {
     AppNavigator.toSearchResults(
       context,
       initialQuery: query,
-      books: books,
-      activeFilters: const [
-        SearchFilterChipData(id: 'service', label: 'Rent'),
-        SearchFilterChipData(
-          id: 'price',
-          label: '< ${AppFormatters.rupeeSymbol}50/day',
-        ),
-        SearchFilterChipData(id: 'distance', label: 'Within 5 km'),
-      ],
+      activeFilters: _selectedFilter != null
+          ? _selectedFilter!.toFilterChips()
+          : const [],
     );
   }
 
@@ -69,10 +63,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 
   Future<void> _openFilters() async {
+    final int currentCount =
+        ref.read(exploreControllerProvider).valueOrNull?.searchBooks.length ??
+            0;
     final AdvancedFilterResult? result = await showAdvancedFilterSheet(
       context: context,
-      initialValue: _selectedFilter,
-      resultCount: 124,
+      initialValue: _selectedFilter ?? AdvancedFilterResult.initial(),
+      resultCount: currentCount,
       minPrice: 0,
       maxPrice: 2000,
       maxDistance: 20,
@@ -141,99 +138,146 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         value: exploreState,
         loading: const ExploreLoadingSkeleton(),
         onRetry: () => ref.read(exploreControllerProvider.notifier).refresh(),
-        emptyChecker: (feed) => feed.isEmpty,
+        emptyChecker: (feed) =>
+            feed.isEmpty &&
+            feed.selectedCategory == 'All' &&
+            feed.activeFilter == null,
         builder: (feed) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ExploreSearchSection(
                 controller: _searchController,
-                onSubmitted: (query) =>
-                    _openSearchResults(query, feed.searchBooks),
+                onSubmitted: (query) => _openSearchResults(query),
                 onVoiceSearch: () {
                   _showMessage('Voice search integration pending.');
                 },
                 onFilterPressed: _openFilters,
               ),
-                  ExploreCategoryChips(
-                    categories: feed.categories,
-                    selectedCategory: feed.selectedCategory,
-                    onCategorySelected: (category) {
-                      ref
-                          .read(exploreControllerProvider.notifier)
-                          .selectCategory(category);
-                    },
+              ExploreCategoryChips(
+                categories: feed.categories,
+                selectedCategory: feed.selectedCategory,
+                onCategorySelected: (category) {
+                  ref
+                      .read(exploreControllerProvider.notifier)
+                      .selectCategory(category);
+                },
+              ),
+              if (feed.isEmpty)
+                _buildFilteredEmptyNotice()
+              else ...[
+                ExploreTrendingSection(
+                  books: feed.trendingBooks,
+                  onViewAllTap: () {
+                    AppNavigator.toSearchResults(
+                      context,
+                      initialQuery: '',
+                      activeFilters: const [
+                        SearchFilterChipData(id: 'sort', label: 'Trending'),
+                      ],
+                    );
+                  },
+                  onBookTap: (item) => _openBookDetails(
+                    listingId: item.listingId,
+                    title: item.title,
+                    author: item.author,
+                    buyPrice: item.numericBuyPrice,
+                    rentPrice: item.numericRentPrice,
+                    coverImageUrl: item.imageUrl,
                   ),
-                  ExploreTrendingSection(
-                    books: feed.trendingBooks,
-                    onViewAllTap: () {
-                      AppNavigator.toSearchResults(
-                        context,
-                        initialQuery: 'Trending Books',
-                        books: feed.searchBooks,
-                        activeFilters: const [
-                          SearchFilterChipData(id: 'sort', label: 'Trending'),
-                          SearchFilterChipData(id: 'service', label: 'Rent'),
-                        ],
-                      );
-                    },
-                    onBookTap: (item) => _openBookDetails(
-                      listingId: item.listingId,
-                      title: item.title,
-                      author: item.author,
-                      rentPrice: item.numericRentPrice,
-                      coverImageUrl: item.imageUrl,
-                    ),
+                ),
+                ExplorePartnerCafesSection(
+                  cafes: feed.partnerCafes,
+                  onCafeTap: (item) {
+                    _showMessage('Opening ${item.name}.');
+                  },
+                  onDirectionTap: (item) {
+                    openDirectionsWithFeedback(
+                      context,
+                      ref.read(mapLauncherProvider),
+                      latitude: item.latitude,
+                      longitude: item.longitude,
+                      placeName: item.name,
+                    );
+                  },
+                ),
+                ExploreAffordableSection(
+                  books: feed.affordableBooks,
+                  onBookTap: (item) => _openBookDetails(
+                    listingId: item.listingId,
+                    title: item.title,
+                    author: item.author,
+                    rentPrice: item.numericPrice,
+                    coverImageUrl: item.imageUrl,
                   ),
-                  ExplorePartnerCafesSection(
-                    cafes: feed.partnerCafes,
-                    onCafeTap: (item) {
-                      _showMessage('Opening ${item.name}.');
-                    },
-                    onDirectionTap: (item) {
-                      openDirectionsWithFeedback(
-                        context,
-                        ref.read(mapLauncherProvider),
-                        latitude: item.latitude,
-                        longitude: item.longitude,
-                        placeName: item.name,
-                      );
-                    },
+                  onRentTap: (item) => _openBookDetails(
+                    listingId: item.listingId,
+                    title: item.title,
+                    author: item.author,
+                    rentPrice: item.numericPrice,
+                    coverImageUrl: item.imageUrl,
                   ),
-                  ExploreAffordableSection(
-                    books: feed.affordableBooks,
-                    onBookTap: (item) => _openBookDetails(
-                      listingId: item.listingId,
-                      title: item.title,
-                      author: item.author,
-                      rentPrice: item.numericPrice,
-                      coverImageUrl: item.imageUrl,
-                    ),
-                    onRentTap: (item) => _openBookDetails(
-                      listingId: item.listingId,
-                      title: item.title,
-                      author: item.author,
-                      rentPrice: item.numericPrice,
-                      coverImageUrl: item.imageUrl,
-                    ),
-                    onViewAllTap: () {
-                      AppNavigator.toSearchResults(
-                        context,
-                        initialQuery: '',
-                        books: feed.searchBooks,
-                        activeFilters: const [
-                          SearchFilterChipData(
-                            id: 'price',
-                            label: '< ${AppFormatters.rupeeSymbol}49/day',
-                          ),
-                          SearchFilterChipData(id: 'service', label: 'Rent'),
-                        ],
-                      );
-                    },
-                  ),
-                ],
-              );
-            },
+                  onViewAllTap: () {
+                    AppNavigator.toSearchResults(
+                      context,
+                      initialQuery: '',
+                      activeFilters: const [
+                        SearchFilterChipData(
+                          id: 'price',
+                          label: '< ${AppFormatters.rupeeSymbol}49/day',
+                        ),
+                        SearchFilterChipData(id: 'service', label: 'Rent'),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFilteredEmptyNotice() {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 36, 16, 16),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.menu_book_outlined,
+              size: 48,
+              color: colors.primary.withValues(alpha: 0.7),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'No matching books found',
+              style: TextStyle(
+                color: colors.onSurface,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Try another category or reset your active filters.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () {
+                setState(() => _selectedFilter = null);
+                ref.read(exploreControllerProvider.notifier).clearFilter();
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Reset Filters'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/location/map_launcher.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/navigation/app_routes.dart';
@@ -19,7 +20,9 @@ import 'widgets/book_availability_section.dart';
 import 'widgets/book_details_loading_skeleton.dart';
 import 'widgets/book_details_models.dart';
 import 'widgets/book_hero_section.dart';
+import 'widgets/book_order_options_card.dart';
 import 'widgets/book_reviews_section.dart';
+import 'widgets/write_review_bottom_sheet.dart';
 
 class BookDetailsScreen extends ConsumerStatefulWidget {
   const BookDetailsScreen({
@@ -29,6 +32,11 @@ class BookDetailsScreen extends ConsumerStatefulWidget {
     required this.author,
     this.buyPrice,
     this.rentPrice,
+    this.coverImageUrl,
+    this.listingTypeId,
+    this.condition,
+    this.securityMoney,
+    this.categoryName,
   });
 
   final int listingId;
@@ -36,6 +44,11 @@ class BookDetailsScreen extends ConsumerStatefulWidget {
   final String author;
   final double? buyPrice;
   final double? rentPrice;
+  final String? coverImageUrl;
+  final int? listingTypeId;
+  final String? condition;
+  final double? securityMoney;
+  final String? categoryName;
 
   @override
   ConsumerState<BookDetailsScreen> createState() => _BookDetailsScreenState();
@@ -45,20 +58,30 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   bool _isAddingToCart = false;
   bool _isBuying = false;
   bool _isRenting = false;
+  bool? _userSelectedRental;
+  int _rentDays = 7;
+  int _quantity = 1;
 
   late BookDetailsQuery _query;
 
   @override
   void initState() {
     super.initState();
-    _query = BookDetailsQuery(
-      listingId: widget.listingId,
-      bookTitle: widget.bookTitle,
-      author: widget.author,
-      buyPrice: widget.buyPrice,
-      rentPrice: widget.rentPrice,
-    );
+    _query = _buildQuery();
   }
+
+  BookDetailsQuery _buildQuery() => BookDetailsQuery(
+        listingId: widget.listingId,
+        bookTitle: widget.bookTitle,
+        author: widget.author,
+        buyPrice: widget.buyPrice,
+        rentPrice: widget.rentPrice,
+        coverImageUrl: widget.coverImageUrl,
+        listingTypeId: widget.listingTypeId,
+        condition: widget.condition,
+        securityMoney: widget.securityMoney,
+        categoryName: widget.categoryName,
+      );
 
   @override
   void didUpdateWidget(covariant BookDetailsScreen oldWidget) {
@@ -67,43 +90,63 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
         oldWidget.bookTitle != widget.bookTitle ||
         oldWidget.author != widget.author ||
         oldWidget.buyPrice != widget.buyPrice ||
-        oldWidget.rentPrice != widget.rentPrice) {
-      _query = BookDetailsQuery(
-        listingId: widget.listingId,
-        bookTitle: widget.bookTitle,
-        author: widget.author,
-        buyPrice: widget.buyPrice,
-        rentPrice: widget.rentPrice,
-      );
+        oldWidget.rentPrice != widget.rentPrice ||
+        oldWidget.coverImageUrl != widget.coverImageUrl ||
+        oldWidget.listingTypeId != widget.listingTypeId ||
+        oldWidget.condition != widget.condition ||
+        oldWidget.securityMoney != widget.securityMoney ||
+        oldWidget.categoryName != widget.categoryName) {
+      _query = _buildQuery();
+      _userSelectedRental = null;
+      _rentDays = 7;
+      _quantity = 1;
     }
+  }
+
+  bool get _isAuthenticatedUser =>
+      ref.read(authSessionProvider).isAuthenticated ||
+      RouteGuards.sessionListenable.value.isAuthenticated;
+
+  bool _effectiveIsRental(BookDetails book) {
+    if (!book.isRentable) return false;
+    if (!book.isPurchasable) return true;
+    return _userSelectedRental ?? false;
+  }
+
+  int _effectiveQuantity(BookDetails book) {
+    if (book.stockQuantity <= 0) return 1;
+    return _quantity.clamp(1, book.stockQuantity);
   }
 
   Future<void> _handleAction({
     required BookAction action,
     required BookDetails book,
   }) async {
-    final isAuthenticated = ref.read(authSessionProvider).isAuthenticated ||
-        RouteGuards.sessionListenable.value.isAuthenticated;
-    if (!isAuthenticated) {
+    if (!book.isInStock) {
+      context.showWarningSnackBar('This listing is currently out of stock.');
+      return;
+    }
+
+    final bool rentalMode = switch (action) {
+      BookAction.buy => false,
+      BookAction.rent => true,
+      BookAction.cart => _effectiveIsRental(book),
+    };
+    final int qty = _effectiveQuantity(book);
+    final double unitPrice = rentalMode ? book.rentPrice : book.buyPrice;
+
+    if (!_isAuthenticatedUser) {
       AppNavigator.toBookCart(
         context,
         bookTitle: book.title,
-        price: action == BookAction.rent ? book.rentPrice : book.buyPrice,
-        isRental: action == BookAction.rent,
+        price: unitPrice,
+        isRental: rentalMode,
       );
       return;
     }
 
-    final bool loading;
-    switch (action) {
-      case BookAction.cart:
-        loading = _isAddingToCart;
-      case BookAction.buy:
-        loading = _isBuying;
-      case BookAction.rent:
-        loading = _isRenting;
-    }
-    if (loading) return;
+    final bool busy = _isAddingToCart || _isBuying || _isRenting;
+    if (busy) return;
 
     setState(() {
       switch (action) {
@@ -117,37 +160,71 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     });
 
     try {
-      await ref
-          .read(bookDetailsControllerProvider(_query).notifier)
-          .addToCart(isRental: action == BookAction.rent);
-    } catch (_) {
-      // In-flight error handled gracefully
+      await ref.read(bookDetailsControllerProvider(_query).notifier).addToCart(
+            isRental: rentalMode,
+            quantity: qty,
+            rentDays: _rentDays,
+          );
+    } catch (error) {
+      if (!mounted) return;
+      _clearActionSpinners();
+      context.showErrorSnackBar(AppFailure.from(error).message);
+      return;
     }
 
     if (!mounted) return;
-
-    setState(() {
-      switch (action) {
-        case BookAction.cart:
-          _isAddingToCart = false;
-        case BookAction.buy:
-          _isBuying = false;
-        case BookAction.rent:
-          _isRenting = false;
-      }
-    });
-
-    if (!mounted) return;
+    _clearActionSpinners();
 
     if (action == BookAction.cart) {
-      context.showSuccessSnackBar('Added "${book.title}" to cart');
+      final modeText = rentalMode ? 'Rent ($_rentDays d)' : 'Purchase';
+      context.showSuccessSnackBar(
+        'Added "${book.title}" ($modeText × $qty) to cart',
+      );
+      return;
     }
 
     AppNavigator.toBookCart(
       context,
       bookTitle: book.title,
-      price: action == BookAction.rent ? book.rentPrice : book.buyPrice,
-      isRental: action == BookAction.rent,
+      price: unitPrice,
+      isRental: rentalMode,
+    );
+  }
+
+  void _clearActionSpinners() {
+    setState(() {
+      _isAddingToCart = false;
+      _isBuying = false;
+      _isRenting = false;
+    });
+  }
+
+  Future<void> _handleFavoriteToggle(BookDetails book) async {
+    if (!_isAuthenticatedUser) {
+      context.showInfoSnackBar('Please log in to save books to your wishlist.');
+      return;
+    }
+    final errorMessage = await ref
+        .read(bookDetailsControllerProvider(_query).notifier)
+        .toggleFavorite();
+    if (!mounted) return;
+    if (errorMessage != null) {
+      context.showErrorSnackBar(errorMessage);
+    }
+  }
+
+  void _handleWriteReview(BookDetails book) {
+    if (!_isAuthenticatedUser) {
+      context.showInfoSnackBar('Please log in to write a review.');
+      return;
+    }
+    showWriteReviewBottomSheet(
+      context,
+      bookTitle: book.title,
+      bookId: book.bookId ?? book.listingId,
+      onSubmitAsync: (rating, comment) => ref
+          .read(bookDetailsControllerProvider(_query).notifier)
+          .submitReview(rating: rating, comment: comment),
     );
   }
 
@@ -266,6 +343,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final bookDetailsState = ref.watch(bookDetailsControllerProvider(_query));
+    final currentBook = bookDetailsState.valueOrNull;
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
@@ -273,26 +351,46 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       onBack: _handleBack,
       onRefresh: _handleRefresh,
       actions: [
+        if (currentBook != null && currentBook.title.isNotEmpty)
+          IconButton(
+            tooltip: currentBook.isFavorite
+                ? 'Remove from wishlist'
+                : 'Add to wishlist',
+            onPressed: () => _handleFavoriteToggle(currentBook),
+            icon: Icon(
+              currentBook.isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: currentBook.isFavorite ? colors.error : colors.primary,
+            ),
+          ),
         IconButton(
           tooltip: 'Share book',
-          onPressed: () => _handleShare(bookDetailsState.valueOrNull),
+          onPressed: () => _handleShare(currentBook),
           icon: Icon(Icons.share_outlined, color: colors.primary),
         ),
       ],
       maxWidth: 1200,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       bottomActionBar: bookDetailsState.maybeWhen(
-        data: (book) => BookActionButtons(
-          buyPrice: book.buyPrice,
-          rentPrice: book.rentPrice,
-          securityDeposit: book.securityMoney,
-          isRentable: book.isRentable,
-          isPurchasable: book.isPurchasable,
-          isAddingToCart: _isAddingToCart,
-          isBuying: _isBuying,
-          isRenting: _isRenting,
-          onAction: (action) => _handleAction(action: action, book: book),
-        ),
+        data: (book) {
+          if (book.id.isEmpty && book.title.isEmpty) return null;
+          return BookActionButtons(
+            buyPrice: book.buyPrice,
+            rentPrice: book.rentPrice,
+            securityDeposit: book.securityMoney,
+            isRentable: book.isRentable,
+            isPurchasable: book.isPurchasable,
+            isInStock: book.isInStock,
+            selectedIsRental: _effectiveIsRental(book),
+            quantity: _effectiveQuantity(book),
+            rentDays: _rentDays,
+            isAddingToCart: _isAddingToCart,
+            isBuying: _isBuying,
+            isRenting: _isRenting,
+            onAction: (action) => _handleAction(action: action, book: book),
+          );
+        },
         orElse: () => null,
       ),
       body: AsyncStateView<BookDetails>(
@@ -312,8 +410,27 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                 title: book.title,
                 author: book.author,
                 coverImageUrl: book.coverImageUrl,
+                images: book.images,
+                category: book.category,
+                rating: book.rating,
+                reviewsCount: book.reviewsCount,
+                reviewsRequireAuth: book.reviewsRequireAuth,
+                vendor: book.vendor,
+                listingTypeName: book.listingTypeName,
+                isInStock: book.isInStock,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+              BookOrderOptionsCard(
+                book: book,
+                isRental: _effectiveIsRental(book),
+                quantity: _effectiveQuantity(book),
+                rentDays: _rentDays,
+                onModeChanged: (rental) =>
+                    setState(() => _userSelectedRental = rental),
+                onQuantityChanged: (qty) => setState(() => _quantity = qty),
+                onRentDaysChanged: (days) => setState(() => _rentDays = days),
+              ),
+              const SizedBox(height: 20),
               _buildDetailsLayout(book, availabilityItems),
             ],
           );
@@ -326,6 +443,42 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     BookDetails book,
     List<AvailabilityItem> availabilityItems,
   ) {
+    final aboutCard = BookAboutCard(
+      summary: book.summary,
+      extraSummary: book.extraSummary,
+      vendor: book.vendor,
+      condition: book.condition,
+      publisher: book.publisher,
+      language: book.language,
+      edition: book.edition,
+      listingTypeName: book.listingTypeName,
+      publishedDate: book.publishedDate,
+      pages: book.pages,
+      stockQuantity: book.stockQuantity,
+      isPhysicalAvailable: book.isPhysicalAvailable,
+      isOnlineAvailable: book.isOnlineAvailable,
+      securityMoney: book.securityMoney,
+    );
+
+    final reviewsCard = BookReviewsCard(
+      reviews: book.reviews,
+      reviewsRequireAuth: book.reviewsRequireAuth,
+      onWriteReviewTap: () => _handleWriteReview(book),
+    );
+
+    final availabilityCard = BookAvailabilityCard(
+      items: availabilityItems,
+      fallbackLatitude: book.latitude,
+      fallbackLongitude: book.longitude,
+      fallbackLocationLabel: book.vendor.isNotEmpty
+          ? '${book.vendor} (Seller Location)'
+          : 'Listing Pickup Location',
+      isPhysicalAvailable: book.isPhysicalAvailable,
+      isOnlineAvailable: book.isOnlineAvailable,
+      onDirectionsTap: _handleDirectionsTap,
+      onMapTap: () => _openPickupMap(book, availabilityItems),
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isDesktop = constraints.maxWidth >= 850;
@@ -333,28 +486,11 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
         if (!isDesktop) {
           return Column(
             children: [
-              BookAboutCard(
-                summary: book.summary,
-                extraSummary: book.extraSummary,
-                condition: book.condition,
-                publisher: book.publisher,
-                language: book.language,
-                edition: book.edition,
-                listingTypeName: book.listingTypeName,
-                pages: book.pages,
-              ),
+              aboutCard,
               const SizedBox(height: 20),
-              BookReviewsCard(
-                reviews: book.reviews,
-                onViewAllTap: () =>
-                    context.showInfoSnackBar('Showing all reviews'),
-              ),
+              reviewsCard,
               const SizedBox(height: 20),
-              BookAvailabilityCard(
-                items: availabilityItems,
-                onDirectionsTap: _handleDirectionsTap,
-                onMapTap: () => _openPickupMap(book, availabilityItems),
-              ),
+              availabilityCard,
             ],
           );
         }
@@ -366,33 +502,14 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
               flex: 2,
               child: Column(
                 children: [
-                  BookAboutCard(
-                    summary: book.summary,
-                    extraSummary: book.extraSummary,
-                    condition: book.condition,
-                    publisher: book.publisher,
-                    language: book.language,
-                    edition: book.edition,
-                    listingTypeName: book.listingTypeName,
-                    pages: book.pages,
-                  ),
+                  aboutCard,
                   const SizedBox(height: 20),
-                  BookReviewsCard(
-                    reviews: book.reviews,
-                    onViewAllTap: () =>
-                        context.showInfoSnackBar('Showing all reviews'),
-                  ),
+                  reviewsCard,
                 ],
               ),
             ),
             const SizedBox(width: 24),
-            Expanded(
-              child: BookAvailabilityCard(
-                items: availabilityItems,
-                onDirectionsTap: _handleDirectionsTap,
-                onMapTap: () => _openPickupMap(book, availabilityItems),
-              ),
-            ),
+            Expanded(child: availabilityCard),
           ],
         );
       },

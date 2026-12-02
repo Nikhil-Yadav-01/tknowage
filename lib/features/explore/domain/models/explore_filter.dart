@@ -3,7 +3,7 @@
 /// Has ZERO Flutter or Riverpod dependencies.
 enum ExploreServiceType { rent, buy, both }
 
-enum ExploreBookCondition { newBook, likeNew, good, used }
+enum ExploreBookCondition { all, newBook, likeNew, good, used, old }
 
 class ExploreFilter {
   final ExploreServiceType serviceType;
@@ -16,13 +16,13 @@ class ExploreFilter {
   final bool homeDelivery;
 
   const ExploreFilter({
-    this.serviceType = ExploreServiceType.rent,
+    this.serviceType = ExploreServiceType.both,
     this.minPrice = 0,
     this.maxPrice = 2000,
-    this.maxDistance = 12,
-    this.condition = ExploreBookCondition.newBook,
+    this.maxDistance = 20,
+    this.condition = ExploreBookCondition.all,
     this.availableNow = true,
-    this.cafePickup = true,
+    this.cafePickup = false,
     this.homeDelivery = false,
   });
 
@@ -60,17 +60,19 @@ class ExploreFilter {
   };
 
   factory ExploreFilter.fromJson(Map<String, dynamic> json) => ExploreFilter(
-    serviceType: ExploreServiceType.values.byName(
-      json['serviceType'] as String? ?? 'rent',
+    serviceType: ExploreServiceType.values.firstWhere(
+      (e) => e.name == json['serviceType'],
+      orElse: () => ExploreServiceType.both,
     ),
     minPrice: (json['minPrice'] as num?)?.toDouble() ?? 0,
     maxPrice: (json['maxPrice'] as num?)?.toDouble() ?? 2000,
-    maxDistance: (json['maxDistance'] as num?)?.toDouble() ?? 12,
-    condition: ExploreBookCondition.values.byName(
-      json['condition'] as String? ?? 'newBook',
+    maxDistance: (json['maxDistance'] as num?)?.toDouble() ?? 20,
+    condition: ExploreBookCondition.values.firstWhere(
+      (e) => e.name == json['condition'],
+      orElse: () => ExploreBookCondition.all,
     ),
     availableNow: json['availableNow'] as bool? ?? true,
-    cafePickup: json['cafePickup'] as bool? ?? true,
+    cafePickup: json['cafePickup'] as bool? ?? false,
     homeDelivery: json['homeDelivery'] as bool? ?? false,
   );
 

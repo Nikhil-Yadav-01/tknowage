@@ -5,10 +5,16 @@ import 'package:tknowage/app/app.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/route_guards.dart';
 import 'package:tknowage/features/auth/presentation/login_screen.dart';
+import 'package:tknowage/features/books/data/repositories/book_details_repository_provider.dart';
+import 'package:tknowage/features/books/data/repositories/mock_book_details_repository.dart';
 import 'package:tknowage/features/books/presentation/book_cart_screen.dart';
 import 'package:tknowage/features/books/presentation/book_details_screen.dart';
+import 'package:tknowage/features/explore/data/repositories/explore_repository_provider.dart';
+import 'package:tknowage/features/explore/data/repositories/mock_explore_repository.dart';
 import 'package:tknowage/features/explore/presentation/explore_screen.dart';
 import 'package:tknowage/features/explore/presentation/search_results_screen.dart';
+import 'package:tknowage/features/home/data/repositories/home_repository_provider.dart';
+import 'package:tknowage/features/home/data/repositories/mock_home_repository.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
 import 'package:tknowage/features/profile/presentation/profile_screen.dart';
 import 'package:tknowage/features/wallet/presentation/wallet_screen.dart';
@@ -29,7 +35,22 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: T9AApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          homeRepositoryProvider.overrideWithValue(
+            MockHomeRepository(latency: Duration.zero),
+          ),
+          exploreRepositoryProvider.overrideWithValue(
+            const MockExploreRepository(),
+          ),
+          bookDetailsRepositoryProvider.overrideWithValue(
+            MockBookDetailsRepository(),
+          ),
+        ],
+        child: const T9AApp(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 100));
 
     final BuildContext context = tester.element(find.byType(MaterialApp));

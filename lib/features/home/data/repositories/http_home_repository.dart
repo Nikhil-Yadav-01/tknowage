@@ -55,10 +55,6 @@ class HttpHomeRepository implements HomeRepository {
       !(_readIsGuestSession?.call() ?? false) &&
       (_apiClient.authToken?.trim().isNotEmpty ?? false);
 
-  Map<String, String>? get _catalogHeaders => _hasAuthenticatedUser
-      ? null
-      : const {'Authorization': 'Bearer ${ApiEndpoints.guestBearerToken}'};
-
   @override
   Future<HomeFeedData> getHomeFeed() async {
     final bool isAuthenticated = _hasAuthenticatedUser;
@@ -203,7 +199,6 @@ class HttpHomeRepository implements HomeRepository {
     final result = await _apiClient.get<List<BookListItemDto>>(
       endpoint: ApiEndpoints.nearbyBooks,
       queryParameters: queryParameters,
-      headers: _catalogHeaders,
       parser: (data) => _extractList(
         data,
         keys: const ['books', 'items', 'listings', 'nearbyBooks', 'data'],
@@ -220,7 +215,6 @@ class HttpHomeRepository implements HomeRepository {
     try {
       final result = await _apiClient.get<List<MembershipPlanDto>>(
         endpoint: ApiEndpoints.getMemberships,
-        headers: _catalogHeaders,
         parser: (data) => _extractList(
           data,
           keys: const ['plans', 'memberships', 'items', 'data'],

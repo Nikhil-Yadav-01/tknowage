@@ -8,6 +8,9 @@ class ExploreBook {
   final String rentals;
   final String imageUrl;
   final double? numericRentPrice;
+  final double? numericBuyPrice;
+  final String? listingTypeName;
+  final String? condition;
 
   const ExploreBook({
     required this.listingId,
@@ -18,7 +21,13 @@ class ExploreBook {
     required this.rentals,
     required this.imageUrl,
     this.numericRentPrice,
+    this.numericBuyPrice,
+    this.listingTypeName,
+    this.condition,
   });
+
+  bool get isRentable => (numericRentPrice ?? 0) > 0;
+  bool get isPurchasable => (numericBuyPrice ?? 0) > 0;
 
   ExploreBook copyWith({
     int? listingId,
@@ -29,6 +38,9 @@ class ExploreBook {
     String? rentals,
     String? imageUrl,
     double? numericRentPrice,
+    double? numericBuyPrice,
+    String? listingTypeName,
+    String? condition,
   }) {
     return ExploreBook(
       listingId: listingId ?? this.listingId,
@@ -39,6 +51,9 @@ class ExploreBook {
       rentals: rentals ?? this.rentals,
       imageUrl: imageUrl ?? this.imageUrl,
       numericRentPrice: numericRentPrice ?? this.numericRentPrice,
+      numericBuyPrice: numericBuyPrice ?? this.numericBuyPrice,
+      listingTypeName: listingTypeName ?? this.listingTypeName,
+      condition: condition ?? this.condition,
     );
   }
 
@@ -51,6 +66,9 @@ class ExploreBook {
     'rentals': rentals,
     'imageUrl': imageUrl,
     if (numericRentPrice != null) 'numericRentPrice': numericRentPrice,
+    if (numericBuyPrice != null) 'numericBuyPrice': numericBuyPrice,
+    if (listingTypeName != null) 'listingTypeName': listingTypeName,
+    if (condition != null) 'condition': condition,
   };
 
   factory ExploreBook.fromJson(Map<String, dynamic> json) => ExploreBook(
@@ -62,6 +80,9 @@ class ExploreBook {
     rentals: json['rentals'] as String,
     imageUrl: json['imageUrl'] as String,
     numericRentPrice: (json['numericRentPrice'] as num?)?.toDouble(),
+    numericBuyPrice: (json['numericBuyPrice'] as num?)?.toDouble(),
+    listingTypeName: json['listingTypeName'] as String?,
+    condition: json['condition'] as String?,
   );
 
   @override
@@ -76,7 +97,10 @@ class ExploreBook {
           rating == other.rating &&
           rentals == other.rentals &&
           imageUrl == other.imageUrl &&
-          numericRentPrice == other.numericRentPrice;
+          numericRentPrice == other.numericRentPrice &&
+          numericBuyPrice == other.numericBuyPrice &&
+          listingTypeName == other.listingTypeName &&
+          condition == other.condition;
 
   @override
   int get hashCode => Object.hash(
@@ -88,5 +112,8 @@ class ExploreBook {
     rentals,
     imageUrl,
     numericRentPrice,
+    numericBuyPrice,
+    listingTypeName,
+    condition,
   );
 }

@@ -145,6 +145,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
 
     if (bookTitle.toLowerCase().contains('atomic')) {
       return _currentDetails.copyWith(
+        listingId: listingId ?? _currentDetails.listingId,
         title: 'Atomic Habits',
         author: 'James Clear',
         coverImageUrl: AppNetworkImages.bookAtomicHabits,
@@ -183,7 +184,10 @@ class MockBookDetailsRepository implements BookDetailsRepository {
   }
 
   @override
-  Future<BookDetails> toggleFavorite(String bookId) async {
+  Future<BookDetails> toggleFavorite(
+    String bookId, {
+    BookDetails? currentBook,
+  }) async {
     if (simulatedDelay > Duration.zero) {
       await Future<void>.delayed(simulatedDelay);
     }
@@ -192,14 +196,19 @@ class MockBookDetailsRepository implements BookDetailsRepository {
       throw const ServerFailure('Failed to update favorite status.');
     }
 
-    _currentDetails = _currentDetails.copyWith(
-      isFavorite: !_currentDetails.isFavorite,
-    );
+    final base = currentBook ?? _currentDetails;
+    _currentDetails = base.copyWith(isFavorite: !base.isFavorite);
     return _currentDetails;
   }
 
   @override
-  Future<void> addToCart(String bookId, {required bool isRental}) async {
+  Future<void> addToCart(
+    String bookId, {
+    required bool isRental,
+    int? listingId,
+    int quantity = 1,
+    int rentDays = 7,
+  }) async {
     if (simulatedDelay > Duration.zero) {
       await Future<void>.delayed(simulatedDelay);
     }
@@ -207,5 +216,34 @@ class MockBookDetailsRepository implements BookDetailsRepository {
     if (shouldThrow) {
       throw const ServerFailure('Failed to add book to cart.');
     }
+  }
+
+  @override
+  Future<List<BookReview>> submitReview({
+    required int bookId,
+    required int rating,
+    required String comment,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to submit review.');
+    }
+
+    final added = BookReview(
+      id: 'rev-${DateTime.now().millisecondsSinceEpoch}',
+      authorName: 'You',
+      rating: rating.toDouble(),
+      timeAgo: 'Just now',
+      reviewText: comment.trim(),
+    );
+    final updated = [added, ..._currentDetails.reviews];
+    _currentDetails = _currentDetails.copyWith(
+      reviews: updated,
+      reviewsCount: updated.length,
+    );
+    return updated;
   }
 }

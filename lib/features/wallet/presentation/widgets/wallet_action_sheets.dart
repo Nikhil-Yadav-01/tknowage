@@ -4,7 +4,9 @@ import '../../../../core/utils/context_extensions.dart';
 
 void showWalletWithdrawSheet(
   BuildContext context, {
-  String availableBalance = '₹2,450.00',
+  String availableBalance = '₹0.00',
+  String payoutTitle = 'No payout method linked',
+  String payoutSubtitle = 'Link a bank or UPI account to withdraw',
   required ValueChanged<String> onConfirm,
 }) {
   final TextEditingController amountController = TextEditingController();
@@ -95,7 +97,7 @@ void showWalletWithdrawSheet(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'HDFC Bank',
+                              payoutTitle,
                               style: TextStyle(
                                 color: colors.onSurface,
                                 fontWeight: FontWeight.w700,
@@ -103,7 +105,7 @@ void showWalletWithdrawSheet(
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Account ending in 4821',
+                              payoutSubtitle,
                               style: TextStyle(
                                 color: colors.outline,
                                 fontSize: 12,

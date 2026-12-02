@@ -79,16 +79,24 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   }
 
   void _removeFilter(SearchFilterChipData filter) {
+    setState(() {
+      _selectedFilter = null;
+    });
     ref
         .read(searchResultsControllerProvider(_query).notifier)
         .removeFilter(filter);
     widget.onFilterRemoved?.call(filter);
   }
 
-  void _toggleFavorite(SearchBookItem book) {
-    ref
+  Future<void> _toggleFavorite(SearchBookItem book) async {
+    final String? errorMessage = await ref
         .read(searchResultsControllerProvider(_query).notifier)
         .toggleFavorite(book.id);
+    if (!mounted) return;
+    if (errorMessage != null) {
+      context.showErrorSnackBar(errorMessage);
+      return;
+    }
     widget.onFavoriteChanged?.call(book.copyWith(isFavorite: !book.isFavorite));
   }
 
@@ -113,9 +121,14 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   }
 
   AdvancedFilterResult _createInitialFilter(List<SearchFilterChipData> filters) {
-    var service = FilterServiceType.rent;
+    var service = FilterServiceType.both;
+    var minPrice = 0.0;
     var maxPrice = 2000.0;
-    var distance = 12.0;
+    var distance = 20.0;
+    var condition = FilterBookCondition.all;
+    var availableNow = false;
+    var cafePickup = false;
+    var homeDelivery = false;
 
     for (final chip in filters) {
       if (chip.id == 'service') {
@@ -124,16 +137,16 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
           service = FilterServiceType.both;
         } else if (lower.contains('buy')) {
           service = FilterServiceType.buy;
-        } else {
+        } else if (lower.contains('rent')) {
           service = FilterServiceType.rent;
         }
       } else if (chip.id == 'price') {
-        final match = RegExp(r'(\d+)').firstMatch(chip.label);
-        if (match != null) {
-          final val = double.tryParse(match.group(1)!);
-          if (val != null) {
-            maxPrice = val;
-          }
+        final matches = RegExp(r'(\d+)').allMatches(chip.label).toList();
+        if (matches.length >= 2) {
+          minPrice = double.tryParse(matches[0].group(1)!) ?? 0;
+          maxPrice = double.tryParse(matches[1].group(1)!) ?? 2000;
+        } else if (matches.length == 1) {
+          maxPrice = double.tryParse(matches[0].group(1)!) ?? 2000;
         }
       } else if (chip.id == 'distance') {
         final match = RegExp(r'(\d+)').firstMatch(chip.label);
@@ -143,17 +156,30 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             distance = val;
           }
         }
+      } else if (chip.id == 'condition') {
+        final lower = chip.label.toLowerCase();
+        if (lower == 'new') condition = FilterBookCondition.newBook;
+        if (lower == 'like new') condition = FilterBookCondition.likeNew;
+        if (lower == 'good') condition = FilterBookCondition.good;
+        if (lower == 'old') condition = FilterBookCondition.old;
+        if (lower == 'used') condition = FilterBookCondition.used;
+      } else if (chip.id == 'available') {
+        availableNow = true;
+      } else if (chip.id == 'pickup') {
+        cafePickup = true;
+      } else if (chip.id == 'delivery') {
+        homeDelivery = true;
       }
     }
 
     return AdvancedFilterResult(
       serviceType: service,
-      priceRange: RangeValues(0, maxPrice),
+      priceRange: RangeValues(minPrice, maxPrice),
       distance: distance,
-      condition: FilterBookCondition.newBook,
-      availableNow: true,
-      cafePickup: true,
-      homeDelivery: false,
+      condition: condition,
+      availableNow: availableNow,
+      cafePickup: cafePickup,
+      homeDelivery: homeDelivery,
     );
   }
 
@@ -170,8 +196,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     final AdvancedFilterResult? result = await showAdvancedFilterSheet(
       context: context,
       initialValue:
-          _selectedFilter ?? _createInitialFilter(widget.activeFilters),
-      resultCount: count > 0 ? count : 124,
+          _selectedFilter ?? _createInitialFilter(asyncData?.activeFilters ?? widget.activeFilters),
+      resultCount: count,
       minPrice: 0,
       maxPrice: 2000,
       maxDistance: 20,

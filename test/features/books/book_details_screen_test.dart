@@ -13,6 +13,7 @@ import 'package:tknowage/features/books/data/repositories/book_details_repositor
 import 'package:tknowage/features/books/data/repositories/mock_book_details_repository.dart';
 import 'package:tknowage/features/books/domain/models/book_availability_location.dart';
 import 'package:tknowage/features/books/domain/models/book_details.dart';
+import 'package:tknowage/features/books/domain/models/book_review.dart';
 import 'package:tknowage/features/books/domain/repositories/book_details_repository.dart';
 import 'package:tknowage/features/books/presentation/book_details_screen.dart';
 import 'package:tknowage/features/books/presentation/widgets/book_availability_section.dart';
@@ -35,11 +36,28 @@ class LoadingBookDetailsRepository implements BookDetailsRepository {
       completer.future;
 
   @override
-  Future<BookDetails> toggleFavorite(String bookId) async =>
+  Future<BookDetails> toggleFavorite(
+    String bookId, {
+    BookDetails? currentBook,
+  }) async =>
       MockBookDetailsRepository.defaultBook;
 
   @override
-  Future<void> addToCart(String bookId, {required bool isRental}) async {}
+  Future<void> addToCart(
+    String bookId, {
+    required bool isRental,
+    int? listingId,
+    int quantity = 1,
+    int rentDays = 7,
+  }) async {}
+
+  @override
+  Future<List<BookReview>> submitReview({
+    required int bookId,
+    required int rating,
+    required String comment,
+  }) async =>
+      const [];
 }
 
 class RecoverableBookDetailsRepository implements BookDetailsRepository {
@@ -60,11 +78,28 @@ class RecoverableBookDetailsRepository implements BookDetailsRepository {
   }
 
   @override
-  Future<BookDetails> toggleFavorite(String bookId) async =>
+  Future<BookDetails> toggleFavorite(
+    String bookId, {
+    BookDetails? currentBook,
+  }) async =>
       MockBookDetailsRepository.defaultBook;
 
   @override
-  Future<void> addToCart(String bookId, {required bool isRental}) async {}
+  Future<void> addToCart(
+    String bookId, {
+    required bool isRental,
+    int? listingId,
+    int quantity = 1,
+    int rentDays = 7,
+  }) async {}
+
+  @override
+  Future<List<BookReview>> submitReview({
+    required int bookId,
+    required int rating,
+    required String comment,
+  }) async =>
+      const [];
 }
 
 void main() {
@@ -124,9 +159,10 @@ void main() {
 
       expect(find.text('Atomic Habits'), findsOneWidget);
       expect(find.text('James Clear'), findsOneWidget);
+      expect(find.text('Choose Your Option'), findsOneWidget);
       expect(find.text('About the Book'), findsOneWidget);
       expect(find.text('Reader Reviews'), findsOneWidget);
-      expect(find.text('Available Nearby'), findsOneWidget);
+      expect(find.text('Availability & Location'), findsOneWidget);
       expect(find.text('Blue Tokai'), findsOneWidget);
       expect(find.text('Third Wave Coffee'), findsOneWidget);
     });
@@ -328,6 +364,120 @@ void main() {
       expect(spyShare.calls.single.text, contains('https://tknowage.in/books/details'));
       expect(find.text('Share integration pending'), findsNothing);
     });
+
+    testWidgets(
+        'interactive option selector switches Buy/Rent, rental days, quantity, and passes chosen values to addToCart',
+        (tester) async {
+      RouteGuards.setAuthenticated();
+      final previousService = AppNavigator.service;
+      final testNav = _TestBookDetailsNavService();
+      AppNavigator.service = testNav;
+      addTearDown(() {
+        AppNavigator.service = previousService;
+        RouteGuards.reset();
+      });
+
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = _TrackingBookDetailsRepository();
+      await tester.pumpWidget(buildTestableScreen(repository: repo));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Switch to Rent Book mode
+      final rentTile = find.text('Rent Book');
+      await tester.ensureVisible(rentTile);
+      await tester.tap(rentTile);
+      await tester.pump();
+
+      // Pick 14 days duration chip
+      final chip14 = find.text('14 days');
+      await tester.ensureVisible(chip14);
+      await tester.tap(chip14);
+      await tester.pump();
+
+      // Tap ADD to add configured rental to cart
+      await tester.tap(find.text('ADD'));
+      await tester.pump();
+
+      expect(repo.addToCartCalled, isTrue);
+      expect(repo.lastIsRental, isTrue);
+      expect(repo.lastRentDays, 14);
+      expect(repo.lastQuantity, 1);
+      expect(find.textContaining('Added "Atomic Habits"'), findsOneWidget);
+    });
+
+    testWidgets(
+        'shows error snackbar and stays on screen when addToCart fails',
+        (tester) async {
+      RouteGuards.setAuthenticated();
+      final previousService = AppNavigator.service;
+      final testNav = _TestBookDetailsNavService();
+      AppNavigator.service = testNav;
+      addTearDown(() {
+        AppNavigator.service = previousService;
+        RouteGuards.reset();
+      });
+
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = _FailingCartBookDetailsRepository();
+      await tester.pumpWidget(buildTestableScreen(repository: repo));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.text('ADD'));
+      await tester.pump();
+
+      expect(find.text('Insufficient stock for listing.'), findsOneWidget);
+      expect(find.textContaining('Added'), findsNothing);
+      expect(testNav.bookCartCalled, isFalse);
+    });
+
+    testWidgets('disables order CTA and displays Out of Stock when stock is 0',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildTestableScreen(repository: _OutOfStockBookDetailsRepository()),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Currently Out of Stock'), findsOneWidget);
+      expect(find.text('ADD'), findsNothing);
+    });
+
+    testWidgets(
+        'renders live vendor, publisher, and toggles wishlist heart when authenticated',
+        (tester) async {
+      RouteGuards.setAuthenticated();
+      addTearDown(RouteGuards.reset);
+
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildTestableScreen(repository: _RichVendorBookDetailsRepository()),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Sold by Vishal Saini'), findsOneWidget);
+      expect(find.text('Penguin Classics'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Add to wishlist'));
+      await tester.pump();
+
+      expect(find.byTooltip('Remove from wishlist'), findsOneWidget);
+    });
   });
 }
 
@@ -385,10 +535,78 @@ class _MissingCoordsBookDetailsRepository extends MockBookDetailsRepository {
 
 class _TrackingBookDetailsRepository extends MockBookDetailsRepository {
   bool addToCartCalled = false;
+  bool? lastIsRental;
+  int? lastQuantity;
+  int? lastRentDays;
 
   @override
-  Future<void> addToCart(String bookId, {required bool isRental}) async {
+  Future<void> addToCart(
+    String bookId, {
+    required bool isRental,
+    int? listingId,
+    int quantity = 1,
+    int rentDays = 7,
+  }) async {
     addToCartCalled = true;
+    lastIsRental = isRental;
+    lastQuantity = quantity;
+    lastRentDays = rentDays;
+  }
+}
+
+class _FailingCartBookDetailsRepository extends MockBookDetailsRepository {
+  @override
+  Future<void> addToCart(
+    String bookId, {
+    required bool isRental,
+    int? listingId,
+    int quantity = 1,
+    int rentDays = 7,
+  }) async {
+    throw const ServerFailure('Insufficient stock for listing.');
+  }
+}
+
+class _OutOfStockBookDetailsRepository extends MockBookDetailsRepository {
+  @override
+  Future<BookDetails> getBookDetails(
+    String bookTitle, {
+    int? listingId,
+    String? author,
+    double? defaultBuyPrice,
+    double? defaultRentPrice,
+  }) async {
+    return MockBookDetailsRepository.defaultBook.copyWith(stockQuantity: 0);
+  }
+}
+
+class _RichVendorBookDetailsRepository extends MockBookDetailsRepository {
+  bool _fav = false;
+
+  @override
+  Future<BookDetails> getBookDetails(
+    String bookTitle, {
+    int? listingId,
+    String? author,
+    double? defaultBuyPrice,
+    double? defaultRentPrice,
+  }) async {
+    return MockBookDetailsRepository.defaultBook.copyWith(
+      vendor: 'Vishal Saini',
+      publisher: 'Penguin Classics',
+      isFavorite: _fav,
+    );
+  }
+
+  @override
+  Future<BookDetails> toggleFavorite(
+    String bookId, {
+    BookDetails? currentBook,
+  }) async {
+    _fav = !(currentBook?.isFavorite ?? _fav);
+    return (currentBook ?? MockBookDetailsRepository.defaultBook).copyWith(
+      isFavorite: _fav,
+    );
   }
 }
 

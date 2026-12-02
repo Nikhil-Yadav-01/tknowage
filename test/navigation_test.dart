@@ -5,10 +5,14 @@ import 'package:tknowage/app/app.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/route_guards.dart';
 import 'package:tknowage/features/books/presentation/book_details_screen.dart';
+import 'package:tknowage/features/explore/data/repositories/explore_repository_provider.dart';
+import 'package:tknowage/features/explore/data/repositories/mock_explore_repository.dart';
 import 'package:tknowage/features/explore/presentation/explore_screen.dart';
 import 'package:tknowage/features/explore/presentation/search_results_screen.dart';
 import 'package:tknowage/features/home/data/repositories/home_repository_provider.dart';
 import 'package:tknowage/features/home/data/repositories/mock_home_repository.dart';
+import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
+import 'package:tknowage/features/wallet/data/repositories/wallet_repository_provider.dart';
 import 'package:tknowage/features/wallet/presentation/wallet_screen.dart';
 import 'package:tknowage/features/address/presentation/confirm_location_screen.dart';
 import 'package:tknowage/shared/presentation/components/t9a_map_view.dart';
@@ -35,6 +39,12 @@ void main() {
         overrides: [
           homeRepositoryProvider.overrideWithValue(
             MockHomeRepository(latency: Duration.zero),
+          ),
+          exploreRepositoryProvider.overrideWithValue(
+            const MockExploreRepository(),
+          ),
+          walletRepositoryProvider.overrideWithValue(
+            MockWalletRepository(simulatedDelay: Duration.zero),
           ),
         ],
         child: const T9AApp(),
@@ -91,6 +101,12 @@ void main() {
         overrides: [
           homeRepositoryProvider.overrideWithValue(
             MockHomeRepository(latency: Duration.zero),
+          ),
+          exploreRepositoryProvider.overrideWithValue(
+            const MockExploreRepository(),
+          ),
+          walletRepositoryProvider.overrideWithValue(
+            MockWalletRepository(simulatedDelay: Duration.zero),
           ),
         ],
         child: const T9AApp(),

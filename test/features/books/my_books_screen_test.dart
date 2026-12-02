@@ -50,10 +50,16 @@ class DelayedMyBooksRepository implements MyBooksRepository {
   Future<void> removeFromWishlist(WishlistBook book) async {}
 
   @override
+  Future<void> moveWishlistToCart(WishlistBook book) async {}
+
+  @override
   Future<void> removeListing(ListedBook book) async {}
 
   @override
   Future<void> addListing(AddBookRequestDto request) async {}
+
+  @override
+  Future<List<String>> getBookCategories() async => const ['Fiction'];
 }
 
 class FailingMyBooksRepository implements MyBooksRepository {
@@ -88,12 +94,18 @@ class FailingMyBooksRepository implements MyBooksRepository {
   Future<void> removeFromWishlist(WishlistBook book) async {}
 
   @override
+  Future<void> moveWishlistToCart(WishlistBook book) async {}
+
+  @override
   Future<void> removeListing(ListedBook book) async {}
 
   @override
   Future<void> addListing(AddBookRequestDto request) async {
     throw const SocketException('Connection lost');
   }
+
+  @override
+  Future<List<String>> getBookCategories() async => const ['Fiction'];
 }
 
 Widget createMyBooksScreenTestApp({
@@ -242,6 +254,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(EmptyView), findsOneWidget);
+      expect(find.text('Explore Books'), findsOneWidget);
+      expect(find.text('List a Book'), findsOneWidget);
     });
   });
 }

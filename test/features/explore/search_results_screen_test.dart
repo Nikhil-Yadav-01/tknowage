@@ -298,5 +298,45 @@ void main() {
       expect(find.byType(AdvancedFilterSheet), findsOneWidget);
       expect(find.text('Filters'), findsOneWidget);
     });
+
+    testWidgets(
+        'shows error snackbar and keeps search results visible when favorite toggle fails',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        createSearchResultsScreenTestApp(
+          repository: _FailingFavoriteSearchRepository(),
+          initialQuery: 'Atomic',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SearchBookCard), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.favorite_rounded).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(SearchBookCard), findsOneWidget);
+      expect(find.byType(ErrorView), findsNothing);
+      expect(
+        find.text('Please log in to save books to your wishlist.'),
+        findsOneWidget,
+      );
+    });
   });
+}
+
+class _FailingFavoriteSearchRepository extends MockExploreRepository {
+  @override
+  Future<SearchBookItem> toggleSearchFavorite(String bookId) async {
+    throw const ServerFailure(
+      'Please log in to save books to your wishlist.',
+      401,
+    );
+  }
 }

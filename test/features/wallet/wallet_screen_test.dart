@@ -99,20 +99,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WalletSummaryCard), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(WalletSummaryCard),
-          matching: find.byTooltip('Payout Methods'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byTooltip('Payout Methods'),
-        ),
-        findsNothing,
-      );
+      expect(find.text('Total Earnings'), findsOneWidget);
+      expect(find.text('Withdraw Funds'), findsNothing);
+      expect(find.text('Add Money'), findsNothing);
+      expect(find.byTooltip('Payout Methods'), findsNothing);
       expect(find.byType(WalletQuickStatsSection), findsOneWidget);
       expect(find.byType(EarningsChartSection), findsOneWidget);
       expect(find.byType(WalletTransactionHistorySection), findsOneWidget);

@@ -16,9 +16,9 @@ class WalletFeedData {
     required this.availableBalance,
     required this.pendingPayouts,
     required this.totalEarned,
-    this.monthlyRevenue = 840.0,
+    this.monthlyRevenue = 0.0,
     this.earningsPoints = const [],
-    this.isBankLinked = true,
+    this.isBankLinked = false,
     required this.transactions,
   });
 
@@ -26,7 +26,8 @@ class WalletFeedData {
       transactions.isEmpty &&
       availableBalance == 0 &&
       pendingPayouts == 0 &&
-      totalEarned == 0;
+      totalEarned == 0 &&
+      monthlyRevenue == 0;
 
   String get formattedBalance => '₹${availableBalance.toStringAsFixed(2)}';
   String get formattedPendingPayouts =>
@@ -70,12 +71,12 @@ class WalletFeedData {
     availableBalance: (json['availableBalance'] as num?)?.toDouble() ?? 0.0,
     pendingPayouts: (json['pendingPayouts'] as num?)?.toDouble() ?? 0.0,
     totalEarned: (json['totalEarned'] as num?)?.toDouble() ?? 0.0,
-    monthlyRevenue: (json['monthlyRevenue'] as num?)?.toDouble() ?? 840.0,
-    earningsPoints: (json['earningsPoints'] as List<dynamic>?)
-            ?.map((e) => EarningsDataPoint.fromJson(e as Map<String, dynamic>))
-            .toList() ??
-        const [],
-    isBankLinked: json['isBankLinked'] as bool? ?? true,
+      monthlyRevenue: (json['monthlyRevenue'] as num?)?.toDouble() ?? 0.0,
+      earningsPoints: (json['earningsPoints'] as List<dynamic>?)
+              ?.map((e) => EarningsDataPoint.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      isBankLinked: json['isBankLinked'] as bool? ?? false,
     transactions: (json['transactions'] as List<dynamic>? ?? [])
         .map((e) => WalletTransactionItem.fromJson(e as Map<String, dynamic>))
         .toList(),

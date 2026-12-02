@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../data/dto/book_dtos.dart';
 import '../../data/repositories/my_books_repository_provider.dart';
 import '../../domain/models/listed_book.dart';
 import '../../domain/models/my_books_feed_data.dart';
@@ -46,44 +48,81 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
   }
 
   /// Removes a book from the user's wishlist optimistically and calls repository.
-  Future<void> removeFromWishlist(WishlistBook book) async {
+  ///
+  /// Returns `null` on success or a friendly error message on failure (reverting state).
+  Future<String?> removeFromWishlist(WishlistBook book) async {
     final currentData = state.value;
-    if (currentData == null) return;
+    if (currentData == null) return null;
 
     // Optimistic local update
     final updatedList = currentData.wishlistBooks
-        .where((b) => b.title != book.title)
+        .where((b) =>
+            (book.listingId != null && b.listingId != null)
+                ? b.listingId != book.listingId
+                : b.title != book.title)
         .toList();
     state = AsyncData(currentData.copyWith(wishlistBooks: updatedList));
 
     try {
       final repository = ref.read(myBooksRepositoryProvider);
       await repository.removeFromWishlist(book);
-    } catch (e, st) {
-      // Revert if failed
+      return null;
+    } catch (e) {
       state = AsyncData(currentData);
-      state = AsyncError(e, st);
+      return AppFailure.from(e).message;
+    }
+  }
+
+  /// Moves a wishlist book to the user's shopping cart.
+  ///
+  /// Returns `null` on success or a friendly error message on failure.
+  Future<String?> moveWishlistToCart(WishlistBook book) async {
+    try {
+      final repository = ref.read(myBooksRepositoryProvider);
+      await repository.moveWishlistToCart(book);
+      return null;
+    } catch (e) {
+      return AppFailure.from(e).message;
     }
   }
 
   /// Removes a book listing optimistically and calls repository.
-  Future<void> removeListing(ListedBook book) async {
+  ///
+  /// Returns `null` on success or a friendly error message on failure (reverting state).
+  Future<String?> removeListing(ListedBook book) async {
     final currentData = state.value;
-    if (currentData == null) return;
+    if (currentData == null) return null;
 
     // Optimistic local update
     final updatedList = currentData.listedBooks
-        .where((b) => b.title != book.title)
+        .where((b) =>
+            (book.listingId != null && b.listingId != null)
+                ? b.listingId != book.listingId
+                : b.title != book.title)
         .toList();
     state = AsyncData(currentData.copyWith(listedBooks: updatedList));
 
     try {
       final repository = ref.read(myBooksRepositoryProvider);
       await repository.removeListing(book);
-    } catch (e, st) {
-      // Revert if failed
+      return null;
+    } catch (e) {
       state = AsyncData(currentData);
-      state = AsyncError(e, st);
+      return AppFailure.from(e).message;
+    }
+  }
+
+  /// Publishes a new book listing via the repository and refreshes the feed.
+  ///
+  /// Returns `null` on success or a friendly error message on failure.
+  Future<String?> createListing(AddBookRequestDto request) async {
+    try {
+      final repository = ref.read(myBooksRepositoryProvider);
+      await repository.addListing(request);
+      await refresh();
+      return null;
+    } catch (e) {
+      return AppFailure.from(e).message;
     }
   }
 
@@ -98,7 +137,7 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
 
   /// Pull-to-refresh handler that reloads the feed.
   Future<void> refresh() async {
-    state = const AsyncLoading();
+    state = const AsyncLoading<MyBooksFeedData>().copyWithPrevious(state);
     state = await AsyncValue.guard(() async {
       final repository = ref.read(myBooksRepositoryProvider);
       final feed = await repository.getMyBooksFeed();

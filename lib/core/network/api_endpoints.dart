@@ -5,9 +5,19 @@ class ApiEndpoints {
 
   static const String baseUrl = 'https://api.tknowage.in';
 
-  /// Placeholder JWT sent ONLY when browsing public catalog / membership endpoints
-  /// while in Guest mode. Replace this constant with the production Guest Bearer JWT.
-  static const String guestBearerToken = 'REPLACE_WITH_GUEST_BEARER_JWT';
+  /// Normalizes relative server media paths (e.g. `/images/books/a.jpg`) and
+  /// cleartext `http://api.tknowage.in/...` URLs onto HTTPS [baseUrl].
+  static String resolveMediaUrl(String? rawUrl) {
+    final trimmed = rawUrl?.trim() ?? '';
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('https://')) return trimmed;
+    if (trimmed.startsWith('http://api.tknowage.in')) {
+      return trimmed.replaceFirst('http://', 'https://');
+    }
+    if (trimmed.startsWith('http://')) return trimmed;
+    if (trimmed.startsWith('/')) return '$baseUrl$trimmed';
+    return '$baseUrl/$trimmed';
+  }
 
   // ==========================================
   // 1. Authentication & OTP

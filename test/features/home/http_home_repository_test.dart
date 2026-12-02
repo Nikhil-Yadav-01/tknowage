@@ -341,7 +341,7 @@ void main() {
     );
 
     test(
-      'Guest mode uses ApiEndpoints.guestBearerToken for nearby & memberships and skips protected endpoints',
+      'Guest mode omits Authorization header on public nearby & memberships endpoints and skips protected endpoints',
       () async {
         adapter.on(ApiEndpoints.nearbyBooks, body: {
           'statusCode': 200,
@@ -372,10 +372,7 @@ void main() {
 
         final nearbyReq = adapter.requests
             .firstWhere((r) => r.path.contains(ApiEndpoints.nearbyBooks));
-        expect(
-          nearbyReq.headers['Authorization'],
-          'Bearer ${ApiEndpoints.guestBearerToken}',
-        );
+        expect(nearbyReq.headers['Authorization'], isNull);
         expect(
           adapter.requests.any((r) => r.path.contains(ApiEndpoints.readerDashboard)),
           isFalse,

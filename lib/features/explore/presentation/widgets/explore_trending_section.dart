@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
 import 'explore_models.dart';
 import 'explore_network_image.dart';
@@ -42,7 +43,7 @@ class ExploreTrendingSection extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 390,
+            height: 400,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -76,10 +77,26 @@ class ExploreTrendingBookCard extends StatelessWidget {
     required this.onTap,
   });
 
+  String get _badgeLabel {
+    if (item.isRentable && item.rentPrice.isNotEmpty) {
+      return 'Rent @ ${item.rentPrice}';
+    }
+    if (item.isPurchasable) {
+      return 'Buy ${AppFormatters.rupee(item.numericBuyPrice!)}';
+    }
+    if (item.rentPrice.isNotEmpty) {
+      return 'Rent @ ${item.rentPrice}';
+    }
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final appThemeColors = context.appThemeColors;
+    final String badgeText = _badgeLabel;
+    final bool hasRating = item.rating.trim().isNotEmpty;
+    final bool hasMeta = item.rentals.trim().isNotEmpty;
 
     return SizedBox(
       width: 238,
@@ -99,35 +116,36 @@ class ExploreTrendingBookCard extends StatelessWidget {
                     child: ExploreNetworkImage(imageUrl: item.imageUrl),
                   ),
                 ),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: appThemeColors.accentInfoBanner,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x22000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 3),
+                if (badgeText.isNotEmpty)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: appThemeColors.accentInfoBanner,
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x22000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        badgeText,
+                        style: TextStyle(
+                          color: appThemeColors.accentInfoText,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
-                      ],
-                    ),
-                    child: Text(
-                      'Rent @ ${item.rentPrice}',
-                      style: TextStyle(
-                        color: appThemeColors.accentInfoText,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -144,40 +162,56 @@ class ExploreTrendingBookCard extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               item.author,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: colors.onSurfaceVariant,
-                fontSize: 8,
+                fontSize: 11,
                 fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 6),
             Row(
               children: [
-                Icon(Icons.star_rounded, color: colors.primary, size: 17),
-                const SizedBox(width: 3),
-                Text(
-                  item.rating,
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Text('\u2022', style: TextStyle(color: colors.outlineVariant)),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    item.rentals,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                if (hasRating) ...[
+                  Icon(Icons.star_rounded, color: colors.primary, size: 17),
+                  const SizedBox(width: 3),
+                  Text(
+                    item.rating,
                     style: TextStyle(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 11,
+                      color: colors.primary,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
+                  if (hasMeta) ...[
+                    const SizedBox(width: 7),
+                    Text('\u2022', style: TextStyle(color: colors.outlineVariant)),
+                    const SizedBox(width: 7),
+                  ],
+                ],
+                if (hasMeta)
+                  Expanded(
+                    child: Text(
+                      item.rentals,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                if (item.isRentable && item.isPurchasable)
+                  Text(
+                    'Buy ${AppFormatters.rupee(item.numericBuyPrice!)}',
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
               ],
             ),
           ],

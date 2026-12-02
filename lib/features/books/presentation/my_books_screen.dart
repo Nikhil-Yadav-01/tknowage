@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../domain/models/my_books_feed_data.dart';
 import 'providers/my_books_controller.dart';
@@ -56,7 +57,21 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
                     title: const Text('View Details'),
                     onTap: () {
                       AppNavigator.pop(sheetContext);
-                      _showMessage('View details: ${book.title}');
+                      if (book.listingId != null && book.listingId! > 0) {
+                        AppNavigator.toBookDetails(
+                          context,
+                          listingId: book.listingId!,
+                          bookTitle: book.title,
+                          author: '',
+                          buyPrice: book.price,
+                          rentPrice: book.rentPerDay,
+                          coverImageUrl: book.imageUrl,
+                          listingTypeId: book.listingTypeId,
+                          condition: book.condition,
+                        );
+                      } else {
+                        _showMessage('View details: ${book.title}');
+                      }
                     },
                   ),
                   ListTile(
@@ -68,12 +83,19 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
                       'Remove Listing',
                       style: TextStyle(color: context.colors.error),
                     ),
-                    onTap: () {
+                    onTap: () async {
                       AppNavigator.pop(sheetContext);
-                      ref
+                      final error = await ref
                           .read(myBooksControllerProvider.notifier)
                           .removeListing(book);
-                      _showMessage('Removed listing: ${book.title}');
+                      if (!mounted) return;
+                      if (error != null) {
+                        context.showErrorSnackBar(error);
+                      } else {
+                        context.showSuccessSnackBar(
+                          'Removed listing: ${book.title}',
+                        );
+                      }
                     },
                   ),
                 ],
@@ -142,6 +164,28 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
         loading: const MyBooksLoadingSkeleton(),
         onRetry: () => ref.read(myBooksControllerProvider.notifier).refresh(),
         emptyChecker: (feed) => feed.isEmpty,
+        empty: EmptyView(
+          title: 'Your Bookshelf is Waiting',
+          message:
+              'Explore nearby books to rent or buy, or list your own books for readers.',
+          action: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => AppNavigator.toExplore(context),
+                icon: const Icon(Icons.explore_outlined, size: 18),
+                label: const Text('Explore Books'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => AppNavigator.toAddBook(context),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('List a Book'),
+              ),
+            ],
+          ),
+        ),
         builder: (feed) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,7 +263,17 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
           },
           onAction: (book) {
             if (book.type == HistoryType.purchase) {
-              _showMessage('Download ${book.title}');
+              if (book.listingId != null && book.listingId! > 0) {
+                AppNavigator.toBookDetails(
+                  context,
+                  listingId: book.listingId!,
+                  bookTitle: book.title,
+                  author: '',
+                  coverImageUrl: book.imageUrl,
+                );
+              } else {
+                _showMessage('Viewing ${book.title}');
+              }
             } else {
               AppNavigator.toPastRentalDetails(
                 context,
@@ -236,13 +290,28 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
       case MyBooksTab.wishlist:
         return MyBooksWishlistTab(
           books: feed.wishlistBooks,
-          onRemove: (book) {
-            ref
+          onRemove: (book) async {
+            final error = await ref
                 .read(myBooksControllerProvider.notifier)
                 .removeFromWishlist(book);
-            _showMessage('Removed from wishlist');
+            if (!mounted) return;
+            if (error != null) {
+              context.showErrorSnackBar(error);
+            } else {
+              _showMessage('Removed from wishlist');
+            }
           },
-          onMoveToCart: (book) => _showMessage('${book.title} moved to cart'),
+          onMoveToCart: (book) async {
+            final error = await ref
+                .read(myBooksControllerProvider.notifier)
+                .moveWishlistToCart(book);
+            if (!mounted) return;
+            if (error != null) {
+              context.showErrorSnackBar(error);
+            } else {
+              context.showSuccessSnackBar('${book.title} moved to cart');
+            }
+          },
         );
     }
   }

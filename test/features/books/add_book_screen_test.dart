@@ -2,10 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/books/data/dto/book_dtos.dart';
+import 'package:tknowage/features/books/data/repositories/mock_my_books_repository.dart';
+import 'package:tknowage/features/books/data/repositories/my_books_repository_provider.dart';
+import 'package:tknowage/features/books/domain/repositories/my_books_repository.dart';
 import 'package:tknowage/features/books/presentation/add_book_screen.dart';
 
-Widget createAddBookTestApp() {
+class _SpyMyBooksRepository extends MockMyBooksRepository {
+  AddBookRequestDto? lastRequest;
+
+  @override
+  Future<void> addListing(AddBookRequestDto request) async {
+    lastRequest = request;
+    await super.addListing(request);
+  }
+}
+
+Widget createAddBookTestApp({MyBooksRepository? repository}) {
   return ProviderScope(
+    overrides: [
+      myBooksRepositoryProvider.overrideWithValue(
+        repository ?? MockMyBooksRepository(),
+      ),
+    ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
       home: const AddBookScreen(),
@@ -69,6 +88,47 @@ void main() {
       await tester.tap(find.byIcon(Icons.remove));
       await tester.pumpAndSettle();
       expect(find.text('1'), findsOneWidget);
+    });
+
+    testWidgets('submits valid listing request through MyBooksRepository', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final spyRepo = _SpyMyBooksRepository();
+      await tester.pumpWidget(createAddBookTestApp(repository: spyRepo));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Book Title *'),
+        'Clean Code',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Author Name *'),
+        'Robert C. Martin',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Sale Price (₹) *'),
+        '499',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Rent / Day (₹) *'),
+        '20',
+      );
+
+      await tester.tap(find.text('Publish Listing'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(spyRepo.lastRequest, isNotNull);
+      expect(spyRepo.lastRequest!.title, 'Clean Code');
+      expect(spyRepo.lastRequest!.author, 'Robert C. Martin');
+      expect(spyRepo.lastRequest!.price, 499.0);
+      expect(spyRepo.lastRequest!.rentPerDay, 20.0);
+
+      // Allow snackbar progress animation timer to complete cleanly.
+      await tester.pump(const Duration(seconds: 5));
     });
   });
 }

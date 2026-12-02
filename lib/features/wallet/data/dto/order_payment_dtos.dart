@@ -107,14 +107,22 @@ class UserOrderSummaryDto {
   });
 
   factory UserOrderSummaryDto.fromJson(Map<String, dynamic> json) {
+    final dynamic rawOrderNo =
+        json['orderNo'] ?? json['orderNumber'] ?? json['orderId'] ?? json['id'];
+    final dynamic rawDate = json['orderDate'] ?? json['createdAt'] ?? json['date'];
     return UserOrderSummaryDto(
-      orderNo: json['orderNo'] as String? ?? '',
-      orderDate: json['orderDate'] != null ? DateTime.tryParse(json['orderDate'].toString()) : null,
-      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
-      status: json['status'] as String?,
-      totalItems: json['totalItems'] as int? ?? 1,
+      orderNo: rawOrderNo?.toString() ?? '',
+      orderDate: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
+      totalAmount: _parseDouble(json['totalAmount'] ?? json['amount']),
+      status: (json['status'] ?? json['orderStatus'])?.toString(),
+      totalItems: _parseInt(json['totalItems'] ?? json['itemCount'], fallback: 1),
     );
   }
+
+  static List<UserOrderSummaryDto> listFromResponse(dynamic data) =>
+      _extractMapList(data, const ['orders', 'items', 'records', 'data'])
+          .map(UserOrderSummaryDto.fromJson)
+          .toList();
 }
 
 
@@ -160,12 +168,14 @@ class UpdatePaymentStatusRequestDto {
 
 class SellerReportSummaryDto {
   final double totalAmount;
+  final double pendingAmount;
   final int totalCount;
   final DateTime? fromDate;
   final DateTime? toDate;
 
   const SellerReportSummaryDto({
     this.totalAmount = 0.0,
+    this.pendingAmount = 0.0,
     this.totalCount = 0,
     this.fromDate,
     this.toDate,
@@ -173,12 +183,115 @@ class SellerReportSummaryDto {
 
   factory SellerReportSummaryDto.fromJson(Map<String, dynamic> json) {
     return SellerReportSummaryDto(
-      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? (json['revenue'] as num?)?.toDouble() ?? 0.0,
-      totalCount: json['totalCount'] as int? ?? json['count'] as int? ?? 0,
-      fromDate: json['fromDate'] != null ? DateTime.tryParse(json['fromDate'].toString()) : null,
-      toDate: json['toDate'] != null ? DateTime.tryParse(json['toDate'].toString()) : null,
+      totalAmount: _parseDouble(
+        json['totalAmount'] ??
+            json['revenue'] ??
+            json['totalRevenue'] ??
+            json['totalEarnings'] ??
+            json['amount'],
+      ),
+      pendingAmount: _parseDouble(
+        json['pendingAmount'] ?? json['pendingPayouts'] ?? json['pending'],
+      ),
+      totalCount: _parseInt(
+        json['totalCount'] ?? json['count'] ?? json['ordersCount'],
+      ),
+      fromDate: json['fromDate'] != null
+          ? DateTime.tryParse(json['fromDate'].toString())
+          : null,
+      toDate: json['toDate'] != null
+          ? DateTime.tryParse(json['toDate'].toString())
+          : null,
     );
   }
+
+  static SellerReportSummaryDto fromResponse(dynamic data) {
+    if (data is SellerReportSummaryDto) return data;
+    if (data is num) return SellerReportSummaryDto(totalAmount: data.toDouble());
+    if (data is Map<String, dynamic>) {
+      final inner = data['summary'] ?? data['report'];
+      if (inner is Map<String, dynamic>) {
+        return SellerReportSummaryDto.fromJson(inner);
+      }
+      return SellerReportSummaryDto.fromJson(data);
+    }
+    return const SellerReportSummaryDto();
+  }
+}
+
+class SellerTransactionDto {
+  final String id;
+  final String? orderNo;
+  final String title;
+  final double amount;
+  final DateTime? date;
+  final String status;
+  final String? type;
+
+  const SellerTransactionDto({
+    required this.id,
+    this.orderNo,
+    required this.title,
+    required this.amount,
+    this.date,
+    this.status = '',
+    this.type,
+  });
+
+  factory SellerTransactionDto.fromJson(Map<String, dynamic> json) {
+    final String? orderNo =
+        (json['orderNo'] ?? json['referenceNo'] ?? json['invoiceNo'])
+            ?.toString();
+    final String rawId = (json['transactionId'] ??
+            json['id'] ??
+            orderNo ??
+            json['orderId'] ??
+            '')
+        .toString();
+    final String rawTitle = (json['title'] ??
+            json['description'] ??
+            json['bookTitle'] ??
+            json['narration'] ??
+            json['remarks'] ??
+            '')
+        .toString()
+        .trim();
+    final String fallbackTitle = orderNo != null && orderNo.isNotEmpty
+        ? 'Order #$orderNo'
+        : 'Book Transaction';
+    final dynamic rawDate = json['transactionDate'] ??
+        json['createdAt'] ??
+        json['orderDate'] ??
+        json['date'] ??
+        json['updatedAt'];
+
+    return SellerTransactionDto(
+      id: rawId,
+      orderNo: orderNo,
+      title: rawTitle.isNotEmpty ? rawTitle : fallbackTitle,
+      amount: _parseDouble(
+        json['netAmount'] ??
+            json['amount'] ??
+            json['totalAmount'] ??
+            json['sellerAmount'] ??
+            json['revenue'],
+      ),
+      date: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
+      status: (json['status'] ?? json['paymentStatus'] ?? json['payoutStatus'])
+              ?.toString() ??
+          '',
+      type: (json['transactionType'] ??
+              json['type'] ??
+              json['orderType'] ??
+              json['category'])
+          ?.toString(),
+    );
+  }
+
+  static List<SellerTransactionDto> listFromResponse(dynamic data) =>
+      _extractMapList(data, const ['transactions', 'items', 'records', 'data'])
+          .map(SellerTransactionDto.fromJson)
+          .toList();
 }
 
 class SellerInvoiceDto {
@@ -201,14 +314,51 @@ class SellerInvoiceDto {
   });
 
   factory SellerInvoiceDto.fromJson(Map<String, dynamic> json) {
+    final dynamic rawDate = json['invoiceDate'] ?? json['createdAt'] ?? json['date'];
     return SellerInvoiceDto(
-      orderId: json['orderId'] as int? ?? 0,
-      invoiceNo: json['invoiceNo'] as String?,
-      invoiceDate: json['invoiceDate'] != null ? DateTime.tryParse(json['invoiceDate'].toString()) : null,
-      subtotal: (json['subtotal'] as num?)?.toDouble() ?? 0.0,
-      taxAmount: (json['taxAmount'] as num?)?.toDouble() ?? 0.0,
-      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
-      downloadUrl: json['downloadUrl'] as String?,
+      orderId: _parseInt(json['orderId'] ?? json['id']),
+      invoiceNo: json['invoiceNo']?.toString(),
+      invoiceDate: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
+      subtotal: _parseDouble(json['subtotal']),
+      taxAmount: _parseDouble(json['taxAmount']),
+      totalAmount: _parseDouble(json['totalAmount'] ?? json['amount']),
+      downloadUrl: json['downloadUrl']?.toString(),
     );
   }
+
+  static List<SellerInvoiceDto> listFromResponse(dynamic data) =>
+      _extractMapList(data, const ['invoices', 'items', 'records', 'data'])
+          .map(SellerInvoiceDto.fromJson)
+          .toList();
+}
+
+double _parseDouble(dynamic value) {
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value.trim()) ?? 0.0;
+  return 0.0;
+}
+
+int _parseInt(dynamic value, {int fallback = 0}) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value.trim()) ?? fallback;
+  return fallback;
+}
+
+List<Map<String, dynamic>> _extractMapList(
+  dynamic data,
+  List<String> keys,
+) {
+  if (data is List) {
+    return data.whereType<Map<String, dynamic>>().toList();
+  }
+  if (data is Map<String, dynamic>) {
+    for (final key in keys) {
+      final candidate = data[key];
+      if (candidate is List) {
+        return candidate.whereType<Map<String, dynamic>>().toList();
+      }
+    }
+  }
+  return const [];
 }

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 /// Shows a bottom sheet allowing readers to rate and review a book.
 Future<void> showWriteReviewBottomSheet(
   BuildContext context, {
   required String bookTitle,
-  int bookId = 1,
+  int bookId = 0,
+  Future<String?> Function(int rating, String comment)? onSubmitAsync,
   void Function(int rating, String comment)? onSubmit,
 }) {
   return showModalBottomSheet<void>(
@@ -23,6 +25,7 @@ Future<void> showWriteReviewBottomSheet(
       child: WriteReviewBottomSheet(
         bookTitle: bookTitle,
         bookId: bookId,
+        onSubmitAsync: onSubmitAsync,
         onSubmit: onSubmit,
       ),
     ),
@@ -33,12 +36,14 @@ Future<void> showWriteReviewBottomSheet(
 class WriteReviewBottomSheet extends StatefulWidget {
   final String bookTitle;
   final int bookId;
+  final Future<String?> Function(int rating, String comment)? onSubmitAsync;
   final void Function(int rating, String comment)? onSubmit;
 
   const WriteReviewBottomSheet({
     super.key,
     required this.bookTitle,
-    this.bookId = 1,
+    this.bookId = 0,
+    this.onSubmitAsync,
     this.onSubmit,
   });
 
@@ -50,6 +55,7 @@ class _WriteReviewBottomSheetState extends State<WriteReviewBottomSheet> {
   final _commentController = TextEditingController();
   int _selectedRating = 5;
   bool _isSubmitting = false;
+  String? _inlineError;
 
   @override
   void dispose() {
@@ -60,17 +66,38 @@ class _WriteReviewBottomSheetState extends State<WriteReviewBottomSheet> {
   Future<void> _handleSubmit() async {
     final comment = _commentController.text.trim();
     if (comment.isEmpty) {
-      context.showErrorSnackBar('Please enter your review comments');
+      setState(() => _inlineError = 'Please enter your review comments.');
       return;
     }
 
-    setState(() => _isSubmitting = true);
-    await Future.delayed(const Duration(milliseconds: 300));
+    setState(() {
+      _isSubmitting = true;
+      _inlineError = null;
+    });
+
+    String? error;
+    if (widget.onSubmitAsync != null) {
+      error = await widget.onSubmitAsync!(_selectedRating, comment);
+    } else {
+      widget.onSubmit?.call(_selectedRating, comment);
+    }
 
     if (!mounted) return;
-    widget.onSubmit?.call(_selectedRating, comment);
-    Navigator.of(context).pop();
-    context.showSuccessSnackBar('Thank you! Your review for "${widget.bookTitle}" has been posted.');
+    if (error != null && error.isNotEmpty) {
+      setState(() {
+        _isSubmitting = false;
+        _inlineError = error;
+      });
+      return;
+    }
+
+    setState(() => _isSubmitting = false);
+    if (AppNavigator.canPop(context)) {
+      AppNavigator.pop(context);
+    }
+    context.showSuccessSnackBar(
+      'Thank you! Your review for "${widget.bookTitle}" has been posted.',
+    );
   }
 
   @override
@@ -113,12 +140,14 @@ class _WriteReviewBottomSheetState extends State<WriteReviewBottomSheet> {
                   return IconButton(
                     iconSize: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    onPressed: () {
-                      setState(() => _selectedRating = starValue);
-                    },
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => setState(() => _selectedRating = starValue),
                     icon: Icon(
                       isFilled ? Icons.star_rounded : Icons.star_border_rounded,
-                      color: isFilled ? const Color(0xFFFFB800) : colors.outlineVariant,
+                      color: isFilled
+                          ? const Color(0xFFFFB800)
+                          : colors.outlineVariant,
                     ),
                   );
                 }),
@@ -134,11 +163,17 @@ class _WriteReviewBottomSheetState extends State<WriteReviewBottomSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             TextField(
               controller: _commentController,
               maxLines: 4,
               maxLength: 500,
+              enabled: !_isSubmitting,
+              onChanged: (_) {
+                if (_inlineError != null) {
+                  setState(() => _inlineError = null);
+                }
+              },
               decoration: InputDecoration(
                 hintText: 'Share your thoughts about this book with other readers...',
                 hintStyle: TextStyle(color: colors.outline.withAlpha(160)),
@@ -151,6 +186,17 @@ class _WriteReviewBottomSheetState extends State<WriteReviewBottomSheet> {
                 contentPadding: const EdgeInsets.all(16),
               ),
             ),
+            if (_inlineError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _inlineError!,
+                style: TextStyle(
+                  color: colors.error,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _isSubmitting ? null : _handleSubmit,
@@ -164,7 +210,10 @@ class _WriteReviewBottomSheetState extends State<WriteReviewBottomSheet> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Text(
                       'Submit Review',

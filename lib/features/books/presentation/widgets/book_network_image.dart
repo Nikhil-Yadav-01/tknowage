@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class BookNetworkImage extends StatelessWidget {
@@ -15,8 +16,9 @@ class BookNetworkImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final double defaultIconSize = iconSize ?? 44;
+    final String resolvedUrl = ApiEndpoints.resolveMediaUrl(imageUrl);
 
-    if (imageUrl.trim().isEmpty) {
+    if (resolvedUrl.isEmpty) {
       return ColoredBox(
         color: colors.surfaceContainerHighest,
         child: Center(
@@ -30,7 +32,7 @@ class BookNetworkImage extends StatelessWidget {
     }
 
     return Image.network(
-      imageUrl,
+      resolvedUrl,
       fit: BoxFit.cover,
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;

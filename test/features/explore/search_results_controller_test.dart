@@ -7,6 +7,13 @@ import 'package:tknowage/features/explore/domain/models/explore_filter.dart';
 import 'package:tknowage/features/explore/domain/models/search_book_item.dart';
 import 'package:tknowage/features/explore/presentation/providers/search_results_controller.dart';
 
+class _FailingFavoriteExploreRepository extends MockExploreRepository {
+  @override
+  Future<SearchBookItem> toggleSearchFavorite(String bookId) async {
+    throw const ServerFailure('Please log in to save books to your wishlist.', 401);
+  }
+}
+
 void main() {
   group('SearchResultsController Tests', () {
     late ProviderContainer container;
@@ -139,13 +146,73 @@ void main() {
 
       final notifier =
           container.read(searchResultsControllerProvider(query).notifier);
-      await notifier.toggleFavorite('psychology-money');
+      final err = await notifier.toggleFavorite('psychology-money');
 
+      expect(err, isNull);
       final state =
           container.read(searchResultsControllerProvider(query)).value!;
       final book =
           state.books.firstWhere((b) => b.id == 'psychology-money');
       expect(book.isFavorite, true);
+    });
+
+    test('toggleFavorite rolls back and returns error message on failure without replacing list with AsyncError', () async {
+      final failFavContainer = ProviderContainer(
+        overrides: [
+          exploreRepositoryProvider.overrideWithValue(
+            _FailingFavoriteExploreRepository(),
+          ),
+        ],
+      );
+      addTearDown(failFavContainer.dispose);
+
+      const query = SearchResultsQuery(query: '');
+      await failFavContainer.read(searchResultsControllerProvider(query).future);
+
+      final notifier =
+          failFavContainer.read(searchResultsControllerProvider(query).notifier);
+      final err = await notifier.toggleFavorite('psychology-money');
+
+      expect(err, isNotNull);
+      final state =
+          failFavContainer.read(searchResultsControllerProvider(query));
+      expect(state, isA<AsyncData<SearchResultsFeedData>>());
+      final book = state.value!.books
+          .firstWhere((b) => b.id == 'psychology-money');
+      expect(book.isFavorite, false);
+    });
+
+    test('initialFilters are applied on initial build and removeFilter triggers updated fetch', () async {
+      const query = SearchResultsQuery(
+        query: '',
+        initialFilters: [
+          SearchFilterChipData(id: 'price', label: '< ₹13/day'),
+          SearchFilterChipData(id: 'service', label: 'Rent'),
+        ],
+      );
+
+      final sub = container.listen(
+        searchResultsControllerProvider(query),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+
+      final feed = await container
+          .read(searchResultsControllerProvider(query).future);
+      // Only 'The Psychology of Money' has rentPrice=12 <= 13 (Atomic Habits is 15)
+      expect(feed.books.length, 1);
+      expect(feed.books.first.title, 'The Psychology of Money');
+
+      final notifier =
+          container.read(searchResultsControllerProvider(query).notifier);
+      notifier.removeFilter(const SearchFilterChipData(id: 'price', label: '< ₹13/day'));
+      // Allow background re-fetch to settle
+      await Future<void>.delayed(Duration.zero);
+
+      final updated =
+          container.read(searchResultsControllerProvider(query)).value!;
+      expect(updated.activeFilters.length, 1);
+      expect(updated.books.length, 2);
     });
 
     test('transitions to AsyncError when repository throws on search',

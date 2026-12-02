@@ -233,7 +233,7 @@ class MyBooksActiveBookCard extends StatelessWidget {
                     ),
                   ),
                   child: const Text(
-                    'Return to Caf\u00E9',
+                    'Return Book',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),

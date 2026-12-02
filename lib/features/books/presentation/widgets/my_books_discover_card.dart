@@ -32,7 +32,7 @@ class MyBooksDiscoverCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Browse our curated collection of physical books at your local T9A caf\u00E9. Your reading history helps us suggest books you will love.',
+                'Browse our curated collection of physical books available near you. Your reading history helps us suggest books you will love.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: colors.outline,

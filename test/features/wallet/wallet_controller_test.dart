@@ -133,5 +133,25 @@ void main() {
       expect(capturedState, isA<AsyncError<WalletFeedData>>());
       expect(capturedState?.error, isA<ServerFailure>());
     });
+
+    test('withdrawFunds and addMoney propagate repository failures', () async {
+      final container = ProviderContainer(
+        overrides: [
+          walletRepositoryProvider.overrideWithValue(
+            MockWalletRepository(shouldThrow: true),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await expectLater(
+        container.read(walletControllerProvider.notifier).withdrawFunds(100),
+        throwsA(isA<ServerFailure>()),
+      );
+      await expectLater(
+        container.read(walletControllerProvider.notifier).addMoney(100),
+        throwsA(isA<ServerFailure>()),
+      );
+    });
   });
 }
