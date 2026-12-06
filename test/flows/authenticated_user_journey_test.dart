@@ -8,6 +8,8 @@ import 'package:tknowage/features/address/presentation/saved_addresses_screen.da
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/presentation/login_screen.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
+import 'package:tknowage/features/profile/data/repositories/mock_profile_repository.dart';
+import 'package:tknowage/features/profile/data/repositories/profile_repository_provider.dart';
 import 'package:tknowage/features/profile/presentation/profile_screen.dart';
 import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
 import 'package:tknowage/features/wallet/data/repositories/wallet_repository_provider.dart';
@@ -42,6 +44,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
           walletRepositoryProvider.overrideWithValue(
             MockWalletRepository(simulatedDelay: Duration.zero),
           ),

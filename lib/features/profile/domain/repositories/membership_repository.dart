@@ -6,6 +6,9 @@ abstract class MembershipRepository {
   /// Fetches available tiered membership plans.
   Future<List<MembershipPlanDto>> getMembershipPlans();
 
+  /// Returns the current user's active membership tier (e.g. 'Gold', or 'Free' when none).
+  Future<String> getActiveMembershipTier();
+
   /// Subscribes/purchases a membership plan by ID.
   Future<void> purchaseMembership(int planId);
 }

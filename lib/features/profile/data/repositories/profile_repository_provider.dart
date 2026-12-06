@@ -1,11 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/repositories/profile_repository.dart';
-import 'mock_profile_repository.dart';
 
-/// Riverpod provider exposing the [ProfileRepository] contract.
+import '../../../../core/network/api_client.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
+import '../../domain/repositories/profile_repository.dart';
+import 'http_profile_repository.dart';
+
+/// Riverpod provider exposing the live HTTP [ProfileRepository] connected to
+/// `https://api.tknowage.in`.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  return MockProfileRepository(
-    simulatedDelay: const Duration(milliseconds: 900),
-    scenario: MockScenario.randomSimulation,
+  final apiClient = ref.watch(apiClientProvider);
+  final session = ref.watch(authSessionProvider);
+
+  return HttpProfileRepository(
+    apiClient,
+    currentUser: () => session.user,
+    isGuestSession: () => session.isGuestSession,
   );
 });

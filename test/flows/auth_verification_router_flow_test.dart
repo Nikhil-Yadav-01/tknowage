@@ -38,6 +38,8 @@ import 'package:tknowage/features/kyc/presentation/kyc_status_screen.dart';
 import 'package:tknowage/features/kyc/presentation/pan_verification_screen.dart';
 import 'package:tknowage/features/kyc/presentation/verification_status_screen.dart';
 import 'package:tknowage/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:tknowage/features/profile/data/repositories/membership_repository_provider.dart';
+import 'package:tknowage/features/profile/data/repositories/mock_membership_repository.dart';
 import 'package:tknowage/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:tknowage/features/profile/data/repositories/profile_repository_provider.dart';
 import 'package:tknowage/features/profile/presentation/membership_plans_screen.dart';
@@ -69,6 +71,11 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+          profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
+          ),
+          kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
         child: const T9AApp(),
       ),
@@ -160,6 +167,11 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+          profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
+          ),
+          kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
         child: const T9AApp(),
       ),
@@ -194,6 +206,11 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+          profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
+          ),
+          kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
         child: const T9AApp(),
       ),
@@ -339,6 +356,11 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+          profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
+          ),
+          kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
         child: const T9AApp(),
       ),
@@ -394,6 +416,11 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+          profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
+          ),
+          kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
         child: const T9AApp(),
       ),
@@ -438,6 +465,11 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+          profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
+          ),
+          kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
         child: const T9AApp(),
       ),
@@ -518,6 +550,9 @@ void main() {
           ),
           profileRepositoryProvider.overrideWithValue(
             MockProfileRepository(simulatedDelay: Duration.zero),
+          ),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
           ),
           kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
@@ -635,6 +670,9 @@ void main() {
           profileRepositoryProvider.overrideWithValue(
             MockProfileRepository(simulatedDelay: Duration.zero),
           ),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
+          ),
           kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
         child: const T9AApp(),
@@ -711,6 +749,9 @@ void main() {
           ),
           profileRepositoryProvider.overrideWithValue(
             MockProfileRepository(simulatedDelay: Duration.zero),
+          ),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
           ),
           kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],
@@ -851,6 +892,9 @@ void main() {
           ),
           profileRepositoryProvider.overrideWithValue(
             MockProfileRepository(simulatedDelay: Duration.zero),
+          ),
+          membershipRepositoryProvider.overrideWithValue(
+            MockMembershipRepository(),
           ),
           kycRepositoryProvider.overrideWithValue(MockKycRepository()),
         ],

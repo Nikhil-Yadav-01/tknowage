@@ -51,12 +51,22 @@ class ReaderDashboardDto {
   });
 
   factory ReaderDashboardDto.fromJson(Map<String, dynamic> json) {
+    final summary = json['summary'];
+    final Map<String, dynamic> merged = summary is Map<String, dynamic>
+        ? {...summary, ...json}
+        : json;
     return ReaderDashboardDto(
-      totalBooksRead: _readInt(json, const ['totalBooksRead', 'TotalBooksRead', 'booksRead', 'totalRentals']),
-      activeRentals: _readInt(json, const ['activeRentals', 'ActiveRentals', 'ongoingRentals']),
-      wishlistCount: _readInt(json, const ['wishlistCount', 'WishlistCount', 'savedBooksCount']),
-      currentTier: _readString(json, const ['currentTier', 'CurrentTier', 'tierName', 'membershipTier']),
-      remainingRentalQuota: _readInt(json, const ['remainingRentalQuota', 'RemainingRentalQuota', 'rentalQuota']),
+      totalBooksRead: _readInt(merged, const [
+        'totalBooksRead',
+        'TotalBooksRead',
+        'booksRead',
+        'rentedBooks',
+        'totalRentals',
+      ]),
+      activeRentals: _readInt(merged, const ['activeRentals', 'ActiveRentals', 'ongoingRentals']),
+      wishlistCount: _readInt(merged, const ['wishlistCount', 'WishlistCount', 'savedBooksCount']),
+      currentTier: _readString(merged, const ['currentTier', 'CurrentTier', 'tierName', 'membershipTier']),
+      remainingRentalQuota: _readInt(merged, const ['remainingRentalQuota', 'RemainingRentalQuota', 'rentalQuota']),
     );
   }
 }

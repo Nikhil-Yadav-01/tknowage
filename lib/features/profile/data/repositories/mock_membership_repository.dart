@@ -7,11 +7,13 @@ class MockMembershipRepository implements MembershipRepository {
   final Duration simulatedDelay;
   final bool shouldThrow;
   final bool returnEmpty;
+  final String activeTier;
 
   MockMembershipRepository({
     this.simulatedDelay = Duration.zero,
     this.shouldThrow = false,
     this.returnEmpty = false,
+    this.activeTier = 'Free',
   });
 
   static const List<MembershipPlanDto> defaultPlans = [
@@ -115,6 +117,14 @@ class MockMembershipRepository implements MembershipRepository {
       return const [];
     }
     return defaultPlans;
+  }
+
+  @override
+  Future<String> getActiveMembershipTier() async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    return activeTier;
   }
 
   @override

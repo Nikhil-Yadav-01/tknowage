@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_network_images.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
@@ -11,11 +10,21 @@ class ProfileHeaderCard extends StatelessWidget {
 
   const ProfileHeaderCard({
     super.key,
-    this.profileImage = AppNetworkImages.avatarProfile,
+    this.profileImage = '',
     required this.name,
     required this.membershipStatus,
     required this.onEditProfile,
   });
+
+  bool get _hasPaidMembership {
+    final normalized = membershipStatus.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
+    return normalized != 'free' &&
+        normalized != 'free plan' &&
+        normalized != 'free reader' &&
+        normalized != 'member' &&
+        normalized != 'guest';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,20 +52,29 @@ class ProfileHeaderCard extends StatelessWidget {
                 ],
               ),
               child: ClipOval(
-                child: Image.network(
-                  profileImage,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return ColoredBox(
-                      color: colors.surfaceContainer,
-                      child: Icon(
-                        Icons.person_rounded,
-                        color: colors.primary,
-                        size: 52,
+                child: profileImage.trim().isNotEmpty
+                    ? Image.network(
+                        profileImage,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return ColoredBox(
+                            color: colors.surfaceContainer,
+                            child: Icon(
+                              Icons.person_rounded,
+                              color: colors.primary,
+                              size: 52,
+                            ),
+                          );
+                        },
+                      )
+                    : ColoredBox(
+                        color: colors.surfaceContainer,
+                        child: Icon(
+                          Icons.person_rounded,
+                          color: colors.primary,
+                          size: 52,
+                        ),
                       ),
-                    );
-                  },
-                ),
               ),
             ),
             Positioned(
@@ -80,27 +98,31 @@ class ProfileHeaderCard extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(
-              right: -3,
-              bottom: 5,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: colors.secondary,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: colors.surface, width: 2),
-                ),
-                child: Text(
-                  'PRO',
-                  style: TextStyle(
-                    color: colors.onSecondary,
-                    fontSize: 9,
-                    letterSpacing: 0.8,
-                    fontWeight: FontWeight.w800,
+            if (_hasPaidMembership)
+              Positioned(
+                right: -3,
+                bottom: 5,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.secondary,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: colors.surface, width: 2),
+                  ),
+                  child: Text(
+                    'PRO',
+                    style: TextStyle(
+                      color: colors.onSecondary,
+                      fontSize: 9,
+                      letterSpacing: 0.8,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 18),

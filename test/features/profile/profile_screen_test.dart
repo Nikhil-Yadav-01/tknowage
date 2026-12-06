@@ -295,5 +295,80 @@ void main() {
       await tester.pump();
       expect(testNav.toWalletCalls, 1);
     });
+
+    testWidgets('hides PRO badge for Free tier and shows PRO badge for paid tier',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        createProfileScreenTestApp(
+          repository: _StaticProfileRepository(
+            const UserProfile(
+              id: 'u_free',
+              name: 'Nikhil',
+              email: 'nikhil@example.com',
+              profileImageUrl: '',
+              membershipStatus: 'Free',
+              kycStatus: 'Pending Admin Approval',
+              booksRented: 0,
+              booksListed: 0,
+              totalSaved: 0,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Free'), findsOneWidget);
+      expect(find.text('PRO'), findsNothing);
+
+      await tester.pumpWidget(
+        createProfileScreenTestApp(
+          repository: _StaticProfileRepository(
+            const UserProfile(
+              id: 'u_gold',
+              name: 'Nikhil',
+              email: 'nikhil@example.com',
+              profileImageUrl: '',
+              membershipStatus: 'Gold',
+              kycStatus: 'Verified & Approved',
+              booksRented: 2,
+              booksListed: 1,
+              totalSaved: 500,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gold'), findsOneWidget);
+      expect(find.text('PRO'), findsOneWidget);
+    });
   });
+}
+
+class _StaticProfileRepository implements ProfileRepository {
+  final UserProfile _profile;
+  const _StaticProfileRepository(this._profile);
+
+  @override
+  Future<UserProfile> getUserProfile() async => _profile;
+
+  @override
+  Future<void> updateProfile({
+    required String name,
+    required String email,
+  }) async {}
+
+  @override
+  Future<void> updatePreferences({
+    bool? notificationsEnabled,
+    bool? darkModeEnabled,
+  }) async {}
+
+  @override
+  Future<void> logout() async {}
 }

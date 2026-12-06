@@ -26,31 +26,41 @@ class MembershipPlanDto {
   factory MembershipPlanDto.fromJson(Map<String, dynamic> json) {
     List<MembershipFeatureItemDto> parsedFeatures = [];
 
-    // Safely handles backend returning features as stringified JSON or List
-    final rawFeatures = json['features'];
-    if (rawFeatures is String && rawFeatures.isNotEmpty) {
+    // Safely handles backend returning features as stringified JSON, List, or ""
+    final rawFeatures = json['features'] ?? json['Features'];
+    if (rawFeatures is String && rawFeatures.trim().isNotEmpty) {
       try {
         final decoded = jsonDecode(rawFeatures);
         if (decoded is List) {
           parsedFeatures = decoded
-              .map((e) => MembershipFeatureItemDto.fromJson(e as Map<String, dynamic>))
+              .whereType<Map<String, dynamic>>()
+              .map(MembershipFeatureItemDto.fromJson)
               .toList();
         }
       } catch (_) {}
     } else if (rawFeatures is List) {
       parsedFeatures = rawFeatures
-          .map((e) => MembershipFeatureItemDto.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map(MembershipFeatureItemDto.fromJson)
           .toList();
     }
 
     return MembershipPlanDto(
-      planId: json['planId'] as int? ?? 0,
-      planName: json['planName'] as String? ?? '',
-      tagLine: json['tagLine'] as String?,
-      price: (json['price'] as num?)?.toDouble() ?? 0.0,
-      billingCycle: json['billingCycle'] as String? ?? 'MONTHLY',
-      durationInMonths: json['durationInMonths'] as int? ?? 1,
-      isActive: json['isActive'] as bool? ?? true,
+      planId: (json['planId'] as num?)?.toInt() ??
+          (json['PlanId'] as num?)?.toInt() ??
+          0,
+      planName: (json['planName'] ?? json['PlanName'])?.toString().trim() ?? '',
+      tagLine: (json['tagLine'] ?? json['TagLine'])?.toString(),
+      price: ((json['price'] ?? json['Price']) as num?)?.toDouble() ?? 0.0,
+      billingCycle:
+          (json['billingCycle'] ?? json['BillingCycle'])?.toString().trim() ??
+              'MONTHLY',
+      durationInMonths: (json['durationInMonths'] as num?)?.toInt() ??
+          (json['DurationInMonths'] as num?)?.toInt() ??
+          1,
+      isActive: (json['isActive'] as bool?) ??
+          (json['IsActive'] as bool?) ??
+          true,
       features: parsedFeatures,
     );
   }

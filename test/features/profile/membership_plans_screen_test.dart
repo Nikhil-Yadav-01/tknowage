@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/profile/data/dto/membership_dtos.dart';
 import 'package:tknowage/features/profile/data/repositories/membership_repository_provider.dart';
 import 'package:tknowage/features/profile/data/repositories/mock_membership_repository.dart';
 import 'package:tknowage/features/profile/data/repositories/mock_profile_repository.dart';
@@ -10,14 +12,49 @@ import 'package:tknowage/features/profile/domain/repositories/membership_reposit
 import 'package:tknowage/features/profile/presentation/membership_plans_screen.dart';
 import 'package:tknowage/features/profile/presentation/widgets/luxury_subscription_dialog.dart';
 
+class _EmptyFeaturesMembershipRepo implements MembershipRepository {
+  final bool failOnPurchase;
+  int purchaseCalls = 0;
+
+  _EmptyFeaturesMembershipRepo({this.failOnPurchase = false});
+
+  @override
+  Future<List<MembershipPlanDto>> getMembershipPlans() async => const [
+        MembershipPlanDto(
+          planId: 7,
+          planName: 'Silver',
+          tagLine: 'Starter reader plan',
+          price: 199.0,
+          billingCycle: 'MONTHLY',
+          durationInMonths: 1,
+          features: [],
+        ),
+      ];
+
+  @override
+  Future<String> getActiveMembershipTier() async => 'Free';
+
+  @override
+  Future<void> purchaseMembership(int planId) async {
+    purchaseCalls++;
+    if (failOnPurchase) {
+      throw const ServerFailure(
+        'Membership purchase and plan switching are not available on the server yet.',
+        501,
+      );
+    }
+  }
+}
+
 Widget createMembershipPlansTestApp({MembershipRepository? membershipRepository}) {
   return ProviderScope(
     overrides: [
       profileRepositoryProvider.overrideWithValue(
         MockProfileRepository(simulatedDelay: Duration.zero),
       ),
-      if (membershipRepository != null)
-        membershipRepositoryProvider.overrideWithValue(membershipRepository),
+      membershipRepositoryProvider.overrideWithValue(
+        membershipRepository ?? MockMembershipRepository(),
+      ),
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
@@ -87,6 +124,54 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No Membership Plans Available'), findsOneWidget);
+    });
+
+    testWidgets('shows Free tier and renders tagline fallback when plan features list is empty',
+        (tester) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        createMembershipPlansTestApp(
+          membershipRepository: _EmptyFeaturesMembershipRepo(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Free'), findsOneWidget);
+      expect(find.text('Silver'), findsOneWidget);
+      expect(find.text('Starter reader plan'), findsOneWidget);
+      expect(find.text('Core reader membership benefits included'), findsOneWidget);
+    });
+
+    testWidgets('confirming Subscribe invokes purchaseMembership and displays error snackbar on 501',
+        (tester) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = _EmptyFeaturesMembershipRepo(failOnPurchase: true);
+      await tester.pumpWidget(
+        createMembershipPlansTestApp(membershipRepository: repo),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Subscribe').first);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Confirm & Pay'));
+      await tester.pumpAndSettle();
+
+      expect(repo.purchaseCalls, 1);
+      expect(
+        find.text(
+          'Membership purchase and plan switching are not available on the server yet.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

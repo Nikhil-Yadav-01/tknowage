@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_network_images.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
@@ -42,11 +42,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       context,
       initialName: user.name,
       initialEmail: user.email,
-      onSave: (name, email) {
-        ref
-            .read(profileControllerProvider.notifier)
-            .updateProfile(name: name, email: email);
-        _showMessage('Profile updated');
+      onSave: (name, email) async {
+        try {
+          await ref
+              .read(profileControllerProvider.notifier)
+              .updateProfile(name: name, email: email);
+          if (!mounted) return;
+          context.showSuccessSnackBar('Profile updated');
+        } catch (e) {
+          if (!mounted) return;
+          context.showErrorSnackBar(AppFailure.from(e).message);
+          rethrow;
+        }
       },
     );
   }
@@ -79,14 +86,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         onRetry: () => ref.read(profileControllerProvider.notifier).refresh(),
         emptyChecker: (user) => user.isEmpty,
         builder: (user) {
-          final profileImg = user.profileImageUrl.isNotEmpty
-              ? user.profileImageUrl
-              : AppNetworkImages.avatarProfile;
-
           return Column(
             children: [
               ProfileHeaderCard(
-                profileImage: profileImg,
+                profileImage: user.profileImageUrl,
                 name: user.name,
                 membershipStatus: user.membershipStatus,
                 onEditProfile: () => _openEditProfile(user),

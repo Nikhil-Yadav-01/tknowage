@@ -29,14 +29,38 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     state = AsyncData(current.copyWith(membershipStatus: planName));
   }
 
-  /// Updates personal info (name, email) and refreshes state.
+  /// Updates personal info (name, email) and refreshes state + active auth session.
   Future<void> updateProfile({
     required String name,
     required String email,
   }) async {
+    final trimmedName = name.trim();
+    final trimmedEmail = email.trim();
     final repository = ref.read(profileRepositoryProvider);
-    await repository.updateProfile(name: name, email: email);
-    ref.invalidateSelf();
+    await repository.updateProfile(name: trimmedName, email: trimmedEmail);
+
+    final session = ref.read(authSessionProvider);
+    if (session.isAuthenticated && session.user != null) {
+      await ref.read(authSessionProvider.notifier).updateUser(
+            session.user!.copyWith(
+              name: trimmedName,
+              email: trimmedEmail,
+            ),
+          );
+    }
+
+    final current = state.valueOrNull;
+    if (current != null) {
+      state = AsyncData(
+        current.copyWith(name: trimmedName, email: trimmedEmail),
+      );
+    }
+    try {
+      final reloaded = await repository.getUserProfile();
+      state = AsyncData(reloaded);
+    } catch (_) {
+      // Keep updated name/email in state if follow-up refresh fails.
+    }
   }
 
   /// Toggles notifications preference.
@@ -81,10 +105,13 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     }
   }
 
-  /// Pull-to-refresh handler that reloads profile data.
+  /// Pull-to-refresh handler that reloads profile data and server auth/KYC state.
   Future<void> refresh() async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
+      await ref
+          .read(authSessionProvider.notifier)
+          .refreshProfileFromServer(clearErrorSilently: true);
       final repository = ref.read(profileRepositoryProvider);
       return repository.getUserProfile();
     });

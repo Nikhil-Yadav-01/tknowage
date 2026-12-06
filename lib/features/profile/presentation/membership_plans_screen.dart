@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../data/dto/membership_dtos.dart';
 import '../data/repositories/membership_repository_provider.dart';
 import 'providers/profile_controller.dart';
@@ -30,30 +32,53 @@ class _MembershipPlansScreenState extends ConsumerState<MembershipPlansScreen> {
       plan: plan,
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
+
+    final session = ref.read(authSessionProvider);
+    if (session.isGuestSession) {
+      context.showInfoSnackBar('Please sign in to subscribe to a membership plan.');
+      AppNavigator.toLogin(context);
+      return;
+    }
 
     setState(() => _isProcessingPayment = true);
+    try {
+      // NOTE: Live backend membership subscribe/change endpoint is not implemented yet.
+      // HttpMembershipRepository propagates a clear 501 ServerFailure until deployed.
+      await ref
+          .read(membershipRepositoryProvider)
+          .purchaseMembership(plan.planId);
+      if (!mounted) return;
 
-    // Simulate payment transaction
-    await Future.delayed(const Duration(milliseconds: 600));
+      ref.invalidate(activeMembershipTierProvider);
+      ref
+          .read(profileControllerProvider.notifier)
+          .updateMembership(plan.planName);
 
-    if (!mounted) return;
-
-    setState(() => _isProcessingPayment = false);
-
-    // Update profile controller state
-    ref.read(profileControllerProvider.notifier).updateMembership(plan.planName);
-
-    context.showSuccessSnackBar(
-      'Payment verified! You are now subscribed to ${plan.planName}.',
-    );
+      context.showSuccessSnackBar(
+        'Subscription updated! You are now subscribed to ${plan.planName}.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      context.showErrorSnackBar(AppFailure.from(e).message);
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessingPayment = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final profile = ref.watch(profileControllerProvider).valueOrNull;
-    final currentMembership = profile?.membershipStatus ?? 'Platinum Scholar';
+    final activeTier = ref.watch(activeMembershipTierProvider).valueOrNull;
+    final profileTier =
+        ref.watch(profileControllerProvider).valueOrNull?.membershipStatus;
+    final currentMembership = (activeTier != null && activeTier.isNotEmpty)
+        ? activeTier
+        : ((profileTier != null && profileTier.isNotEmpty)
+            ? profileTier
+            : 'Free');
     final plansState = ref.watch(membershipPlansControllerProvider);
 
     return Scaffold(
@@ -179,14 +204,20 @@ class _MembershipPlansScreenState extends ConsumerState<MembershipPlansScreen> {
                                     final plan = plans[index];
                                     final isPopular = plan.planId == 2 ||
                                         plan.planName.toLowerCase().contains('gold');
-                                    final isCurrent = currentMembership
-                                        .toLowerCase()
-                                        .contains(
-                                          plan.planName
-                                              .split(' ')
-                                              .first
-                                              .toLowerCase(),
-                                        );
+                                    final currentNormalized =
+                                        currentMembership.trim().toLowerCase();
+                                    final isCurrent =
+                                        currentNormalized.isNotEmpty &&
+                                            currentNormalized != 'free' &&
+                                            currentNormalized != 'free reader' &&
+                                            currentNormalized != 'free plan' &&
+                                            currentNormalized.contains(
+                                              plan.planName
+                                                  .split(' ')
+                                                  .first
+                                                  .trim()
+                                                  .toLowerCase(),
+                                            );
 
                                     return Padding(
                                       padding: const EdgeInsets.only(bottom: 22),
@@ -836,9 +867,17 @@ class _LuxuryPlanCard extends StatelessWidget {
     required Color checkColor,
     required Color textColor,
   }) {
+    final items = plan.features.isNotEmpty
+        ? plan.features
+        : const [
+            MembershipFeatureItemDto(
+              featureTitle: 'Core reader membership benefits included',
+            ),
+          ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: plan.features.map((feat) {
+      children: items.map((feat) {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 3.5),
           child: Row(

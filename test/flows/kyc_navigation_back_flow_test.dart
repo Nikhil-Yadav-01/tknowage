@@ -5,9 +5,13 @@ import 'package:tknowage/app/app.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/route_guards.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
+import 'package:tknowage/features/kyc/data/repositories/kyc_repository_provider.dart';
+import 'package:tknowage/features/kyc/data/repositories/mock_kyc_repository.dart';
 import 'package:tknowage/features/kyc/presentation/aadhaar_verification_screen.dart';
 import 'package:tknowage/features/kyc/presentation/kyc_status_screen.dart';
 import 'package:tknowage/features/kyc/presentation/verification_document_screen.dart';
+import 'package:tknowage/features/profile/data/repositories/mock_profile_repository.dart';
+import 'package:tknowage/features/profile/data/repositories/profile_repository_provider.dart';
 import 'package:tknowage/features/profile/presentation/profile_screen.dart';
 
 void main() {
@@ -27,7 +31,15 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: T9AApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
+          kycRepositoryProvider.overrideWithValue(MockKycRepository()),
+        ],
+        child: const T9AApp(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 100));
 
     final BuildContext rootContext = tester.element(find.byType(MaterialApp));
