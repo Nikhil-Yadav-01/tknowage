@@ -10,6 +10,7 @@ import 'package:tknowage/core/storage/token_storage.dart';
 import 'package:tknowage/features/auth/data/repositories/http_auth_repository.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/domain/models/signup_form_state.dart';
+import 'package:tknowage/features/auth/domain/models/verification_progress.dart';
 
 class CapturedRequest {
   final String method;
@@ -349,6 +350,96 @@ void main() {
 
       expect(user.isPhoneVerified, true);
       expect(user.isKycVerified, false);
+    });
+
+    test('login parses JWT userId claim and live Profile nested profile & kyc.Status 0/1/2/null', () async {
+      String makeFakeJwt(Map<String, dynamic> claims) {
+        final header = base64Url.encode(utf8.encode(jsonEncode({'alg': 'HS256'})));
+        final payload = base64Url.encode(utf8.encode(jsonEncode(claims)));
+        return '$header.$payload.sig';
+      }
+
+      final jwt = makeFakeJwt({
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier':
+            '2022',
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress':
+            'live@example.com',
+        'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': 'Reader',
+      });
+
+      dynamic kycPayload = {'Status': 0, 'Remark': 'Un-Approved'};
+
+      adapter.onRequest = (options) async {
+        if (options.path == ApiEndpoints.login) {
+          return jsonResponse({
+            'status': 200,
+            'data': {'token': jwt},
+          });
+        }
+        if (options.path == ApiEndpoints.profile) {
+          return jsonResponse({
+            'status': 200,
+            'data': {
+              'profile': {
+                'Name': 'Live Tester',
+                'Email': 'live@example.com',
+                'Role': 'Reader',
+                'Mobile': '9455366424',
+                'profileimg': 'https://cdn.example.com/a.jpg',
+                'ReferralCode': 'REF2022',
+              },
+              'kyc': kycPayload,
+              'walletBalance': 0,
+            },
+          });
+        }
+        throw StateError('Unexpected path ${options.path}');
+      };
+
+      // 1. Pending (Status: 0)
+      final pendingUser = await repository.loginWithUsernameOrEmail(
+        usernameOrEmail: '9455366424',
+        password: 'Test@123',
+      );
+      expect(pendingUser.id, '2022');
+      expect(pendingUser.name, 'Live Tester');
+      expect(pendingUser.phoneNumber, '9455366424');
+      expect(pendingUser.profileImageUrl, 'https://cdn.example.com/a.jpg');
+      expect(pendingUser.isPhoneVerified, isTrue);
+      expect(pendingUser.isKycVerified, isFalse);
+      expect(
+        pendingUser.verificationProgress?.serverKycStatus,
+        ServerKycStatus.pending,
+      );
+      expect(pendingUser.verificationProgress?.kycRemark, 'Un-Approved');
+
+      // 2. Fresh user (kyc: null)
+      kycPayload = null;
+      final freshProfile = await repository.fetchProfile();
+      expect(
+        freshProfile.verificationProgress?.serverKycStatus,
+        ServerKycStatus.notSubmitted,
+      );
+      expect(freshProfile.isKycVerified, isFalse);
+
+      // 3. Approved (Status: 1)
+      kycPayload = {'Status': 1, 'Remark': 'Approved'};
+      final approvedProfile = await repository.fetchProfile();
+      expect(
+        approvedProfile.verificationProgress?.serverKycStatus,
+        ServerKycStatus.approved,
+      );
+      expect(approvedProfile.isKycVerified, isTrue);
+
+      // 4. Rejected (Status: 2)
+      kycPayload = {'Status': 2, 'Remark': 'Blurry Aadhaar'};
+      final rejectedProfile = await repository.fetchProfile();
+      expect(
+        rejectedProfile.verificationProgress?.serverKycStatus,
+        ServerKycStatus.rejected,
+      );
+      expect(rejectedProfile.verificationProgress?.kycRemark, 'Blurry Aadhaar');
+      expect(rejectedProfile.isKycVerified, isFalse);
     });
   });
 }

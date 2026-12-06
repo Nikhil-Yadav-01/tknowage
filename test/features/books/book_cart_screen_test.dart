@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/domain/models/verification_progress.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/books/data/repositories/cart_repository_provider.dart';
 import 'package:tknowage/features/books/data/repositories/mock_cart_repository.dart';
 import 'package:tknowage/features/books/domain/models/cart_feed_data.dart';
@@ -213,5 +217,61 @@ void main() {
       expect(find.byType(EmptyView), findsOneWidget);
       expect(find.text('Your Cart is Empty'), findsOneWidget);
     });
+
+    testWidgets('blocks Proceed to Checkout for pending KYC user with verification dialog',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authSessionProvider.overrideWith(_PendingSessionNotifier.new),
+            cartRepositoryProvider.overrideWithValue(MockCartRepository()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookCartScreen(
+              bookTitle: 'Atomic Habits',
+              price: 15.0,
+              isRental: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('KYC Approval Pending'), findsOneWidget);
+
+      await tester.tap(find.textContaining('Proceed to Checkout'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('View KYC Status'), findsWidgets);
+    });
   });
+}
+
+class _PendingSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_pending',
+          name: 'Pending User',
+          email: 'pending@example.com',
+          phoneNumber: '9455366424',
+          token: 'jwt_pending',
+          isPhoneVerified: true,
+          isKycVerified: false,
+          verificationProgress: VerificationProgress(
+            isPhoneVerified: true,
+            isAadhaarCompleted: true,
+            isBankDetailsAdded: true,
+            serverKycStatus: ServerKycStatus.pending,
+            kycRemark: 'Un-Approved',
+          ),
+        ),
+        isGuest: false,
+      );
 }

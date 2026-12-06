@@ -152,5 +152,71 @@ void main() {
         throwsA(isA<ValidationFailure>()),
       );
     });
+
+    test('submitFullKyc allows optional PAN & Bank omitted (Aadhaar-only submission)', () async {
+      const aadhaarOnlyDto = KycSubmissionDto(
+        fullName: 'Rohan Verma',
+        aadhaarNumber: '123456789012',
+        panNumber: '',
+        bankName: '',
+        ifscCode: '',
+        accountNumber: '',
+        accountHolderName: '',
+        aadhaarFrontImagePath: '',
+        aadhaarBackImagePath: '',
+        panImagePath: '',
+      );
+
+      final result = await repository.submitFullKyc(
+        KycSubmissionDto(
+          fullName: aadhaarOnlyDto.fullName,
+          aadhaarNumber: aadhaarOnlyDto.aadhaarNumber,
+          panNumber: '',
+          bankName: '',
+          ifscCode: '',
+          accountNumber: '',
+          accountHolderName: '',
+          aadhaarFrontImagePath: frontFile.path,
+          aadhaarBackImagePath: backFile.path,
+          panImagePath: '',
+        ),
+      );
+
+      expect(result, isTrue);
+      // Only 2 uploads (Aadhaar Front + Back; PAN skipped)
+      expect(
+        adapter.requests.where((r) => r.path == ApiEndpoints.uploadImages).length,
+        2,
+      );
+      final body = adapter.lastBodyText ?? '';
+      expect(body, contains('name="FullName"'));
+      expect(body, contains('name="AadhaarNumber"'));
+      expect(body, contains('name="AadhaarFrontImage"'));
+      expect(body, contains('name="AadhaarBackImage"'));
+      expect(body, isNot(contains('name="PANNumber"')));
+      expect(body, isNot(contains('name="PANImage"')));
+      expect(body, isNot(contains('name="bankname"')));
+      expect(body, isNot(contains('name="ifceCode"')));
+    });
+
+    test('submitFullKyc validates partial Bank details if any bank field is entered', () async {
+      final partialBankDto = KycSubmissionDto(
+        fullName: 'Rohan Verma',
+        aadhaarNumber: '123456789012',
+        panNumber: '',
+        bankName: 'HDFC Bank',
+        ifscCode: '',
+        accountNumber: '',
+        accountHolderName: '',
+        aadhaarFrontImagePath: frontFile.path,
+        aadhaarBackImagePath: backFile.path,
+        panImagePath: '',
+      );
+
+      await expectLater(
+        () => repository.submitFullKyc(partialBankDto),
+        throwsA(isA<ValidationFailure>()),
+      );
+    });
   });
 }

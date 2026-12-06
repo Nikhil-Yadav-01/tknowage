@@ -5,6 +5,9 @@ import 'package:tknowage/core/theme/app_theme.dart';
 import 'package:tknowage/features/address/data/repositories/address_repository_provider.dart';
 import 'package:tknowage/features/address/data/repositories/mock_address_repository.dart';
 import 'package:tknowage/features/address/domain/repositories/address_repository.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/books/data/repositories/checkout_repository_provider.dart';
 import 'package:tknowage/features/books/data/repositories/mock_checkout_repository.dart';
 import 'package:tknowage/features/books/domain/repositories/checkout_repository.dart';
@@ -21,6 +24,7 @@ void main() {
   }) {
     return ProviderScope(
       overrides: [
+        authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
         checkoutRepositoryProvider.overrideWithValue(
           checkoutRepository ?? MockCheckoutRepository(),
         ),
@@ -186,4 +190,20 @@ void main() {
       expect(find.text('Confirm & Place Order (₹105)'), findsOneWidget);
     });
   });
+}
+
+class _TestVerifiedSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_verified',
+          name: 'Verified Tester',
+          email: 'verified@example.com',
+          phoneNumber: '9876543210',
+          token: 'jwt_verified',
+          isPhoneVerified: true,
+          isKycVerified: true,
+        ),
+        isGuest: false,
+      );
 }

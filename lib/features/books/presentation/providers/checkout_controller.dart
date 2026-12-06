@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../../auth/domain/policies/verification_policy.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../data/repositories/checkout_repository_provider.dart';
 import '../../domain/models/checkout_order.dart';
 
@@ -27,6 +30,18 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
     String paymentMethod = 'Razorpay',
     String? paymentId,
   }) async {
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canCheckout(authUser)) {
+      final failure = ValidationFailure(
+        VerificationPolicy.restrictionMessageFor(
+          authUser,
+          actionLabel: 'complete checkout',
+        ),
+      );
+      state = AsyncError(failure, StackTrace.current);
+      throw failure;
+    }
+
     state = const AsyncLoading();
     try {
       final repository = ref.read(checkoutRepositoryProvider);

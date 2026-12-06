@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/domain/models/auth_session.dart';
 import '../../features/auth/domain/models/auth_user.dart';
 import '../../features/auth/domain/models/otp_verification_state.dart';
+import '../../features/auth/domain/policies/verification_policy.dart';
 import '../../core/utils/app_validators.dart';
 import '../storage/auth_flow_stage.dart';
 import '../storage/local_storage.dart';
@@ -44,22 +45,12 @@ class RouteGuards {
       ValueNotifier<AuthSession>(AuthSession.unauthenticated);
 
   static AuthFlowStage deriveStageFromUser(AuthUser? user) {
-    if (user == null) {
-      return LocalStorage.hasCompletedOnboarding
-          ? AuthFlowStage.unauthenticated
-          : AuthFlowStage.onboarding;
-    }
-    if (user.isPhoneVerified && user.isKycVerified) {
-      return AuthFlowStage.fullyAuthorized;
-    }
-    if (user.isPhoneVerified) {
-      return AuthFlowStage.phoneOtpVerified;
-    }
-    if (allowAuthenticatedSignupCompletion ||
-        LocalStorage.hasPendingSignupWelcome) {
-      return AuthFlowStage.authenticatedPendingWelcome;
-    }
-    return AuthFlowStage.authenticated;
+    return VerificationPolicy.resolveFlowStage(
+      user,
+      allowSignupCompletion:
+          allowAuthenticatedSignupCompletion || LocalStorage.hasPendingSignupWelcome,
+      hasCompletedOnboarding: LocalStorage.hasCompletedOnboarding,
+    );
   }
 
   /// Updates the active session and triggers GoRouter redirect re-evaluation.
@@ -151,24 +142,13 @@ class RouteGuards {
   }
 
   static AuthFlowStage _effectiveAuthStage(AuthUser user) {
-    if (!user.isPhoneVerified &&
-        (allowAuthenticatedSignupCompletion ||
-            LocalStorage.hasPendingSignupWelcome)) {
-      return AuthFlowStage.authenticatedPendingWelcome;
-    }
-    final base = currentStage.isAuthenticated
-        ? currentStage
-        : deriveStageFromUser(user);
-    if (!user.isPhoneVerified && base.isPhoneOtpVerified) {
-      return AuthFlowStage.authenticated;
-    }
-    if (!user.isKycVerified && base == AuthFlowStage.fullyAuthorized) {
-      return AuthFlowStage.phoneOtpVerified;
-    }
-    if (user.isPhoneVerified && user.isKycVerified) {
-      return AuthFlowStage.fullyAuthorized;
-    }
-    return base;
+    return VerificationPolicy.resolveFlowStage(
+      user,
+      localStage: currentStage.isAuthenticated ? currentStage : null,
+      allowSignupCompletion:
+          allowAuthenticatedSignupCompletion || LocalStorage.hasPendingSignupWelcome,
+      hasCompletedOnboarding: LocalStorage.hasCompletedOnboarding,
+    );
   }
 
   /// Route redirection callback for GoRouter.
@@ -249,6 +229,36 @@ class RouteGuards {
           AppRoutes.kycDocument,
         };
         return allowed.contains(location) ? null : AppRoutes.kycBankDetails;
+
+      case AuthFlowStage.homeLimited:
+        if (authOnlyRoutes.contains(location)) {
+          final fromParam = state.uri.queryParameters['from'];
+          if (fromParam != null && fromParam.isNotEmpty) {
+            final decodedFrom = Uri.decodeComponent(fromParam);
+            if (decodedFrom.startsWith('/') &&
+                !authOnlyRoutes.contains(decodedFrom)) {
+              if (decodedFrom == AppRoutes.bookCheckout &&
+                  !VerificationPolicy.canCheckout(user)) {
+                return AppRoutes.bookCart;
+              }
+              if (decodedFrom == AppRoutes.addBook &&
+                  !VerificationPolicy.canListBook(user)) {
+                return AppRoutes.myBooks;
+              }
+              return decodedFrom;
+            }
+          }
+          return AppRoutes.home;
+        }
+        if (location == AppRoutes.bookCheckout &&
+            !VerificationPolicy.canCheckout(user)) {
+          return AppRoutes.bookCart;
+        }
+        if (location == AppRoutes.addBook &&
+            !VerificationPolicy.canListBook(user)) {
+          return AppRoutes.myBooks;
+        }
+        return null;
 
       case AuthFlowStage.fullyAuthorized:
         if (authOnlyRoutes.contains(location)) {

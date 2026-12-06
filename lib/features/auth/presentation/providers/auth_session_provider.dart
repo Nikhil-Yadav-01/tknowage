@@ -5,8 +5,11 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_flow_stage.dart';
 import '../../../../core/storage/local_storage.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../data/repositories/auth_repository_provider.dart';
 import '../../domain/models/auth_session.dart';
 import '../../domain/models/auth_user.dart';
+import '../../domain/models/verification_progress.dart';
+import '../../domain/policies/verification_policy.dart';
 
 /// Riverpod Notifier controlling the active application session and encrypted
 /// single-user token/stage lifecycle.
@@ -19,12 +22,23 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
 
     if (savedUser != null && savedToken != null && savedToken.isNotEmpty) {
       final stage = tokenStorage.resolveResumableStage(savedUser);
+      final progress = VerificationPolicy.effectiveProgress(savedUser).copyWith(
+        isPhoneVerified: savedUser.isPhoneVerified || stage.isPhoneOtpVerified,
+      );
       final hydratedUser = savedUser.copyWith(
         isPhoneVerified: savedUser.isPhoneVerified || stage.isPhoneOtpVerified,
-        isKycVerified: savedUser.isKycVerified || stage.isBankDetailsSubmitted,
+        isKycVerified:
+            progress.serverKycStatus == ServerKycStatus.approved ||
+                stage.isFullTransactionAuthorized,
+        verificationProgress: savedUser.verificationProgress ?? progress,
       );
       final session = AuthSession(user: hydratedUser, isGuest: false);
-      RouteGuards.updateSession(session, stage: stage);
+      RouteGuards.currentStage = stage;
+      if (RouteGuards.sessionListenable.value != session) {
+        Future.microtask(() {
+          RouteGuards.updateSession(session, stage: stage);
+        });
+      }
       return session;
     }
 
@@ -48,14 +62,38 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
       await tokenStorage.clearKycDraft();
     }
 
+    final mergedUser = tokenStorage.applyCachedVerification(user);
     final targetStage = initialStage ??
-        (LocalStorage.hasPendingSignupWelcome && !user.isPhoneVerified
-            ? AuthFlowStage.authenticatedPendingWelcome
-            : tokenStorage.resolveResumableStage(user));
+        VerificationPolicy.resolveFlowStage(
+          mergedUser,
+          localStage: tokenStorage.getFlowStageForUser(mergedUser),
+          allowSignupCompletion: LocalStorage.hasPendingSignupWelcome,
+          hasCompletedOnboarding: LocalStorage.hasCompletedOnboarding,
+        );
 
-    final normalizedUser = user.copyWith(
-      isPhoneVerified: user.isPhoneVerified || targetStage.isPhoneOtpVerified,
-      isKycVerified: user.isKycVerified || targetStage.isBankDetailsSubmitted,
+    final effectiveProgress = VerificationPolicy.effectiveProgress(mergedUser);
+    final syncedProgress = effectiveProgress.copyWith(
+      isPhoneVerified:
+          effectiveProgress.isPhoneVerified || targetStage.isPhoneOtpVerified,
+      isAadhaarCompleted:
+          effectiveProgress.isAadhaarCompleted || targetStage.isAadhaarVerified,
+      isBankDetailsAdded: effectiveProgress.isBankDetailsAdded ||
+          (targetStage.isFullTransactionAuthorized &&
+              !effectiveProgress.isBankDetailsSkipped),
+      serverKycStatus: targetStage == AuthFlowStage.fullyAuthorized &&
+              effectiveProgress.serverKycStatus == ServerKycStatus.notSubmitted
+          ? ServerKycStatus.approved
+          : effectiveProgress.serverKycStatus,
+    );
+
+    final normalizedUser = mergedUser.copyWith(
+      isPhoneVerified:
+          mergedUser.isPhoneVerified || targetStage.isPhoneOtpVerified,
+      isKycVerified:
+          syncedProgress.serverKycStatus == ServerKycStatus.approved ||
+              targetStage.isFullTransactionAuthorized,
+      verificationProgress:
+          mergedUser.verificationProgress != null ? syncedProgress : null,
     );
 
     final newSession = AuthSession(user: normalizedUser, isGuest: false);
@@ -72,6 +110,8 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
         token: normalizedUser.token!,
         user: normalizedUser,
       );
+    } else {
+      await tokenStorage.updateAuthUser(normalizedUser);
     }
     await tokenStorage.setFlowStage(user: normalizedUser, stage: targetStage);
     RouteGuards.updateSession(newSession, stage: targetStage);
@@ -90,9 +130,33 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
         ? baseUser
         : baseUser.copyWith(token: state.user?.token);
 
+    final baseProgress = preserved.verificationProgress ??
+        VerificationPolicy.effectiveProgress(preserved);
+    final syncedProgress = baseProgress.copyWith(
+      isPhoneVerified: baseProgress.isPhoneVerified || stage.isPhoneOtpVerified,
+      isAadhaarCompleted:
+          baseProgress.isAadhaarCompleted || stage.isAadhaarVerified,
+      isPanCompleted: baseProgress.isPanCompleted ||
+          (stage.isPanVerified && !baseProgress.isPanSkipped),
+      isBankDetailsAdded: baseProgress.isBankDetailsAdded ||
+          (stage.isFullTransactionAuthorized &&
+              !baseProgress.isBankDetailsSkipped),
+      serverKycStatus: stage == AuthFlowStage.fullyAuthorized &&
+              baseProgress.serverKycStatus == ServerKycStatus.notSubmitted
+          ? ServerKycStatus.approved
+          : (stage == AuthFlowStage.homeLimited &&
+                  baseProgress.serverKycStatus == ServerKycStatus.notSubmitted
+              ? ServerKycStatus.pending
+              : baseProgress.serverKycStatus),
+    );
+
     final syncedUser = preserved.copyWith(
       isPhoneVerified: stage.isPhoneOtpVerified,
-      isKycVerified: stage.isBankDetailsSubmitted,
+      isKycVerified: stage.isFullTransactionAuthorized ||
+          (stage == AuthFlowStage.homeLimited &&
+              syncedProgress.serverKycStatus == ServerKycStatus.approved &&
+              syncedProgress.isBankDetailsAdded),
+      verificationProgress: syncedProgress,
     );
 
     if (stage != AuthFlowStage.authenticatedPendingWelcome) {
@@ -116,29 +180,85 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
     AuthFlowStage? stage,
   }) async {
     final tokenStorage = ref.read(tokenStorageProvider);
-    final preserved = updatedUser.token?.isNotEmpty == true
+    final withToken = updatedUser.token?.isNotEmpty == true
         ? updatedUser
         : updatedUser.copyWith(token: state.user?.token);
-    final resolvedStage = stage ??
-        (preserved.isPhoneVerified && preserved.isKycVerified
-            ? AuthFlowStage.fullyAuthorized
-            : preserved.isPhoneVerified
-                ? (tokenStorage.getFlowStageForUser(preserved).isPhoneOtpVerified
-                    ? tokenStorage.getFlowStageForUser(preserved)
-                    : AuthFlowStage.phoneOtpVerified)
-                : AuthFlowStage.authenticated);
+    final withProgress = (withToken.verificationProgress == null &&
+            state.user?.verificationProgress != null)
+        ? withToken.copyWith(
+            verificationProgress: state.user!.verificationProgress!.copyWith(
+              isPhoneVerified: withToken.isPhoneVerified ||
+                  state.user!.verificationProgress!.isPhoneVerified,
+            ),
+          )
+        : withToken;
 
-    if (preserved.isPhoneVerified) {
+    final resolvedStage = stage ??
+        VerificationPolicy.resolveFlowStage(
+          withProgress,
+          localStage: tokenStorage.getFlowStageForUser(withProgress),
+          allowSignupCompletion: RouteGuards.allowAuthenticatedSignupCompletion,
+          hasCompletedOnboarding: LocalStorage.hasCompletedOnboarding,
+        );
+
+    final progress = VerificationPolicy.effectiveProgress(withProgress);
+    final syncedUser = withProgress.copyWith(
+      isPhoneVerified:
+          withProgress.isPhoneVerified || resolvedStage.isPhoneOtpVerified,
+      isKycVerified: progress.serverKycStatus == ServerKycStatus.approved ||
+          resolvedStage.isFullTransactionAuthorized,
+      verificationProgress: withProgress.verificationProgress,
+    );
+
+    if (syncedUser.isPhoneVerified) {
       RouteGuards.allowAuthenticatedSignupCompletion = false;
       await LocalStorage.setPendingSignupWelcome(false);
     }
 
-    final newSession = AuthSession(user: preserved, isGuest: false);
+    final newSession = AuthSession(user: syncedUser, isGuest: false);
     state = newSession;
 
-    await tokenStorage.updateAuthUser(preserved);
-    await tokenStorage.setFlowStage(user: preserved, stage: resolvedStage);
+    await tokenStorage.updateAuthUser(syncedUser);
+    await tokenStorage.setFlowStage(user: syncedUser, stage: resolvedStage);
     RouteGuards.updateSession(newSession, stage: resolvedStage);
+  }
+
+  /// Re-fetches `GET /api/Auth/Profile` for the active user so Home, Profile,
+  /// KYC Status, and transaction gates reflect live server verification changes.
+  Future<AuthUser?> refreshProfileFromServer({
+    bool clearErrorSilently = true,
+  }) async {
+    final currentUser = state.user;
+    if (currentUser == null) return null;
+
+    final tokenStorage = ref.read(tokenStorageProvider);
+    final token = (currentUser.token != null && currentUser.token!.isNotEmpty)
+        ? currentUser.token
+        : tokenStorage.getAuthToken();
+    if (token == null || token.isEmpty) return null;
+
+    ref.read(apiClientProvider).setAuthToken(token);
+
+    try {
+      final fetched = await ref.read(authRepositoryProvider).fetchProfile();
+      final hydrated = fetched.copyWith(
+        id: fetched.id.isNotEmpty ? fetched.id : currentUser.id,
+        name: fetched.name.isNotEmpty ? fetched.name : currentUser.name,
+        email: fetched.email.isNotEmpty ? fetched.email : currentUser.email,
+        phoneNumber: fetched.phoneNumber.isNotEmpty
+            ? fetched.phoneNumber
+            : currentUser.phoneNumber,
+        token: token,
+      );
+      final merged = tokenStorage.applyCachedVerification(hydrated);
+      await updateUser(merged);
+      return state.user ?? merged;
+    } catch (_) {
+      if (clearErrorSilently) {
+        return null;
+      }
+      rethrow;
+    }
   }
 
   /// Switches to guest browsing mode (only via "Continue as Guest" on Login)

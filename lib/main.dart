@@ -9,6 +9,8 @@ import 'core/storage/auth_flow_stage.dart';
 import 'core/storage/local_storage.dart';
 import 'core/storage/token_storage.dart';
 import 'features/auth/domain/models/auth_session.dart';
+import 'features/auth/domain/models/verification_progress.dart';
+import 'features/auth/domain/policies/verification_policy.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,9 +25,15 @@ Future<void> main() async {
   final savedUser = TokenStorage.instance.getAuthUser();
   if (token != null && token.isNotEmpty && savedUser != null) {
     final stage = TokenStorage.instance.resolveResumableStage(savedUser);
+    final progress = VerificationPolicy.effectiveProgress(savedUser).copyWith(
+      isPhoneVerified: savedUser.isPhoneVerified || stage.isPhoneOtpVerified,
+    );
     final hydratedUser = savedUser.copyWith(
       isPhoneVerified: savedUser.isPhoneVerified || stage.isPhoneOtpVerified,
-      isKycVerified: savedUser.isKycVerified || stage.isBankDetailsSubmitted,
+      isKycVerified:
+          progress.serverKycStatus == ServerKycStatus.approved ||
+              stage.isFullTransactionAuthorized,
+      verificationProgress: savedUser.verificationProgress ?? progress,
     );
     RouteGuards.updateSession(
       AuthSession(user: hydratedUser, isGuest: false),

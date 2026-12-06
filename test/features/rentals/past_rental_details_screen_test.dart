@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/rentals/data/repositories/mock_rentals_repository.dart';
 import 'package:tknowage/features/rentals/data/repositories/rentals_repository_provider.dart';
 import 'package:tknowage/features/rentals/domain/repositories/rentals_repository.dart';
@@ -47,12 +50,29 @@ class FailingPastRentalsRepository extends MockRentalsRepository {
   }
 }
 
+class _TestVerifiedSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_verified',
+          name: 'Verified Renter',
+          email: 'renter@example.com',
+          phoneNumber: '9876543210',
+          token: 'jwt_verified',
+          isPhoneVerified: true,
+          isKycVerified: true,
+        ),
+        isGuest: false,
+      );
+}
+
 Widget createPastRentalDetailsScreenTestApp({
   required RentalsRepository repository,
   String bookTitle = 'The Psychology of Money',
 }) {
   return ProviderScope(
     overrides: [
+      authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
       rentalsRepositoryProvider.overrideWithValue(repository),
     ],
     child: MaterialApp(

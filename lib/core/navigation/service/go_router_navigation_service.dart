@@ -154,7 +154,7 @@ class GoRouterNavigationService implements AppNavigationService {
     }
 
     if (currentPath == AppRoutes.kycVerificationStatus) {
-      if (RouteGuards.currentStage == AuthFlowStage.fullyAuthorized) {
+      if (RouteGuards.currentStage.canAccessHome) {
         toHome(context, clearStack: true);
       } else {
         toProfile(context);
@@ -163,7 +163,7 @@ class GoRouterNavigationService implements AppNavigationService {
     }
 
     if (currentPath.startsWith('/kyc')) {
-      if (RouteGuards.currentStage == AuthFlowStage.fullyAuthorized) {
+      if (RouteGuards.currentStage.canAccessHome) {
         toProfile(context);
       } else {
         SystemNavigator.pop();

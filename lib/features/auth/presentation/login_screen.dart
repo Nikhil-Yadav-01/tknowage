@@ -96,6 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
         AppNavigator.toKycBankDetails(context);
         return;
+      case AuthFlowStage.homeLimited:
       case AuthFlowStage.fullyAuthorized:
       case AuthFlowStage.onboarding:
       case AuthFlowStage.unauthenticated:

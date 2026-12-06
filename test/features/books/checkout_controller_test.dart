@@ -1,15 +1,36 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/domain/models/verification_progress.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/books/data/repositories/checkout_repository_provider.dart';
 import 'package:tknowage/features/books/data/repositories/mock_checkout_repository.dart';
 import 'package:tknowage/features/books/presentation/providers/checkout_controller.dart';
+
+class _TestVerifiedSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_verified',
+          name: 'Verified Tester',
+          email: 'verified@example.com',
+          phoneNumber: '9876543210',
+          token: 'jwt_verified',
+          isPhoneVerified: true,
+          isKycVerified: true,
+        ),
+        isGuest: false,
+      );
+}
 
 void main() {
   group('CheckoutController Tests', () {
     test('initial state is null', () {
       final container = ProviderContainer(
         overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
           checkoutRepositoryProvider.overrideWithValue(MockCheckoutRepository()),
         ],
       );
@@ -22,6 +43,7 @@ void main() {
     test('placeOrder successfully creates order and updates state', () async {
       final container = ProviderContainer(
         overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
           checkoutRepositoryProvider.overrideWithValue(MockCheckoutRepository()),
         ],
       );
@@ -46,6 +68,7 @@ void main() {
     test('reset clears order state back to null', () async {
       final container = ProviderContainer(
         overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
           checkoutRepositoryProvider.overrideWithValue(MockCheckoutRepository()),
         ],
       );
@@ -70,6 +93,7 @@ void main() {
     test('transitions to AsyncError when repository throws', () async {
       final container = ProviderContainer(
         overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
           checkoutRepositoryProvider.overrideWithValue(
             MockCheckoutRepository(shouldThrow: true),
           ),
@@ -91,5 +115,50 @@ void main() {
         throwsA(isA<ServerFailure>()),
       );
     });
+
+    test('placeOrder throws ValidationFailure when user KYC is pending approval', () async {
+      final container = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith(_TestPendingSessionNotifier.new),
+          checkoutRepositoryProvider.overrideWithValue(MockCheckoutRepository()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(checkoutControllerProvider.notifier);
+      expect(
+        () => notifier.placeOrder(
+          bookTitle: 'Atomic Habits',
+          total: 105.0,
+          isRental: true,
+          fullName: 'Jane Doe',
+          mobile: '9876543210',
+          deliveryAddress: '123 Baker St',
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+    });
   });
+}
+
+class _TestPendingSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_pending',
+          name: 'Pending Tester',
+          email: 'pending@example.com',
+          phoneNumber: '9455366424',
+          token: 'jwt_pending',
+          isPhoneVerified: true,
+          isKycVerified: false,
+          verificationProgress: VerificationProgress(
+            isPhoneVerified: true,
+            isAadhaarCompleted: true,
+            isBankDetailsAdded: true,
+            serverKycStatus: ServerKycStatus.pending,
+          ),
+        ),
+        isGuest: false,
+      );
 }

@@ -31,9 +31,19 @@ class KycSubmissionDraft {
     this.accountHolderName = '',
   });
 
-  List<String> get missingDocumentsAndFields {
+  bool get hasPanDetails =>
+      panNumber.trim().length == 10 &&
+      panImagePath != null &&
+      panImagePath!.trim().isNotEmpty;
+
+  bool get hasBankDetails =>
+      bankName.trim().isNotEmpty &&
+      ifscCode.trim().isNotEmpty &&
+      accountNumber.trim().isNotEmpty &&
+      accountHolderName.trim().isNotEmpty;
+
+  List<String> get missingMandatoryAadhaarItems {
     final missing = <String>[];
-    if (fullName.trim().isEmpty) missing.add('Full Name');
     if (aadhaarNumber.trim().length != 12) missing.add('12-digit Aadhaar Number');
     if (aadhaarFrontImagePath == null || aadhaarFrontImagePath!.isEmpty) {
       missing.add('Aadhaar Front Image');
@@ -41,29 +51,61 @@ class KycSubmissionDraft {
     if (aadhaarBackImagePath == null || aadhaarBackImagePath!.isEmpty) {
       missing.add('Aadhaar Back Image');
     }
-    if (panNumber.trim().length != 10) missing.add('10-character PAN Number');
-    if (panImagePath == null || panImagePath!.isEmpty) {
-      missing.add('PAN Card Image');
-    }
-    if (bankName.trim().isEmpty) missing.add('Bank Name');
-    if (ifscCode.trim().isEmpty) missing.add('IFSC Code');
-    if (accountNumber.trim().isEmpty) missing.add('Account Number');
-    if (accountHolderName.trim().isEmpty) missing.add('Account Holder Name');
     return missing;
   }
 
-  KycSubmissionDto toDto() {
+  List<String> missingItemsForSubmission({
+    String? fallbackFullName,
+    bool includeBankDetails = true,
+  }) {
+    final missing = <String>[...missingMandatoryAadhaarItems];
+    final resolvedName = _resolveFullName(fallbackFullName);
+    if (resolvedName.isEmpty) {
+      missing.add('Full Name');
+    }
+
+    final hasAnyPan = panNumber.trim().isNotEmpty ||
+        (panImagePath != null && panImagePath!.trim().isNotEmpty);
+    if (hasAnyPan) {
+      if (panNumber.trim().length != 10) missing.add('10-character PAN Number');
+      if (panImagePath == null || panImagePath!.isEmpty) {
+        missing.add('PAN Card Image');
+      }
+    }
+
+    if (includeBankDetails) {
+      if (bankName.trim().isEmpty) missing.add('Bank Name');
+      if (ifscCode.trim().isEmpty) missing.add('IFSC Code');
+      if (accountNumber.trim().isEmpty) missing.add('Account Number');
+      if (accountHolderName.trim().isEmpty) missing.add('Account Holder Name');
+    }
+    return missing;
+  }
+
+  List<String> get missingDocumentsAndFields => missingItemsForSubmission();
+
+  String _resolveFullName(String? fallbackFullName) {
+    if (fullName.trim().isNotEmpty) return fullName.trim();
+    if (accountHolderName.trim().isNotEmpty) return accountHolderName.trim();
+    return (fallbackFullName ?? '').trim();
+  }
+
+  KycSubmissionDto toDto({
+    String? fallbackFullName,
+    bool includePanDetails = true,
+    bool includeBankDetails = true,
+  }) {
     return KycSubmissionDto(
-      fullName: fullName.trim(),
+      fullName: _resolveFullName(fallbackFullName),
       aadhaarNumber: aadhaarNumber.trim(),
-      panNumber: panNumber.trim().toUpperCase(),
-      bankName: bankName.trim(),
-      ifscCode: ifscCode.trim().toUpperCase(),
-      accountNumber: accountNumber.trim(),
-      accountHolderName: accountHolderName.trim(),
+      panNumber: includePanDetails ? panNumber.trim().toUpperCase() : '',
+      bankName: includeBankDetails ? bankName.trim() : '',
+      ifscCode: includeBankDetails ? ifscCode.trim().toUpperCase() : '',
+      accountNumber: includeBankDetails ? accountNumber.trim() : '',
+      accountHolderName: includeBankDetails ? accountHolderName.trim() : '',
       aadhaarFrontImagePath: aadhaarFrontImagePath ?? '',
       aadhaarBackImagePath: aadhaarBackImagePath ?? '',
-      panImagePath: panImagePath ?? '',
+      panImagePath: includePanDetails ? (panImagePath ?? '') : '',
     );
   }
 
@@ -74,6 +116,7 @@ class KycSubmissionDraft {
     String? aadhaarBackImagePath,
     String? panNumber,
     String? panImagePath,
+    bool clearPanImagePath = false,
     String? bankName,
     String? ifscCode,
     String? accountNumber,
@@ -86,7 +129,8 @@ class KycSubmissionDraft {
           aadhaarFrontImagePath ?? this.aadhaarFrontImagePath,
       aadhaarBackImagePath: aadhaarBackImagePath ?? this.aadhaarBackImagePath,
       panNumber: panNumber ?? this.panNumber,
-      panImagePath: panImagePath ?? this.panImagePath,
+      panImagePath:
+          clearPanImagePath ? null : (panImagePath ?? this.panImagePath),
       bankName: bankName ?? this.bankName,
       ifscCode: ifscCode ?? this.ifscCode,
       accountNumber: accountNumber ?? this.accountNumber,
@@ -172,6 +216,27 @@ class KycSubmissionDraftController extends Notifier<KycSubmissionDraft> {
       fullName: fullName,
       panNumber: panNumber,
       panImagePath: panImagePath,
+    );
+    _persistDraft();
+  }
+
+  void clearPanDetails({String? fallbackFullName}) {
+    state = state.copyWith(
+      fullName: state.fullName.trim().isNotEmpty
+          ? state.fullName
+          : (fallbackFullName ?? ''),
+      panNumber: '',
+      clearPanImagePath: true,
+    );
+    _persistDraft();
+  }
+
+  void clearBankDetails() {
+    state = state.copyWith(
+      bankName: '',
+      ifscCode: '',
+      accountNumber: '',
+      accountHolderName: '',
     );
     _persistDraft();
   }

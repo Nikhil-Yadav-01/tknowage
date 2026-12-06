@@ -5,9 +5,12 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/custom_button.dart';
+import '../../../shared/presentation/components/verification_required_dialog.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../address/presentation/providers/saved_addresses_controller.dart';
 import '../../address/presentation/widgets/address_form_sheet.dart';
+import '../../auth/domain/policies/verification_policy.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../../wallet/data/repositories/fake_razorpay_repository.dart';
 import '../domain/models/checkout_order.dart';
 import 'providers/checkout_controller.dart';
@@ -74,6 +77,16 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
   }
 
   Future<void> _handleSubmit() async {
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canCheckout(authUser)) {
+      await showVerificationRequiredDialog(
+        context,
+        user: authUser,
+        actionLabel: 'complete checkout',
+      );
+      return;
+    }
+
     if (!formKey.currentState!.validate()) return;
 
     try {

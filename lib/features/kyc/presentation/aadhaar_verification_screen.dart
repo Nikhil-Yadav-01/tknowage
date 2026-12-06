@@ -7,6 +7,8 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/storage/auth_flow_stage.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../../auth/domain/models/verification_progress.dart';
+import '../../auth/domain/policies/verification_policy.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import 'providers/aadhaar_verification_controller.dart';
 import 'providers/kyc_submission_draft_controller.dart';
@@ -101,12 +103,25 @@ class _AadhaarVerificationScreenState
             frontImagePath: state.frontCardPath ?? '',
             backImagePath: state.backCardPath ?? '',
           );
-      await ref
-          .read(authSessionProvider.notifier)
-          .advanceFlowStage(AuthFlowStage.aadhaarVerified);
+      final currentUser = ref.read(authSessionProvider).user;
+      final progress = VerificationPolicy.effectiveProgress(currentUser);
+      final nextProgress = progress.copyWith(
+        isPhoneVerified: true,
+        isAadhaarCompleted: true,
+      );
+      final targetStage =
+          progress.serverKycStatus != ServerKycStatus.notSubmitted
+              ? AuthFlowStage.homeLimited
+              : AuthFlowStage.aadhaarVerified;
+      await ref.read(authSessionProvider.notifier).advanceFlowStage(
+            targetStage,
+            updatedUser: currentUser?.copyWith(
+              verificationProgress: nextProgress,
+            ),
+          );
       if (!mounted) return;
 
-      context.showSuccessSnackBar('Aadhaar details saved. Next: PAN verification');
+      context.showSuccessSnackBar('Aadhaar details saved. Next: Optional PAN verification');
       AppNavigator.toKycPan(context);
     } catch (e) {
       if (!mounted) return;
@@ -137,7 +152,7 @@ class _AadhaarVerificationScreenState
           const KycStepProgress(
             currentStep: 1,
             step1Label: 'Aadhaar',
-            step2Label: 'PAN & Bank',
+            step2Label: 'PAN & Bank (Optional)',
           ),
           const SizedBox(height: 30),
           Text(

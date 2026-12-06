@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
@@ -8,6 +10,7 @@ import '../../domain/models/auth_role.dart';
 import '../../domain/models/auth_user.dart';
 import '../../domain/models/referral_check_result.dart';
 import '../../domain/models/signup_form_state.dart';
+import '../../domain/models/verification_progress.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../dto/auth_dtos.dart';
 
@@ -72,14 +75,20 @@ class HttpAuthRepository implements AuthRepository {
       );
     }
 
+    final jwtClaims = _decodeJwtUserClaims(token);
     var isKycRejected = dto.isKycRejected;
     var user = dto.toDomain(
-      fallbackEmail: isPhoneLogin ? '' : normalizedIdentifier,
+      fallbackId: jwtClaims.userId ?? '',
+      fallbackEmail: jwtClaims.email ?? (isPhoneLogin ? '' : normalizedIdentifier),
       fallbackPhone: isPhoneLogin ? normalizedIdentifier : '',
     );
+    user = user.copyWith(
+      roleName: user.roleName ?? jwtClaims.roleName,
+      roleId: user.roleId ?? _fallbackRoleId(jwtClaims.roleName ?? ''),
+    );
 
-    // Best-effort profile enrichment using the fresh token so phoneNumber / image
-    // metadata are immediately up to date when /login omits optional fields.
+    // Best-effort profile enrichment using the fresh token so profile & KYC
+    // status (`data.profile`, `data.kyc`) are hydrated immediately on login.
     try {
       final profileResult = await _apiClient.get<AuthResponseDto>(
         endpoint: ApiEndpoints.profile,
@@ -96,6 +105,16 @@ class HttpAuthRepository implements AuthRepository {
         if (profileDto.isKycRejected) {
           isKycRejected = true;
         }
+        final baseProgress = user.verificationProgress ?? const VerificationProgress();
+        final mergedServerStatus =
+            profileDto.serverKycStatus != ServerKycStatus.notSubmitted
+                ? profileDto.serverKycStatus
+                : baseProgress.serverKycStatus;
+        final mergedPhoneVerified = profileDto.isPhoneVerified || user.isPhoneVerified;
+        final mergedKycVerified =
+            !isKycRejected && mergedServerStatus == ServerKycStatus.approved;
+        final mergedRoleName = profileDto.roleName ?? user.roleName;
+
         user = user.copyWith(
           id: (profileDto.userId?.isNotEmpty ?? false)
               ? profileDto.userId
@@ -109,14 +128,32 @@ class HttpAuthRepository implements AuthRepository {
           phoneNumber: (profileDto.mobile?.isNotEmpty ?? false)
               ? AppValidators.normalizeMobile10Digits(profileDto.mobile!)
               : user.phoneNumber,
-          roleId: profileDto.roleId ?? user.roleId,
-          roleName: profileDto.roleName ?? user.roleName,
+          roleId: profileDto.roleId ??
+              user.roleId ??
+              _fallbackRoleId(mergedRoleName ?? ''),
+          roleName: mergedRoleName,
           profileImageUrl: profileDto.profileImageUrl ?? user.profileImageUrl,
           isEmailVerified: profileDto.isEmailVerified || user.isEmailVerified,
-          isPhoneVerified: profileDto.isPhoneVerified || user.isPhoneVerified,
-          isKycVerified: isKycRejected
-              ? false
-              : (profileDto.isKycVerified || user.isKycVerified),
+          isPhoneVerified: mergedPhoneVerified,
+          isKycVerified: mergedKycVerified,
+          verificationProgress: VerificationProgress(
+            isPhoneVerified: mergedPhoneVerified,
+            isAadhaarCompleted:
+                mergedServerStatus != ServerKycStatus.notSubmitted ||
+                    baseProgress.isAadhaarCompleted,
+            isPanCompleted:
+                mergedServerStatus != ServerKycStatus.notSubmitted ||
+                    baseProgress.isPanCompleted,
+            isPanSkipped: baseProgress.isPanSkipped,
+            isBankDetailsAdded: profileDto.hasBankDetails ??
+                ((mergedServerStatus == ServerKycStatus.pending ||
+                        mergedServerStatus == ServerKycStatus.approved)
+                    ? true
+                    : baseProgress.isBankDetailsAdded),
+            isBankDetailsSkipped: baseProgress.isBankDetailsSkipped,
+            serverKycStatus: mergedServerStatus,
+            kycRemark: profileDto.kycRemark ?? baseProgress.kycRemark,
+          ),
         );
       }
     } catch (_) {
@@ -124,10 +161,21 @@ class HttpAuthRepository implements AuthRepository {
     }
 
     if (isKycRejected) {
-      await TokenStorage.instance.clearKycVerification(user);
-      return TokenStorage.instance.applyCachedVerification(user).copyWith(
-            isKycVerified: false,
-          );
+      await TokenStorage.instance.clearKycDraft();
+      final rejectedProgress =
+          (user.verificationProgress ?? const VerificationProgress()).copyWith(
+        isPhoneVerified: true,
+        isAadhaarCompleted: true,
+        isBankDetailsAdded: false,
+        serverKycStatus: ServerKycStatus.rejected,
+      );
+      return TokenStorage.instance.applyCachedVerification(
+        user.copyWith(
+          isPhoneVerified: true,
+          isKycVerified: false,
+          verificationProgress: rejectedProgress,
+        ),
+      );
     }
 
     return TokenStorage.instance.applyCachedVerification(user);
@@ -222,6 +270,7 @@ class HttpAuthRepository implements AuthRepository {
       roleName: authenticatedUser.roleName ?? data.userType,
       isPhoneVerified: false,
       isKycVerified: false,
+      verificationProgress: const VerificationProgress(),
     );
     await TokenStorage.instance.clearKycDraft();
     await TokenStorage.instance.setFlowStage(
@@ -328,13 +377,54 @@ class HttpAuthRepository implements AuthRepository {
       onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
     );
 
-    final user = dto.toDomain();
+    final jwtClaims = _decodeJwtUserClaims(_apiClient.authToken ?? '');
+    var user = dto.toDomain(
+      fallbackId: jwtClaims.userId ?? '',
+      fallbackEmail: jwtClaims.email ?? '',
+    );
+    user = user.copyWith(
+      token: _apiClient.authToken,
+      roleName: user.roleName ?? jwtClaims.roleName,
+      roleId: user.roleId ??
+          _fallbackRoleId(user.roleName ?? jwtClaims.roleName ?? ''),
+    );
     if (user.phoneNumber.isNotEmpty) {
       return user.copyWith(
         phoneNumber: AppValidators.normalizeMobile10Digits(user.phoneNumber),
       );
     }
     return user;
+  }
+
+  _JwtUserClaims _decodeJwtUserClaims(String token) {
+    final parts = token.trim().split('.');
+    if (parts.length < 2) return const _JwtUserClaims();
+    try {
+      final normalized = base64Url.normalize(parts[1]);
+      final decoded = jsonDecode(utf8.decode(base64Url.decode(normalized)));
+      if (decoded is! Map<String, dynamic>) return const _JwtUserClaims();
+      final userId = (decoded['nameidentifier'] ??
+              decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ??
+              decoded['sub'] ??
+              decoded['userId'])
+          ?.toString()
+          .trim();
+      final email = (decoded['email'] ??
+              decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'])
+          ?.toString()
+          .trim();
+      final roleName = (decoded['role'] ??
+              decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'])
+          ?.toString()
+          .trim();
+      return _JwtUserClaims(
+        userId: (userId != null && userId.isNotEmpty) ? userId : null,
+        email: (email != null && email.isNotEmpty) ? email : null,
+        roleName: (roleName != null && roleName.isNotEmpty) ? roleName : null,
+      );
+    } catch (_) {
+      return const _JwtUserClaims();
+    }
   }
 
   @override
@@ -517,4 +607,16 @@ class HttpAuthRepository implements AuthRepository {
         return null;
     }
   }
+}
+
+class _JwtUserClaims {
+  final String? userId;
+  final String? email;
+  final String? roleName;
+
+  const _JwtUserClaims({
+    this.userId,
+    this.email,
+    this.roleName,
+  });
 }

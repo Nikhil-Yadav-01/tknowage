@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/domain/models/verification_progress.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/books/data/repositories/mock_my_books_repository.dart';
 import 'package:tknowage/features/books/data/repositories/my_books_repository_provider.dart';
 import 'package:tknowage/features/books/data/dto/book_dtos.dart';
@@ -137,6 +141,7 @@ void main() {
     test('removeListing optimistically removes item', () async {
       final container = ProviderContainer(
         overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
           myBooksRepositoryProvider.overrideWithValue(
             MockMyBooksRepository(),
           ),
@@ -231,6 +236,7 @@ void main() {
       final failingActionRepo = _FailingMutationMyBooksRepository();
       final container = ProviderContainer(
         overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
           myBooksRepositoryProvider.overrideWithValue(failingActionRepo),
         ],
       );
@@ -259,6 +265,34 @@ void main() {
         data.listedBooks.length,
       );
     });
+
+    test('createListing blocks users whose KYC is not approved & bank-updated', () async {
+      final container = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith(_TestPendingSessionNotifier.new),
+          myBooksRepositoryProvider.overrideWithValue(MockMyBooksRepository()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final err = await container
+          .read(myBooksControllerProvider.notifier)
+          .createListing(
+            const AddBookRequestDto(
+              title: 'Clean Code',
+              author: 'Robert Martin',
+              categoryName: 'Technology',
+              price: 400,
+              listingType: 1,
+              condition: 'Good',
+              latitude: 0,
+              longitude: 0,
+              stock: 1,
+            ),
+          );
+      expect(err, isNotNull);
+      expect(err, contains('pending admin approval'));
+    });
   });
 }
 
@@ -272,4 +306,42 @@ class _FailingMutationMyBooksRepository extends MockMyBooksRepository {
   Future<void> removeListing(ListedBook book) async {
     throw const ServerFailure('Listing update failed', 500);
   }
+}
+
+class _TestVerifiedSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_verified',
+          name: 'Verified Lister',
+          email: 'lister@example.com',
+          phoneNumber: '9876543210',
+          token: 'jwt_verified',
+          isPhoneVerified: true,
+          isKycVerified: true,
+        ),
+        isGuest: false,
+      );
+}
+
+class _TestPendingSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_pending',
+          name: 'Pending Lister',
+          email: 'pending@example.com',
+          phoneNumber: '9455366424',
+          token: 'jwt_pending',
+          isPhoneVerified: true,
+          isKycVerified: false,
+          verificationProgress: VerificationProgress(
+            isPhoneVerified: true,
+            isAadhaarCompleted: true,
+            isBankDetailsAdded: true,
+            serverKycStatus: ServerKycStatus.pending,
+          ),
+        ),
+        isGuest: false,
+      );
 }

@@ -6,7 +6,10 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
+import '../../../shared/presentation/components/verification_required_dialog.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
+import '../../auth/domain/policies/verification_policy.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/my_books_feed_data.dart';
 import 'providers/my_books_controller.dart';
 import 'widgets/my_books_active_tab.dart';
@@ -31,7 +34,22 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
     context.showInfoSnackBar(message);
   }
 
+  void _openAddBook() {
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canListBook(authUser)) {
+      showVerificationRequiredDialog(
+        context,
+        user: authUser,
+        actionLabel: 'list a book',
+      );
+      return;
+    }
+    AppNavigator.toAddBook(context);
+  }
+
   void _showListingOptions(ListedBook book) {
+    final authUser = ref.read(authSessionProvider).user;
+    final canManageListings = VerificationPolicy.canListBook(authUser);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -49,6 +67,14 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
                     title: const Text('Edit Listing'),
                     onTap: () {
                       AppNavigator.pop(sheetContext);
+                      if (!canManageListings) {
+                        showVerificationRequiredDialog(
+                          context,
+                          user: authUser,
+                          actionLabel: 'manage book listings',
+                        );
+                        return;
+                      }
                       _showMessage('Edit listing: ${book.title}');
                     },
                   ),
@@ -85,6 +111,14 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
                     ),
                     onTap: () async {
                       AppNavigator.pop(sheetContext);
+                      if (!canManageListings) {
+                        showVerificationRequiredDialog(
+                          context,
+                          user: authUser,
+                          actionLabel: 'manage book listings',
+                        );
+                        return;
+                      }
                       final error = await ref
                           .read(myBooksControllerProvider.notifier)
                           .removeListing(book);
@@ -146,7 +180,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
       // ],
       floatingActionButton: selectedTab == MyBooksTab.listed
           ? FloatingActionButton.extended(
-              onPressed: () => AppNavigator.toAddBook(context),
+              onPressed: _openAddBook,
               backgroundColor: colors.primary,
               foregroundColor: colors.onPrimary,
               icon: const Icon(Icons.add_rounded),
@@ -179,7 +213,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
                 label: const Text('Explore Books'),
               ),
               OutlinedButton.icon(
-                onPressed: () => AppNavigator.toAddBook(context),
+                onPressed: _openAddBook,
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('List a Book'),
               ),

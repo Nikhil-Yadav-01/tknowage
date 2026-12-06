@@ -76,13 +76,14 @@ void main() {
       await tester.pump();
 
       expect(find.byType(KycStepProgress), findsOneWidget);
-      expect(find.text('PAN Card Verification'), findsOneWidget);
+      expect(find.text('PAN Card Verification (Optional)'), findsOneWidget);
       expect(find.byType(PanFormSection), findsOneWidget);
       expect(find.text('Full Name (as per PAN Card)'), findsOneWidget);
       expect(find.text('Permanent Account Number (PAN)'), findsOneWidget);
       expect(find.byType(PanUploadSection), findsOneWidget);
       expect(find.text('PAN Card Photo Upload'), findsOneWidget);
       expect(find.text('Continue to Bank Details'), findsOneWidget);
+      expect(find.text('Skip PAN for Now'), findsOneWidget);
       expect(find.text('Back to Previous Step'), findsOneWidget);
       expect(find.text('Simulate Camera Capture'), findsNothing);
     });

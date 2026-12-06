@@ -1,3 +1,5 @@
+import 'verification_progress.dart';
+
 /// Pure Dart domain model representing an authenticated user.
 class AuthUser {
   final String id;
@@ -11,6 +13,7 @@ class AuthUser {
   final bool isEmailVerified;
   final bool isPhoneVerified;
   final bool isKycVerified;
+  final VerificationProgress? verificationProgress;
 
   const AuthUser({
     required this.id,
@@ -24,6 +27,7 @@ class AuthUser {
     this.isEmailVerified = false,
     this.isPhoneVerified = false,
     this.isKycVerified = false,
+    this.verificationProgress,
   });
 
   bool get isFullyAuthorized => isPhoneVerified && isKycVerified;
@@ -40,6 +44,7 @@ class AuthUser {
     bool? isEmailVerified,
     bool? isPhoneVerified,
     bool? isKycVerified,
+    VerificationProgress? verificationProgress,
   }) {
     return AuthUser(
       id: id ?? this.id,
@@ -53,6 +58,7 @@ class AuthUser {
       isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       isPhoneVerified: isPhoneVerified ?? this.isPhoneVerified,
       isKycVerified: isKycVerified ?? this.isKycVerified,
+      verificationProgress: verificationProgress ?? this.verificationProgress,
     );
   }
 
@@ -68,6 +74,8 @@ class AuthUser {
         'isEmailVerified': isEmailVerified,
         'isPhoneVerified': isPhoneVerified,
         'isKycVerified': isKycVerified,
+        if (verificationProgress != null)
+          'verificationProgress': verificationProgress!.toJson(),
       };
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
@@ -82,6 +90,11 @@ class AuthUser {
         isEmailVerified: json['isEmailVerified'] as bool? ?? false,
         isPhoneVerified: json['isPhoneVerified'] as bool? ?? false,
         isKycVerified: json['isKycVerified'] as bool? ?? false,
+        verificationProgress: json['verificationProgress'] is Map<String, dynamic>
+            ? VerificationProgress.fromJson(
+                json['verificationProgress'] as Map<String, dynamic>,
+              )
+            : null,
       );
 
   @override
@@ -99,7 +112,8 @@ class AuthUser {
           profileImageUrl == other.profileImageUrl &&
           isEmailVerified == other.isEmailVerified &&
           isPhoneVerified == other.isPhoneVerified &&
-          isKycVerified == other.isKycVerified;
+          isKycVerified == other.isKycVerified &&
+          verificationProgress == other.verificationProgress;
 
   @override
   int get hashCode => Object.hash(
@@ -114,5 +128,6 @@ class AuthUser {
         isEmailVerified,
         isPhoneVerified,
         isKycVerified,
+        verificationProgress,
       );
 }

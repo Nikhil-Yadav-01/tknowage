@@ -131,27 +131,39 @@ class HttpKycRepository implements KycRepository {
     if (AppValidators.aadhaarNumber(submission.aadhaarNumber) != null) {
       missing.add('12-digit Aadhaar Number');
     }
-    if (AppValidators.panNumber(submission.panNumber) != null) {
-      missing.add('10-char PAN Number');
-    }
-    if (submission.bankName.trim().isEmpty) missing.add('Bank Name');
-    if (AppValidators.ifscCode(submission.ifscCode) != null) {
-      missing.add('Valid IFSC Code');
-    }
-    if (submission.accountNumber.trim().isEmpty) {
-      missing.add('Bank Account Number');
-    }
-    if (submission.accountHolderName.trim().isEmpty) {
-      missing.add('Account Holder Name');
-    }
     if (submission.aadhaarFrontImagePath.trim().isEmpty) {
       missing.add('Aadhaar Front Image');
     }
     if (submission.aadhaarBackImagePath.trim().isEmpty) {
       missing.add('Aadhaar Back Image');
     }
-    if (submission.panImagePath.trim().isEmpty) {
-      missing.add('PAN Card Image');
+
+    final hasAnyPan = submission.panNumber.trim().isNotEmpty ||
+        submission.panImagePath.trim().isNotEmpty;
+    if (hasAnyPan) {
+      if (AppValidators.panNumber(submission.panNumber) != null) {
+        missing.add('10-char PAN Number');
+      }
+      if (submission.panImagePath.trim().isEmpty) {
+        missing.add('PAN Card Image');
+      }
+    }
+
+    final hasAnyBank = submission.bankName.trim().isNotEmpty ||
+        submission.ifscCode.trim().isNotEmpty ||
+        submission.accountNumber.trim().isNotEmpty ||
+        submission.accountHolderName.trim().isNotEmpty;
+    if (hasAnyBank) {
+      if (submission.bankName.trim().isEmpty) missing.add('Bank Name');
+      if (AppValidators.ifscCode(submission.ifscCode) != null) {
+        missing.add('Valid IFSC Code');
+      }
+      if (submission.accountNumber.trim().isEmpty) {
+        missing.add('Bank Account Number');
+      }
+      if (submission.accountHolderName.trim().isEmpty) {
+        missing.add('Account Holder Name');
+      }
     }
 
     if (missing.isNotEmpty) {
@@ -162,9 +174,11 @@ class HttpKycRepository implements KycRepository {
 
     _validateLocalImageIfNotUrl(submission.aadhaarFrontImagePath, 'Aadhaar front');
     _validateLocalImageIfNotUrl(submission.aadhaarBackImagePath, 'Aadhaar back');
-    _validateLocalImageIfNotUrl(submission.panImagePath, 'PAN card');
+    if (hasAnyPan) {
+      _validateLocalImageIfNotUrl(submission.panImagePath, 'PAN card');
+    }
 
-    final uploadedUrls = await Future.wait<String>([
+    final uploadTasks = <Future<String>>[
       _resolveOrUploadKycImage(
         submission.aadhaarFrontImagePath,
         label: 'Aadhaar front',
@@ -173,14 +187,17 @@ class HttpKycRepository implements KycRepository {
         submission.aadhaarBackImagePath,
         label: 'Aadhaar back',
       ),
-      _resolveOrUploadKycImage(
-        submission.panImagePath,
-        label: 'PAN card',
-      ),
-    ]);
+      if (hasAnyPan)
+        _resolveOrUploadKycImage(
+          submission.panImagePath,
+          label: 'PAN card',
+        ),
+    ];
+
+    final uploadedUrls = await Future.wait<String>(uploadTasks);
     final frontUrl = uploadedUrls[0];
     final backUrl = uploadedUrls[1];
-    final panUrl = uploadedUrls[2];
+    final panUrl = hasAnyPan ? uploadedUrls[2] : null;
 
     final formData = FormData.fromMap(
       submission.toFormFieldMap(

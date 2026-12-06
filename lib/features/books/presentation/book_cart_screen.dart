@@ -8,7 +8,10 @@ import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/custom_button.dart';
 import '../../../shared/presentation/components/empty_view.dart';
+import '../../../shared/presentation/components/verification_required_dialog.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../auth/domain/policies/verification_policy.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/cart_feed_data.dart';
 import '../domain/models/cart_item.dart';
 import 'providers/cart_controller.dart';
@@ -88,6 +91,8 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final cartState = ref.watch(cartControllerProvider(_query));
+    final authUser = ref.watch(authSessionProvider).user;
+    final canCheckout = VerificationPolicy.canCheckout(authUser);
 
     return FullPageShell(
       title: 'My Cart',
@@ -114,12 +119,22 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
             ? CustomButton(
                 text:
                     '${AppStrings.proceedToCheckout} (${cart.formattedTotal})',
-                onPressed: () => AppNavigator.toBookCheckout(
-                  context,
-                  bookTitle: cart.items.first.title,
-                  total: cart.total,
-                  isRental: cart.items.first.isRental,
-                ),
+                onPressed: () {
+                  if (!canCheckout) {
+                    showVerificationRequiredDialog(
+                      context,
+                      user: authUser,
+                      actionLabel: 'place an order',
+                    );
+                    return;
+                  }
+                  AppNavigator.toBookCheckout(
+                    context,
+                    bookTitle: cart.items.first.title,
+                    total: cart.total,
+                    isRental: cart.items.first.isRental,
+                  );
+                },
               )
             : null,
         orElse: () => null,
@@ -176,7 +191,13 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
                   ),
                   const SizedBox(height: 20),
                   ...cart.items.map((item) => _buildCartItemCard(item)),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+                  if (!canCheckout && authUser != null)
+                    VerificationRestrictionBanner(
+                      user: authUser,
+                      actionLabel: 'proceed to checkout',
+                    ),
+                  const SizedBox(height: 8),
                   _buildOrderSummaryCard(cart),
                 ],
               );

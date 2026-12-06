@@ -27,25 +27,27 @@ class KycSubmissionDto {
     required this.panImagePath,
   });
 
-  /// Map of text fields matching exact backend parameter keys
+  /// Map of text fields matching exact backend parameter keys.
+  /// Blank optional PAN/bank fields are omitted because the live API marks all
+  /// multipart parameters nullable.
   Map<String, String> toFormFieldMap({
     String? frontImageUrl,
     String? backImageUrl,
     String? panImageUrl,
   }) => {
-    'FullName': fullName,
-    'AadhaarNumber': aadhaarNumber,
-    'PANNumber': panNumber,
-    'bankname': bankName,
-    'ifceCode': ifscCode, // Backend exact typo
-    'accountNO': accountNumber,
-    'bankHolterName': accountHolderName, // Backend exact typo
+    'FullName': fullName.trim(),
+    'AadhaarNumber': aadhaarNumber.trim(),
+    if (panNumber.trim().isNotEmpty) 'PANNumber': panNumber.trim(),
+    if (bankName.trim().isNotEmpty) 'bankname': bankName.trim(),
+    if (ifscCode.trim().isNotEmpty) 'ifceCode': ifscCode.trim(),
+    if (accountNumber.trim().isNotEmpty) 'accountNO': accountNumber.trim(),
+    if (accountHolderName.trim().isNotEmpty)
+      'bankHolterName': accountHolderName.trim(),
     if (frontImageUrl != null && frontImageUrl.isNotEmpty)
       'AadhaarFrontImage': frontImageUrl,
     if (backImageUrl != null && backImageUrl.isNotEmpty)
       'AadhaarBackImage': backImageUrl,
-    if (panImageUrl != null && panImageUrl.isNotEmpty)
-      'PANImage': panImageUrl,
+    if (panImageUrl != null && panImageUrl.isNotEmpty) 'PANImage': panImageUrl,
   };
 }
 

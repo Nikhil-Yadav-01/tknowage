@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/books/data/dto/book_dtos.dart';
 import 'package:tknowage/features/books/data/repositories/mock_my_books_repository.dart';
 import 'package:tknowage/features/books/data/repositories/my_books_repository_provider.dart';
@@ -18,9 +21,26 @@ class _SpyMyBooksRepository extends MockMyBooksRepository {
   }
 }
 
+class _TestVerifiedSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => const AuthSession(
+        user: AuthUser(
+          id: 'u_verified',
+          name: 'Verified Lister',
+          email: 'lister@example.com',
+          phoneNumber: '9876543210',
+          token: 'jwt_verified',
+          isPhoneVerified: true,
+          isKycVerified: true,
+        ),
+        isGuest: false,
+      );
+}
+
 Widget createAddBookTestApp({MyBooksRepository? repository}) {
   return ProviderScope(
     overrides: [
+      authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
       myBooksRepositoryProvider.overrideWithValue(
         repository ?? MockMyBooksRepository(),
       ),

@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_options.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/verification_required_dialog.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../auth/domain/policies/verification_policy.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../data/dto/book_dtos.dart';
 import '../data/repositories/my_books_repository_provider.dart';
 import 'providers/my_books_controller.dart';
@@ -72,6 +75,16 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   }
 
   Future<void> _handleSubmit() async {
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canListBook(authUser)) {
+      await showVerificationRequiredDialog(
+        context,
+        user: authUser,
+        actionLabel: 'list a book',
+      );
+      return;
+    }
+
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);

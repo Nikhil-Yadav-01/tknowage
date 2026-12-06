@@ -9,6 +9,7 @@ import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/core/storage/secure_store.dart';
 import 'package:tknowage/core/storage/token_storage.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/domain/models/verification_progress.dart';
 import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 
 void main() {
@@ -318,6 +319,66 @@ void main() {
         storage.resolveResumableStage(testUser),
         AuthFlowStage.phoneOtpVerified,
       );
+    });
+
+    test('resolveResumableStage keeps panVerified when isPanSkipped is true without PAN file', () async {
+      final tempDir = Directory.systemTemp.createTempSync('stage_pan_skip_');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+
+      final fFile = File('${tempDir.path}/f.jpg')..writeAsBytesSync([1, 2]);
+      final bFile = File('${tempDir.path}/b.jpg')..writeAsBytesSync([3, 4]);
+
+      final panSkippedUser = testUser.copyWith(
+        verificationProgress: const VerificationProgress(
+          isPhoneVerified: true,
+          isAadhaarCompleted: true,
+          isPanSkipped: true,
+        ),
+      );
+
+      final storage = TokenStorage.inMemory();
+      await storage.saveAuthData(token: panSkippedUser.token!, user: panSkippedUser);
+      await storage.setFlowStage(
+        user: panSkippedUser,
+        stage: AuthFlowStage.panVerified,
+      );
+      await storage.saveKycDraftForUser(panSkippedUser, {
+        'fullName': 'Rohit Sharma',
+        'aadhaarNumber': '123456789012',
+        'aadhaarFrontImagePath': fFile.path,
+        'aadhaarBackImagePath': bFile.path,
+      });
+
+      expect(
+        storage.resolveResumableStage(panSkippedUser),
+        AuthFlowStage.panVerified,
+      );
+    });
+
+    test('applyCachedVerification preserves homeLimited for pending/rejected server KYC without marking isKycVerified', () async {
+      final storage = TokenStorage.inMemory();
+      final pendingUser = testUser.copyWith(
+        verificationProgress: const VerificationProgress(
+          isPhoneVerified: true,
+          isAadhaarCompleted: true,
+          isBankDetailsSkipped: true,
+          serverKycStatus: ServerKycStatus.pending,
+          kycRemark: 'Un-Approved',
+        ),
+      );
+
+      await storage.saveAuthData(token: pendingUser.token!, user: pendingUser);
+      expect(
+        storage.getFlowStageForUser(pendingUser),
+        AuthFlowStage.homeLimited,
+      );
+
+      final merged = storage.applyCachedVerification(pendingUser);
+      expect(merged.isPhoneVerified, isTrue);
+      expect(merged.isKycVerified, isFalse);
+      expect(merged.verificationProgress?.isBankDetailsSkipped, isTrue);
     });
   });
 }

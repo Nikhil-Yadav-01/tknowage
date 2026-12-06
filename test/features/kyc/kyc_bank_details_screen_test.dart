@@ -5,6 +5,7 @@ import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/features/auth/domain/models/auth_session.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/domain/models/verification_progress.dart';
 import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/kyc/data/repositories/kyc_repository_provider.dart';
 import 'package:tknowage/features/kyc/data/repositories/mock_kyc_repository.dart';
@@ -67,8 +68,11 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.textContaining('Previous documents incomplete'), findsOneWidget);
-      expect(find.text('Complete Aadhaar / PAN First'), findsOneWidget);
+      expect(
+        find.textContaining('Mandatory Aadhaar items incomplete'),
+        findsOneWidget,
+      );
+      expect(find.text('Complete Aadhaar First'), findsOneWidget);
     });
 
     testWidgets('submitting valid bank details with complete draft calls submitFullKyc and navigates',
@@ -146,6 +150,49 @@ void main() {
       await tester.pump();
 
       expect(testNav.didMaybePop, true);
+    });
+
+    testWidgets('tapping Skip Bank & Submit Aadhaar submits without bank validators',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            kycRepositoryProvider.overrideWithValue(mockRepo),
+            authSessionProvider.overrideWith(() => _AuthenticatedSessionStub()),
+          ],
+          child: const MaterialApp(home: KycBankDetailsScreen()),
+        ),
+      );
+      await tester.pump();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(KycBankDetailsScreen)),
+      );
+      container.read(kycSubmissionDraftProvider.notifier).setAadhaarDetails(
+            aadhaarNumber: '123456789012',
+            frontImagePath: '/tmp/f.jpg',
+            backImagePath: '/tmp/b.jpg',
+          );
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('Skip Bank & Submit Aadhaar'));
+      await tester.tap(find.text('Skip Bank & Submit Aadhaar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(testNav.statusNavigated, isTrue);
+      expect(testNav.confirmedSubmission, isTrue);
+      final updatedUser = container.read(authSessionProvider).user;
+      expect(
+        updatedUser?.verificationProgress?.serverKycStatus,
+        ServerKycStatus.pending,
+      );
+      expect(updatedUser?.verificationProgress?.isBankDetailsSkipped, isTrue);
     });
   });
 }

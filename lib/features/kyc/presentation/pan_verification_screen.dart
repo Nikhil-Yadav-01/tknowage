@@ -7,6 +7,8 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/storage/auth_flow_stage.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
+import '../../auth/domain/models/verification_progress.dart';
+import '../../auth/domain/policies/verification_policy.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../../auth/presentation/widgets/auth_gradient_button.dart';
 import 'providers/kyc_submission_draft_controller.dart';
@@ -127,12 +129,27 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
             panNumber: state.panNumber,
             panImagePath: state.documentPath ?? '',
           );
-      await ref
-          .read(authSessionProvider.notifier)
-          .advanceFlowStage(AuthFlowStage.panVerified);
+      final currentUser = ref.read(authSessionProvider).user;
+      final progress = VerificationPolicy.effectiveProgress(currentUser);
+      final nextProgress = progress.copyWith(
+        isPhoneVerified: true,
+        isAadhaarCompleted: true,
+        isPanCompleted: true,
+        isPanSkipped: false,
+      );
+      final targetStage =
+          progress.serverKycStatus != ServerKycStatus.notSubmitted
+              ? AuthFlowStage.homeLimited
+              : AuthFlowStage.panVerified;
+      await ref.read(authSessionProvider.notifier).advanceFlowStage(
+            targetStage,
+            updatedUser: currentUser?.copyWith(
+              verificationProgress: nextProgress,
+            ),
+          );
       if (!mounted) return;
 
-      context.showSuccessSnackBar('PAN Card saved. Next: Bank payout details');
+      context.showSuccessSnackBar('PAN Card saved. Next: Optional bank details');
       AppNavigator.toKycBankDetails(context);
     } catch (e) {
       if (!mounted) return;
@@ -141,6 +158,36 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
           : e.toString().replaceFirst('Exception: ', '');
       context.showErrorSnackBar(msg);
     }
+  }
+
+  Future<void> _skipPan() async {
+    final currentUser = ref.read(authSessionProvider).user;
+    ref.read(kycSubmissionDraftProvider.notifier).clearPanDetails(
+          fallbackFullName: currentUser?.name,
+        );
+    final progress = VerificationPolicy.effectiveProgress(currentUser);
+    final nextProgress = progress.copyWith(
+      isPhoneVerified: true,
+      isAadhaarCompleted: true,
+      isPanCompleted: false,
+      isPanSkipped: true,
+    );
+    final targetStage =
+        progress.serverKycStatus != ServerKycStatus.notSubmitted
+            ? AuthFlowStage.homeLimited
+            : AuthFlowStage.panVerified;
+    await ref.read(authSessionProvider.notifier).advanceFlowStage(
+          targetStage,
+          updatedUser: currentUser?.copyWith(
+            verificationProgress: nextProgress,
+          ),
+        );
+    if (!mounted) return;
+
+    context.showSuccessSnackBar(
+      'PAN skipped. Next: Bank payout details (optional)',
+    );
+    AppNavigator.toKycBankDetails(context);
   }
 
   @override
@@ -165,11 +212,11 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
             const KycStepProgress(
               currentStep: 2,
               step1Label: 'Aadhaar',
-              step2Label: 'PAN & Bank',
+              step2Label: 'PAN & Bank (Optional)',
             ),
             const SizedBox(height: 24),
             Text(
-              'PAN Card Verification',
+              'PAN Card Verification (Optional)',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.primary,
@@ -179,7 +226,7 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Enter your 10-character Permanent Account Number (PAN) and upload a clear photo of the card for tax compliance.',
+              'Optional: Enter your 10-character PAN and upload a clear card photo, or skip this step for now.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.onSurfaceVariant,
@@ -206,6 +253,16 @@ class _PanVerificationScreenState extends ConsumerState<PanVerificationScreen> {
               icon: Icons.arrow_forward_rounded,
               loading: state.isSubmitting,
               onPressed: _handleSubmit,
+            ),
+            const SizedBox(height: 12),
+            AuthOutlineButton(
+              text: 'Skip PAN for Now',
+              icon: Icons.skip_next_rounded,
+              onPressed: () {
+                if (!state.isSubmitting) {
+                  _skipPan();
+                }
+              },
             ),
             const SizedBox(height: 12),
             AuthOutlineButton(

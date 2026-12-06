@@ -22,10 +22,14 @@ enum AuthFlowStage {
   /// Aadhaar saved in active draft; PAN KYC step pending.
   aadhaarVerified,
 
-  /// PAN saved in active draft; Bank payout details & full KYC submit pending.
+  /// PAN saved or skipped; Bank payout details step (optional) next.
   panVerified,
 
-  /// Phone OTP + full KYC completed/approved; Home & protected routes unlocked.
+  /// Entered Home without full transaction clearance (e.g. KYC Status 0/2 or skipped Bank):
+  /// Home & catalog browse unlocked, while Checkout / Listing / Rent Again are restricted.
+  homeLimited,
+
+  /// Phone OTP + Aadhaar KYC + Bank details approved (`Status == 1`); full access unlocked.
   fullyAuthorized;
 
   /// Whether an authenticated user session exists at this stage.
@@ -37,11 +41,17 @@ enum AuthFlowStage {
   /// Whether Aadhaar details & images have been completed.
   bool get isAadhaarVerified => index >= aadhaarVerified.index;
 
-  /// Whether PAN details & image have been completed.
+  /// Whether PAN step has been completed or skipped.
   bool get isPanVerified => index >= panVerified.index;
 
-  /// Whether bank details & full multipart KYC submission are completed.
-  bool get isBankDetailsSubmitted => index >= fullyAuthorized.index;
+  /// Whether user has cleared initial onboarding and may access the Home shell.
+  bool get canAccessHome => this == homeLimited || this == fullyAuthorized;
+
+  /// Whether user has full KYC approval + bank details for protected transactions.
+  bool get isFullTransactionAuthorized => this == fullyAuthorized;
+
+  /// Compatibility getter indicating onboarding KYC flow has reached Home.
+  bool get isBankDetailsSubmitted => index >= homeLimited.index;
 
   /// Parses a persisted stage name, falling back to [unauthenticated].
   static AuthFlowStage fromStorage(String? value) {

@@ -6,6 +6,9 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
+import '../../auth/domain/models/verification_progress.dart';
+import '../../auth/domain/policies/verification_policy.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../../books/domain/models/my_books_tab.dart';
 import '../../books/presentation/providers/my_books_controller.dart';
 import '../domain/models/user_profile.dart';
@@ -112,12 +115,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         subtitle: 'View plans & active benefits',
                         onTap: () => AppNavigator.toMembershipPlans(context),
                       ),
-                      ProfileSettingsTile(
-                        icon: Icons.how_to_reg_outlined,
-                        title: 'My KYC Status',
-                        subtitle: user.kycStatus,
-                        subtitleIcon: Icons.check_circle_rounded,
-                        onTap: () => AppNavigator.toKycStatus(context),
+                      Builder(
+                        builder: (context) {
+                          final authUser = ref.watch(authSessionProvider).user;
+                          final progress = VerificationPolicy.effectiveProgress(authUser);
+                          final subtitle = authUser != null
+                              ? VerificationPolicy.profileStatusLabel(authUser)
+                              : user.kycStatus;
+                          final isFullyApproved =
+                              VerificationPolicy.canCheckout(authUser);
+                          final subtitleIcon = isFullyApproved
+                              ? Icons.check_circle_rounded
+                              : (progress.serverKycStatus ==
+                                      ServerKycStatus.rejected
+                                  ? Icons.error_outline_rounded
+                                  : (progress.serverKycStatus ==
+                                          ServerKycStatus.pending
+                                      ? Icons.hourglass_top_rounded
+                                      : Icons.verified_user_outlined));
+                          return ProfileSettingsTile(
+                            icon: Icons.how_to_reg_outlined,
+                            title: 'My KYC Status',
+                            subtitle: subtitle,
+                            subtitleIcon: subtitleIcon,
+                            onTap: () => AppNavigator.toKycStatus(context),
+                          );
+                        },
                       ),
                       ProfileSettingsTile(
                         icon: Icons.account_balance_wallet_outlined,

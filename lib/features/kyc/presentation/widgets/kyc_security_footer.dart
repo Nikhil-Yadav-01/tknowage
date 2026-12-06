@@ -8,6 +8,7 @@ class KycSecurityFooter extends StatelessWidget {
   final bool isGdprCompliant;
   final bool canStartVerification;
   final bool isVerified;
+  final String? actionLabelOverride;
 
   const KycSecurityFooter({
     super.key,
@@ -17,17 +18,19 @@ class KycSecurityFooter extends StatelessWidget {
     this.isGdprCompliant = true,
     this.canStartVerification = true,
     this.isVerified = false,
+    this.actionLabelOverride,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    final buttonText = isVerified
-        ? 'Identity Verified'
-        : (!canStartVerification
-            ? 'Verification Under Review'
-            : 'Start Identity Verification');
+    final buttonText = actionLabelOverride ??
+        (isVerified
+            ? 'Identity Verified'
+            : (!canStartVerification
+                ? 'Verification Under Review'
+                : 'Start Identity Verification'));
 
     final buttonIcon = isVerified
         ? Icons.verified_rounded

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/auth/domain/models/auth_user.dart';
+import '../../features/auth/domain/models/verification_progress.dart';
+import '../../features/auth/domain/policies/verification_policy.dart';
 import '../utils/app_logger.dart';
 import 'auth_flow_stage.dart';
 import 'local_storage.dart';
@@ -278,16 +280,11 @@ class TokenStorage {
   }
 
   AuthFlowStage _deriveStageFromUser(AuthUser user) {
-    if (user.isPhoneVerified && user.isKycVerified) {
-      return AuthFlowStage.fullyAuthorized;
-    }
-    if (user.isPhoneVerified) {
-      return AuthFlowStage.phoneOtpVerified;
-    }
-    if (LocalStorage.hasPendingSignupWelcome) {
-      return AuthFlowStage.authenticatedPendingWelcome;
-    }
-    return AuthFlowStage.authenticated;
+    return VerificationPolicy.resolveFlowStage(
+      user,
+      allowSignupCompletion: LocalStorage.hasPendingSignupWelcome,
+      hasCompletedOnboarding: LocalStorage.hasCompletedOnboarding,
+    );
   }
 
   Future<void> _syncActiveStageForUser(AuthUser user) async {
@@ -304,7 +301,12 @@ class TokenStorage {
     final existingRaw = _memoryCache[_keyAuthFlowStage] as String?;
     final existing =
         existingRaw != null ? AuthFlowStage.fromStorage(existingRaw) : null;
-    final target = (currentActive == key && existing != null && existing.index > derived.index)
+    final downgradeToLimited = derived == AuthFlowStage.homeLimited &&
+        existing == AuthFlowStage.fullyAuthorized;
+    final target = (!downgradeToLimited &&
+            currentActive == key &&
+            existing != null &&
+            existing.index > derived.index)
         ? existing
         : derived;
     await setFlowStage(user: user, stage: target);
@@ -330,6 +332,10 @@ class TokenStorage {
     if (LocalStorage.hasPendingSignupWelcome &&
         stored == AuthFlowStage.authenticated) {
       return AuthFlowStage.authenticatedPendingWelcome;
+    }
+    if (derived == AuthFlowStage.homeLimited &&
+        stored == AuthFlowStage.fullyAuthorized) {
+      return derived;
     }
     return stored.index >= derived.index ? stored : derived;
   }
@@ -413,15 +419,18 @@ class TokenStorage {
     }
 
     if (stage == AuthFlowStage.panVerified) {
-      final fullName = (draft['fullName'] as String? ?? '').trim();
-      final panNumber = (draft['panNumber'] as String? ?? '').trim();
-      final panPath = (draft['panImagePath'] as String? ?? '').trim();
-      final hasPanFile = fullName.isNotEmpty &&
-          panNumber.length == 10 &&
-          panPath.isNotEmpty &&
-          File(panPath).existsSync();
-      if (!hasPanFile) {
-        return AuthFlowStage.aadhaarVerified;
+      final progress = VerificationPolicy.effectiveProgress(user);
+      if (!progress.isPanSkipped) {
+        final fullName = (draft['fullName'] as String? ?? '').trim();
+        final panNumber = (draft['panNumber'] as String? ?? '').trim();
+        final panPath = (draft['panImagePath'] as String? ?? '').trim();
+        final hasPanFile = fullName.isNotEmpty &&
+            panNumber.length == 10 &&
+            panPath.isNotEmpty &&
+            File(panPath).existsSync();
+        if (!hasPanFile) {
+          return AuthFlowStage.aadhaarVerified;
+        }
       }
     }
 
@@ -452,14 +461,54 @@ class TokenStorage {
     }
   }
 
-  /// Merges the active single-user stage flags onto [user] if [user] matches
-  /// the stored active user on device.
+  /// Merges the active single-user stage flags and local optional-KYC skips onto
+  /// [user] if [user] matches the stored active user on device.
   AuthUser applyCachedVerification(AuthUser user) {
     if (!_matchesActiveUser(user)) return user;
+    final cached = getAuthUser();
+    final cachedProgress = cached?.verificationProgress;
     final stage = getFlowStageForUser(user);
+
+    final baseProgress = user.verificationProgress ??
+        cachedProgress ??
+        VerificationPolicy.effectiveProgress(user);
+
+    final mergedProgress = baseProgress.copyWith(
+      isPhoneVerified: baseProgress.isPhoneVerified ||
+          (cachedProgress?.isPhoneVerified ?? false) ||
+          stage.isPhoneOtpVerified,
+      isAadhaarCompleted: baseProgress.isAadhaarCompleted ||
+          (cachedProgress?.isAadhaarCompleted ?? false) ||
+          stage.isAadhaarVerified,
+      isPanCompleted: baseProgress.isPanCompleted ||
+          (cachedProgress?.isPanCompleted ?? false),
+      isPanSkipped: baseProgress.isPanSkipped ||
+          (!baseProgress.isPanCompleted &&
+              (cachedProgress?.isPanSkipped ?? false)),
+      isBankDetailsAdded: baseProgress.isBankDetailsAdded ||
+          (cachedProgress?.isBankDetailsAdded ?? false),
+      isBankDetailsSkipped: baseProgress.isBankDetailsSkipped ||
+          (!baseProgress.isBankDetailsAdded &&
+              (cachedProgress?.isBankDetailsSkipped ?? false)),
+    );
+
+    final isApproved =
+        mergedProgress.serverKycStatus == ServerKycStatus.approved &&
+            VerificationPolicy.hasBankDetailsUpdated(
+              user.copyWith(verificationProgress: mergedProgress),
+            );
+
     return user.copyWith(
-      isPhoneVerified: user.isPhoneVerified || stage.isPhoneOtpVerified,
-      isKycVerified: user.isKycVerified || stage.isBankDetailsSubmitted,
+      isPhoneVerified: user.isPhoneVerified ||
+          mergedProgress.isPhoneVerified ||
+          stage.isPhoneOtpVerified,
+      isKycVerified: isApproved ||
+          (user.verificationProgress == null &&
+              (user.isKycVerified || stage.isFullTransactionAuthorized)),
+      verificationProgress:
+          (user.verificationProgress != null || cachedProgress != null)
+              ? mergedProgress
+              : null,
     );
   }
 

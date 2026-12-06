@@ -7,7 +7,10 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
+import '../../../shared/presentation/components/verification_required_dialog.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../auth/domain/policies/verification_policy.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import 'providers/past_rental_controller.dart';
 import 'widgets/past_rental_book_hero.dart';
 import 'widgets/past_rental_bottom_actions.dart';
@@ -68,6 +71,16 @@ class _PastRentalDetailsScreenState
 
   Future<void> _rentAgain() async {
     if (_isRentingAgain) return;
+
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canRentAgain(authUser)) {
+      await showVerificationRequiredDialog(
+        context,
+        user: authUser,
+        actionLabel: 'rent books again',
+      );
+      return;
+    }
 
     setState(() {
       _isRentingAgain = true;

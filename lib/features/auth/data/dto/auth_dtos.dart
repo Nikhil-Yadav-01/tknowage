@@ -1,6 +1,7 @@
 import '../../domain/models/auth_role.dart';
 import '../../domain/models/auth_user.dart';
 import '../../domain/models/referral_check_result.dart';
+import '../../domain/models/verification_progress.dart';
 
 /// Authentication Request and Response DTOs
 /// Matches https://api.tknowage.in/api/Auth/* and /send/otp, /verify/otp
@@ -89,6 +90,9 @@ class AuthResponseDto {
   final bool isPhoneVerified;
   final bool isKycVerified;
   final bool isKycRejected;
+  final ServerKycStatus serverKycStatus;
+  final String? kycRemark;
+  final bool? hasBankDetails;
 
   const AuthResponseDto({
     this.token,
@@ -103,36 +107,121 @@ class AuthResponseDto {
     this.isPhoneVerified = false,
     this.isKycVerified = false,
     this.isKycRejected = false,
+    this.serverKycStatus = ServerKycStatus.notSubmitted,
+    this.kycRemark,
+    this.hasBankDetails,
   });
 
   factory AuthResponseDto.fromJson(Map<String, dynamic> json) {
     final dynamic nestedUser = json['user'];
-    final Map<String, dynamic> src = nestedUser is Map<String, dynamic>
-        ? {...nestedUser, ...json}
-        : json;
+    final dynamic nestedProfile = json['profile'];
+    final Map<String, dynamic> src = {
+      if (nestedUser is Map<String, dynamic>) ...nestedUser,
+      if (nestedProfile is Map<String, dynamic>) ...nestedProfile,
+      ...json,
+    };
+
+    final dynamic rawKyc = json['kyc'] ?? src['kyc'];
+    int? statusInt;
+    String? kycRemark;
+    bool? bankUpdated;
+    if (rawKyc is Map<String, dynamic>) {
+      final rawCode = rawKyc['Status'] ?? rawKyc['status'];
+      if (rawCode is num) {
+        statusInt = rawCode.toInt();
+      } else if (rawCode != null) {
+        statusInt = int.tryParse(rawCode.toString().trim());
+      }
+      final rawRemark = rawKyc['Remark'] ?? rawKyc['remark'];
+      if (rawRemark != null && rawRemark.toString().trim().isNotEmpty) {
+        kycRemark = rawRemark.toString().trim();
+      }
+      if (rawKyc['hasBankDetails'] is bool) {
+        bankUpdated = rawKyc['hasBankDetails'] as bool;
+      }
+    }
+
+    if (src['hasBankDetails'] is bool) {
+      bankUpdated = src['hasBankDetails'] as bool;
+    } else if (src['isBankDetailsUpdated'] is bool) {
+      bankUpdated = src['isBankDetailsUpdated'] as bool;
+    }
+
+    final ServerKycStatus kycStatus = _resolveServerKycStatus(
+      src,
+      statusInt: statusInt,
+      kycMapPresent: rawKyc is Map<String, dynamic>,
+    );
+
+    final bool phoneVerifiedFlag = src['isPhoneVerified'] == true ||
+        src['phoneNumberConfirmed'] == true ||
+        src['isMobileVerified'] == true ||
+        src['mobileVerified'] == true ||
+        src['isOtpVerified'] == true ||
+        src['otpVerified'] == true ||
+        // Isolated temporary rule: any existing server KYC record (`Status` 0/1/2)
+        // means initial mobile OTP step was already cleared on onboarding.
+        kycStatus != ServerKycStatus.notSubmitted;
+
+    final bool kycApproved = kycStatus == ServerKycStatus.approved;
+
+    final String? roleNameRaw =
+        (src['Role'] ?? src['role'] ?? src['roleName'])?.toString();
+    final int? parsedRoleId =
+        (src['roleId'] as num?)?.toInt() ?? _roleIdFromName(roleNameRaw);
 
     return AuthResponseDto(
       token: src['token']?.toString(),
       userId: (src['userId'] ?? src['id'])?.toString(),
-      name: (src['name'] ?? src['fullName'])?.toString(),
-      email: src['email']?.toString(),
-      mobile:
-          (src['mobile'] ?? src['phoneNumber'] ?? src['phone'])?.toString(),
-      roleId: (src['roleId'] as num?)?.toInt(),
-      roleName: (src['role'] ?? src['roleName'])?.toString(),
+      name: (src['Name'] ?? src['name'] ?? src['fullName'])?.toString(),
+      email: (src['Email'] ?? src['email'])?.toString(),
+      mobile: (src['Mobile'] ?? src['mobile'] ?? src['phoneNumber'] ?? src['phone'])
+          ?.toString(),
+      roleId: parsedRoleId,
+      roleName: roleNameRaw,
       profileImageUrl:
-          (src['profileImage'] ?? src['profileImageUrl'])?.toString(),
+          (src['profileimg'] ?? src['profileImage'] ?? src['profileImageUrl'])
+              ?.toString(),
       isEmailVerified:
           src['isEmailVerified'] == true || src['emailConfirmed'] == true,
-      isPhoneVerified: src['isPhoneVerified'] == true ||
-          src['phoneNumberConfirmed'] == true ||
-          src['isMobileVerified'] == true ||
-          src['mobileVerified'] == true ||
-          src['isOtpVerified'] == true ||
-          src['otpVerified'] == true,
-      isKycVerified: _parseKycVerified(src),
-      isKycRejected: _parseKycRejected(src),
+      isPhoneVerified: phoneVerifiedFlag,
+      isKycVerified: kycApproved,
+      isKycRejected: kycStatus == ServerKycStatus.rejected,
+      serverKycStatus: kycStatus,
+      kycRemark: kycRemark,
+      hasBankDetails: bankUpdated,
     );
+  }
+
+  static int? _roleIdFromName(String? roleName) {
+    switch (roleName?.trim().toLowerCase()) {
+      case 'reader':
+        return 1;
+      case 'lister':
+        return 2;
+      case 'vendor':
+        return 4;
+      case 'cafes':
+      case 'cafe':
+        return 5;
+      default:
+        return null;
+    }
+  }
+
+  static ServerKycStatus _resolveServerKycStatus(
+    Map<String, dynamic> src, {
+    required int? statusInt,
+    required bool kycMapPresent,
+  }) {
+    if (kycMapPresent) {
+      if (statusInt == 1) return ServerKycStatus.approved;
+      if (statusInt == 2) return ServerKycStatus.rejected;
+      return ServerKycStatus.pending;
+    }
+    if (_parseKycRejected(src)) return ServerKycStatus.rejected;
+    if (_parseKycVerified(src)) return ServerKycStatus.approved;
+    return ServerKycStatus.notSubmitted;
   }
 
   static bool _parseKycRejected(Map<String, dynamic> src) {
@@ -159,7 +248,11 @@ class AuthResponseDto {
       return true;
     }
     final statusRaw =
-        (src['kycStatus'] ?? src['verificationStatus'])?.toString().trim().toLowerCase() ?? '';
+        (src['kycStatus'] ?? src['verificationStatus'])
+                ?.toString()
+                .trim()
+                .toLowerCase() ??
+            '';
     if (statusRaw == 'verified' ||
         statusRaw == 'approved' ||
         statusRaw == 'submitted' ||
@@ -182,6 +275,16 @@ class AuthResponseDto {
     String fallbackEmail = '',
     String fallbackPhone = '',
   }) {
+    final progress = VerificationProgress(
+      isPhoneVerified: isPhoneVerified,
+      isAadhaarCompleted: serverKycStatus != ServerKycStatus.notSubmitted,
+      isPanCompleted: serverKycStatus != ServerKycStatus.notSubmitted,
+      isBankDetailsAdded:
+          hasBankDetails ?? (serverKycStatus != ServerKycStatus.notSubmitted),
+      serverKycStatus: serverKycStatus,
+      kycRemark: kycRemark,
+    );
+
     return AuthUser(
       id: (userId != null && userId!.isNotEmpty) ? userId! : fallbackId,
       name: (name != null && name!.isNotEmpty) ? name! : fallbackName,
@@ -195,6 +298,7 @@ class AuthResponseDto {
       isEmailVerified: isEmailVerified,
       isPhoneVerified: isPhoneVerified,
       isKycVerified: isKycVerified,
+      verificationProgress: progress,
     );
   }
 }

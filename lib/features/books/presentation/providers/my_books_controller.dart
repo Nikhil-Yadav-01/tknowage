@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../../auth/domain/policies/verification_policy.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../data/dto/book_dtos.dart';
 import '../../data/repositories/my_books_repository_provider.dart';
 import '../../domain/models/listed_book.dart';
@@ -90,6 +92,14 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
   ///
   /// Returns `null` on success or a friendly error message on failure (reverting state).
   Future<String?> removeListing(ListedBook book) async {
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canListBook(authUser)) {
+      return VerificationPolicy.restrictionMessageFor(
+        authUser,
+        actionLabel: 'manage book listings',
+      );
+    }
+
     final currentData = state.value;
     if (currentData == null) return null;
 
@@ -116,6 +126,14 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
   ///
   /// Returns `null` on success or a friendly error message on failure.
   Future<String?> createListing(AddBookRequestDto request) async {
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canListBook(authUser)) {
+      return VerificationPolicy.restrictionMessageFor(
+        authUser,
+        actionLabel: 'list a book',
+      );
+    }
+
     try {
       final repository = ref.read(myBooksRepositoryProvider);
       await repository.addListing(request);

@@ -103,6 +103,7 @@ class _SplashScreenState extends State<SplashScreen>
         case AuthFlowStage.panVerified:
           AppNavigator.toKycBankDetails(context);
           return;
+        case AuthFlowStage.homeLimited:
         case AuthFlowStage.fullyAuthorized:
         case AuthFlowStage.onboarding:
         case AuthFlowStage.unauthenticated:
