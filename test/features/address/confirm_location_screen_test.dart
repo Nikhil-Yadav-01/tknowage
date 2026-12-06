@@ -13,7 +13,6 @@ import 'package:tknowage/features/address/data/repositories/mock_address_reposit
 import 'package:tknowage/features/address/domain/repositories/address_repository.dart';
 import 'package:tknowage/features/address/presentation/confirm_location_screen.dart';
 import 'package:tknowage/features/address/presentation/widgets/address_form_field.dart';
-import 'package:tknowage/features/address/presentation/widgets/address_label_selector.dart';
 import 'package:tknowage/features/address/presentation/widgets/confirm_location_header.dart';
 import 'package:tknowage/features/address/presentation/widgets/confirm_location_loading_skeleton.dart';
 import 'package:tknowage/features/address/presentation/widgets/confirm_location_map.dart';
@@ -137,7 +136,8 @@ void main() {
       expect(find.byType(LocationSearchBar), findsOneWidget);
       expect(find.byType(ConfirmLocationHeader), findsOneWidget);
       expect(find.text('10 Downing Street, London'), findsOneWidget);
-      expect(find.byType(AddressLabelSelector), findsOneWidget);
+      expect(find.text('SAVE AS'), findsNothing);
+      expect(find.text('Set as default address'), findsOneWidget);
       expect(find.byType(SaveAddressButton), findsOneWidget);
     });
 
@@ -173,27 +173,40 @@ void main() {
       );
     });
 
-    testWidgets('toggling address label chip switches selected label to Work',
+    testWidgets('toggling Set as default address updates saved payload',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
+      final prevNav = AppNavigator.service;
+      final testNav = TestAddressNavigationService();
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
       final repo = MockAddressRepository();
 
-      await tester.pumpWidget(buildTestWidget(repository: repo));
+      await tester.pumpWidget(
+        buildTestWidget(repository: repo, initialAddress: '100 Main St'),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      final workChip = find.text('Work');
-      expect(workChip, findsOneWidget);
-
-      await tester.tap(workChip);
+      final flatField = find.descendant(
+        of: find.widgetWithText(AddressFormField, 'Flat / Building'),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(flatField, 'Flat 9B');
+      await tester.tap(find.text('Set as default address'));
       await tester.pump();
 
-      // Label Work should now be selected
-      expect(find.byType(AddressLabelSelector), findsOneWidget);
+      await tester.tap(find.byType(SaveAddressButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final payload = testNav.poppedResult as Map<String, String>;
+      expect(payload['isDefault'], 'true');
     });
 
     testWidgets('layer button toggles satellite view and shows snackbar',

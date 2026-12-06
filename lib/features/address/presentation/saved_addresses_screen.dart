@@ -5,6 +5,7 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import 'providers/saved_addresses_controller.dart';
 import 'widgets/address_card.dart';
 import 'widgets/address_form_sheet.dart';
@@ -22,6 +23,7 @@ class SavedAddressesScreen extends ConsumerStatefulWidget {
 
 class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
   final TextEditingController _searchController = TextEditingController();
+  bool _redirectedGuest = false;
 
   @override
   void dispose() {
@@ -39,30 +41,48 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
       builder: (sheetContext) {
         return AddressFormSheet(
           address: address,
-          onSave: (title, fullAddress) async {
+          onSave: (structured) async {
             AppNavigator.pop(sheetContext);
             if (address != null) {
               final updated = await controller.updateAddress(
                 id: address.id,
-                title: title,
-                address: fullAddress,
+                title: structured.title,
+                address: structured.address,
+                addressLine1: structured.addressLine1,
+                addressLine2: structured.addressLine2,
+                city: structured.city,
+                stateName: structured.state,
+                postalCode: structured.postalCode,
+                country: structured.country,
+                isDefault: structured.isDefault,
               );
               if (!mounted) return;
               if (updated != null) {
                 context.showSuccessSnackBar('Address updated');
               } else {
-                context.showErrorSnackBar('Failed to update address');
+                context.showErrorSnackBar(
+                  controller.lastErrorMessage ?? 'Failed to update address',
+                );
               }
             } else {
               final added = await controller.addAddress(
-                title: title,
-                address: fullAddress,
+                title: structured.title,
+                address: structured.address,
+                addressLine1: structured.addressLine1,
+                addressLine2: structured.addressLine2,
+                city: structured.city,
+                stateName: structured.state,
+                postalCode: structured.postalCode,
+                country: structured.country,
+                isDefault: structured.isDefault,
               );
               if (!mounted) return;
               if (added != null) {
                 context.showSuccessSnackBar('Address added');
               } else {
-                context.showErrorSnackBar('Failed to add address');
+                context.showErrorSnackBar(
+                  controller.lastErrorMessage ?? 'Failed to add address',
+                );
               }
             }
           },
@@ -71,62 +91,35 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
     );
   }
 
-  Future<void> _deleteAddress(SavedAddress address) async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Delete Address'),
-          content: Text('Are you sure you want to delete "${address.title}"?'),
-          actions: [
-            TextButton(
-              onPressed: () => AppNavigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => AppNavigator.pop(dialogContext, true),
-              child: Text(
-                'Delete',
-                style: TextStyle(color: context.colors.error),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (!mounted || shouldDelete != true) return;
-
-    final success = await ref
-        .read(savedAddressesControllerProvider.notifier)
-        .deleteAddress(address.id);
-    if (!mounted) return;
-
-    if (success) {
-      context.showSuccessSnackBar('Address deleted');
-    } else {
-      context.showErrorSnackBar('Failed to delete address');
-    }
-  }
-
   Future<void> _addFromMap() async {
     final result = await AppNavigator.toConfirmLocation(context);
     if (!mounted || result == null) return;
 
-    final added = await ref
-        .read(savedAddressesControllerProvider.notifier)
-        .addFromMap(result);
+    final controller = ref.read(savedAddressesControllerProvider.notifier);
+    final added = await controller.addFromMap(result);
     if (!mounted) return;
 
     if (added != null) {
       context.showSuccessSnackBar('Address saved successfully');
     } else {
-      context.showErrorSnackBar('Failed to save address');
+      context.showErrorSnackBar(
+        controller.lastErrorMessage ?? 'Failed to save address',
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isGuest = ref.watch(
+      authSessionProvider.select((session) => session.isGuestSession),
+    );
+    if (isGuest && !_redirectedGuest) {
+      _redirectedGuest = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppNavigator.toLogin(context);
+      });
+    }
+
     final colors = context.colors;
     final state = ref.watch(savedAddressesControllerProvider);
     final controller = ref.read(savedAddressesControllerProvider.notifier);
@@ -144,19 +137,6 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
       ],
       maxWidth: 700,
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
-      // bottomNavigationBar: AddressBottomNav(
-      //   selectedTab: _selectedTab,
-      //   onTabSelected: (index) {
-      //     setState(() {
-      //       _selectedTab = index;
-      //     });
-      //     if (index != 3) {
-      //       final tabName =
-      //           ['Library', 'Rentals', 'Saved', 'Account'][index];
-      //       context.showInfoSnackBar('$tabName navigation not connected');
-      //     }
-      //   },
-      // ),
       body: AsyncStateView<SavedAddressesFeedData>(
         value: state,
         loading: const SavedAddressesLoadingSkeleton(),
@@ -174,11 +154,25 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
               const SizedBox(height: 28),
               if (filtered.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 50),
+                  padding: const EdgeInsets.symmetric(vertical: 40),
                   child: Center(
-                    child: Text(
-                      'No saved addresses found',
-                      style: TextStyle(color: colors.onSurfaceVariant),
+                    child: Column(
+                      children: [
+                        Text(
+                          data.addresses.isEmpty
+                              ? 'No saved addresses yet'
+                              : 'No saved addresses found',
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                        if (data.addresses.isEmpty) ...[
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: () => _openAddressForm(),
+                            icon: const Icon(Icons.add_location_alt_outlined),
+                            label: const Text('Add Address'),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -188,7 +182,6 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
                   child: AddressCard(
                     address: address,
                     onEdit: () => _openAddressForm(address: address),
-                    onDelete: () => _deleteAddress(address),
                   ),
                 ),
               ),

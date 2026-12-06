@@ -18,7 +18,12 @@ class SavedAddressesFeedData {
     final query = searchQuery.toLowerCase().trim();
     return addresses.where((item) {
       return item.title.toLowerCase().contains(query) ||
-          item.address.toLowerCase().contains(query);
+          item.address.toLowerCase().contains(query) ||
+          (item.addressLine1?.toLowerCase().contains(query) ?? false) ||
+          (item.addressLine2?.toLowerCase().contains(query) ?? false) ||
+          (item.city?.toLowerCase().contains(query) ?? false) ||
+          (item.state?.toLowerCase().contains(query) ?? false) ||
+          (item.postalCode?.toLowerCase().contains(query) ?? false);
     }).toList();
   }
 

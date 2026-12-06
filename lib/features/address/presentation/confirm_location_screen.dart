@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/confirm_location_state.dart';
 import 'providers/confirm_location_controller.dart';
 import 'widgets/address_form_field.dart';
-import 'widgets/address_label_selector.dart';
 import 'widgets/confirm_location_header.dart';
 import 'widgets/confirm_location_loading_skeleton.dart';
 import 'widgets/confirm_location_map.dart';
@@ -28,6 +28,7 @@ class ConfirmLocationScreen extends ConsumerStatefulWidget {
 
 class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
   final _formKey = GlobalKey<FormState>();
+  bool _redirectedGuest = false;
 
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _flatController = TextEditingController();
@@ -97,6 +98,16 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isGuest = ref.watch(
+      authSessionProvider.select((session) => session.isGuestSession),
+    );
+    if (isGuest && !_redirectedGuest) {
+      _redirectedGuest = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppNavigator.toLogin(context);
+      });
+    }
+
     final state =
         ref.watch(confirmLocationControllerProvider(widget.initialAddress));
     final screenHeight = MediaQuery.sizeOf(context).height;
@@ -222,20 +233,7 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                           ),
                           const SizedBox(height: 24),
                           ConfirmLocationHeader(address: data.selectedAddress),
-                          const SizedBox(height: 24),
-                          AddressLabelSelector(
-                            selectedLabel: data.selectedLabel,
-                            onLabelSelected: (label) {
-                              ref
-                                  .read(
-                                    confirmLocationControllerProvider(
-                                      widget.initialAddress,
-                                    ).notifier,
-                                  )
-                                  .updateLabel(label);
-                            },
-                          ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 20),
                           Form(
                             key: _formKey,
                             child: Column(
@@ -266,6 +264,30 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                                   label: 'Landmark',
                                   hint: 'e.g. Near Central Park West',
                                   controller: _landmarkController,
+                                ),
+                                const SizedBox(height: 8),
+                                Material(
+                                  type: MaterialType.transparency,
+                                  child: SwitchListTile.adaptive(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(
+                                      'Set as default address',
+                                      style: TextStyle(
+                                        color: colors.onSurface,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    value: data.isDefault,
+                                    onChanged: (value) {
+                                      ref
+                                          .read(
+                                            confirmLocationControllerProvider(
+                                              widget.initialAddress,
+                                            ).notifier,
+                                          )
+                                          .updateIsDefault(value);
+                                    },
+                                  ),
                                 ),
                               ],
                             ),

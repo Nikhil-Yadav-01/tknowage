@@ -1,12 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/location/location_service.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../domain/repositories/address_repository.dart';
-import 'mock_address_repository.dart';
+import 'http_address_repository.dart';
 
-/// Riverpod provider exposing the [AddressRepository] contract.
+/// Riverpod provider exposing the live HTTP [AddressRepository] backed by
+/// `https://api.tknowage.in`.
 final addressRepositoryProvider = Provider<AddressRepository>((ref) {
-  return MockAddressRepository(
-    simulatedDelay: const Duration(milliseconds: 800),
-    scenario: MockScenario.randomSimulation,
+  final apiClient = ref.watch(apiClientProvider);
+  final locationService = ref.watch(locationServiceProvider);
+  final isGuest = ref.watch(
+    authSessionProvider.select((session) => session.isGuestSession),
+  );
+
+  return HttpAddressRepository(
+    apiClient,
+    locationService: locationService,
+    isGuestSession: () => isGuest,
   );
 });

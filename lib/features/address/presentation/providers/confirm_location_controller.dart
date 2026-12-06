@@ -60,6 +60,13 @@ class ConfirmLocationController
     state = AsyncData(current.copyWith(landmark: landmark));
   }
 
+  /// Toggles whether this location should be saved as the default address.
+  void updateIsDefault(bool isDefault) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(isDefault: isDefault));
+  }
+
   /// Toggles satellite preview mode on the interactive map.
   void toggleSatelliteView() {
     final current = state.valueOrNull;
@@ -78,15 +85,19 @@ class ConfirmLocationController
     try {
       final locationService = ref.read(locationServiceProvider);
       final gpsResult = await locationService.fetchCurrentLocation();
+      final latest = state.valueOrNull ?? current;
       if (gpsResult.isSuccess && gpsResult.hasCoordinates) {
         final resolvedAddress = (gpsResult.addressLine?.isNotEmpty ?? false)
             ? gpsResult.addressLine!
             : 'Lat: ${gpsResult.latitude!.toStringAsFixed(4)}, Lng: ${gpsResult.longitude!.toStringAsFixed(4)}';
         state = AsyncData(
-          current.copyWith(
+          latest.copyWith(
             latitude: gpsResult.latitude,
             longitude: gpsResult.longitude,
             selectedAddress: resolvedAddress,
+            city: gpsResult.city ?? latest.city,
+            stateName: gpsResult.stateName ?? latest.stateName,
+            postalCode: gpsResult.pincode ?? latest.postalCode,
             isLocating: false,
           ),
         );
@@ -96,20 +107,21 @@ class ConfirmLocationController
       // Fallback to repository reverse geocoding using current map center
       final repo = ref.read(addressRepositoryProvider);
       final liveAddress = await repo.reverseGeocodeLocation(
-        latitude: current.latitude,
-        longitude: current.longitude,
+        latitude: latest.latitude,
+        longitude: latest.longitude,
       );
       final finalAddress =
-          liveAddress.isNotEmpty ? liveAddress : current.selectedAddress;
+          liveAddress.isNotEmpty ? liveAddress : latest.selectedAddress;
       state = AsyncData(
-        current.copyWith(
+        latest.copyWith(
           selectedAddress: finalAddress,
           isLocating: false,
         ),
       );
       return finalAddress;
     } catch (_) {
-      state = AsyncData(current.copyWith(isLocating: false));
+      final latest = state.valueOrNull ?? current;
+      state = AsyncData(latest.copyWith(isLocating: false));
       rethrow;
     }
   }
@@ -129,9 +141,19 @@ class ConfirmLocationController
           .reverseGeocode(latitude, longitude);
       final latest = state.valueOrNull;
       if (latest == null) return;
-      if (geocoded.addressLine?.isNotEmpty ?? false) {
+      if ((geocoded.addressLine?.isNotEmpty ?? false) ||
+          (geocoded.city?.isNotEmpty ?? false) ||
+          (geocoded.stateName?.isNotEmpty ?? false) ||
+          (geocoded.pincode?.isNotEmpty ?? false)) {
         state = AsyncData(
-          latest.copyWith(selectedAddress: geocoded.addressLine),
+          latest.copyWith(
+            selectedAddress: (geocoded.addressLine?.isNotEmpty ?? false)
+                ? geocoded.addressLine
+                : latest.selectedAddress,
+            city: geocoded.city ?? latest.city,
+            stateName: geocoded.stateName ?? latest.stateName,
+            postalCode: geocoded.pincode ?? latest.postalCode,
+          ),
         );
       }
     } catch (_) {
@@ -160,6 +182,9 @@ class ConfirmLocationController
             selectedAddress: (match.addressLine?.isNotEmpty ?? false)
                 ? match.addressLine
                 : trimmed,
+            city: match.city ?? latest.city,
+            stateName: match.stateName ?? latest.stateName,
+            postalCode: match.pincode ?? latest.postalCode,
           ),
         );
       }

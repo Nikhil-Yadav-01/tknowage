@@ -17,6 +17,8 @@ import 'package:tknowage/features/address/presentation/widgets/address_card.dart
 import 'package:tknowage/features/address/presentation/widgets/address_form_sheet.dart';
 import 'package:tknowage/features/address/presentation/widgets/nearby_map_view.dart';
 import 'package:tknowage/features/address/presentation/widgets/saved_addresses_loading_skeleton.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/shared/presentation/components/error_view.dart';
 import 'package:tknowage/shared/presentation/components/t9a_map_view.dart';
 
@@ -43,7 +45,13 @@ class FailingAddressRepository extends MockAddressRepository {
 class TestAddressNavigationService extends Fake
     implements AppNavigationService {
   bool didNavigateToConfirmLocation = false;
+  bool didNavigateToLogin = false;
   bool didPop = false;
+
+  @override
+  void toLogin(BuildContext context, {bool clearStack = false}) {
+    didNavigateToLogin = true;
+  }
 
   @override
   Future<Map<String, String>?> toConfirmLocation(
@@ -177,7 +185,7 @@ void main() {
       expect(find.text('No saved addresses found'), findsOneWidget);
     });
 
-    testWidgets('deletes address through confirmation dialog',
+    testWidgets('hides delete icon button while backend deletion is unsupported',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -192,21 +200,38 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      final deleteButtons = find.byTooltip('Delete address');
-      expect(deleteButtons, findsNWidgets(3));
+      expect(find.byTooltip('Delete address'), findsNothing);
+      expect(find.byType(AddressCard), findsNWidgets(3));
+    });
 
-      await tester.tap(deleteButtons.first);
-      await tester.pumpAndSettle();
+    testWidgets('redirects guest user to login when navigating to saved addresses',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-      expect(find.text('Delete Address'), findsOneWidget);
-      expect(find.textContaining('Are you sure you want to delete'), findsOneWidget);
+      final mockNav = TestAddressNavigationService();
+      final originalService = AppNavigator.service;
+      AppNavigator.service = mockNav;
+      addTearDown(() => AppNavigator.service = originalService);
 
-      final confirmDeleteBtn = find.widgetWithText(TextButton, 'Delete');
-      await tester.tap(confirmDeleteBtn);
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authSessionProvider.overrideWith(_TestGuestSessionNotifier.new),
+            addressRepositoryProvider.overrideWithValue(MockAddressRepository()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Scaffold(body: SavedAddressesScreen()),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Address deleted'), findsOneWidget);
-      expect(find.byType(AddressCard), findsNWidgets(2));
+      expect(mockNav.didNavigateToLogin, true);
     });
 
     testWidgets('adds address via bottom sheet form', (tester) async {
@@ -295,4 +320,9 @@ void main() {
       expect(find.text('Saved Addresses'), findsOneWidget);
     });
   });
+}
+
+class _TestGuestSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => AuthSession.guest;
 }

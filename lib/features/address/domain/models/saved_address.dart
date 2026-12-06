@@ -32,6 +32,14 @@ class SavedAddress {
   final String distance;
   final AddressType type;
   final bool isDefault;
+  final String? addressLine1;
+  final String? addressLine2;
+  final String? city;
+  final String? state;
+  final String? postalCode;
+  final String? country;
+  final double? latitude;
+  final double? longitude;
 
   const SavedAddress({
     required this.id,
@@ -40,7 +48,42 @@ class SavedAddress {
     required this.distance,
     this.type = AddressType.other,
     this.isDefault = false,
+    this.addressLine1,
+    this.addressLine2,
+    this.city,
+    this.state,
+    this.postalCode,
+    this.country,
+    this.latitude,
+    this.longitude,
   });
+
+  /// Primary display heading derived from structured street line or title.
+  String get primaryLine {
+    final line1 = addressLine1?.trim() ?? '';
+    if (line1.isNotEmpty) return line1;
+    final cleanTitle = title.trim();
+    if (cleanTitle.isNotEmpty) return cleanTitle;
+    return address;
+  }
+
+  /// Formatted secondary address string excluding duplicate [primaryLine] when structured.
+  String get formattedDetails {
+    final parts = <String>[
+      if ((addressLine2?.trim() ?? '').isNotEmpty) addressLine2!.trim(),
+      if ((city?.trim() ?? '').isNotEmpty) city!.trim(),
+      if ((state?.trim() ?? '').isNotEmpty) state!.trim(),
+      if ((postalCode?.trim() ?? '').isNotEmpty) postalCode!.trim(),
+      if ((country?.trim() ?? '').isNotEmpty) country!.trim(),
+    ];
+    if (parts.isNotEmpty) return parts.join(', ');
+    return address;
+  }
+
+  bool get hasCoordinates =>
+      latitude != null &&
+      longitude != null &&
+      !(latitude == 0 && longitude == 0);
 
   SavedAddress copyWith({
     String? id,
@@ -49,6 +92,14 @@ class SavedAddress {
     String? distance,
     AddressType? type,
     bool? isDefault,
+    String? addressLine1,
+    String? addressLine2,
+    String? city,
+    String? state,
+    String? postalCode,
+    String? country,
+    double? latitude,
+    double? longitude,
   }) {
     return SavedAddress(
       id: id ?? this.id,
@@ -57,6 +108,14 @@ class SavedAddress {
       distance: distance ?? this.distance,
       type: type ?? this.type,
       isDefault: isDefault ?? this.isDefault,
+      addressLine1: addressLine1 ?? this.addressLine1,
+      addressLine2: addressLine2 ?? this.addressLine2,
+      city: city ?? this.city,
+      state: state ?? this.state,
+      postalCode: postalCode ?? this.postalCode,
+      country: country ?? this.country,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 
@@ -68,17 +127,33 @@ class SavedAddress {
       'distance': distance,
       'type': type.name,
       'isDefault': isDefault,
+      if (addressLine1 != null) 'addressLine1': addressLine1,
+      if (addressLine2 != null) 'addressLine2': addressLine2,
+      if (city != null) 'city': city,
+      if (state != null) 'state': state,
+      if (postalCode != null) 'postalCode': postalCode,
+      if (country != null) 'country': country,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
     };
   }
 
   factory SavedAddress.fromJson(Map<String, dynamic> json) {
     return SavedAddress(
-      id: json['id'] as String? ?? '',
+      id: json['id']?.toString() ?? '',
       title: json['title'] as String? ?? '',
       address: json['address'] as String? ?? '',
       distance: json['distance'] as String? ?? 'Distance unavailable',
       type: AddressType.fromString(json['type'] as String?),
       isDefault: json['isDefault'] as bool? ?? false,
+      addressLine1: json['addressLine1'] as String?,
+      addressLine2: json['addressLine2'] as String?,
+      city: json['city'] as String?,
+      state: json['state'] as String?,
+      postalCode: json['postalCode'] as String?,
+      country: json['country'] as String?,
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
     );
   }
 
@@ -92,7 +167,15 @@ class SavedAddress {
           address == other.address &&
           distance == other.distance &&
           type == other.type &&
-          isDefault == other.isDefault;
+          isDefault == other.isDefault &&
+          addressLine1 == other.addressLine1 &&
+          addressLine2 == other.addressLine2 &&
+          city == other.city &&
+          state == other.state &&
+          postalCode == other.postalCode &&
+          country == other.country &&
+          latitude == other.latitude &&
+          longitude == other.longitude;
 
   @override
   int get hashCode => Object.hash(
@@ -102,5 +185,13 @@ class SavedAddress {
         distance,
         type,
         isDefault,
+        addressLine1,
+        addressLine2,
+        city,
+        state,
+        postalCode,
+        country,
+        latitude,
+        longitude,
       );
 }

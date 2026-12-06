@@ -7,6 +7,11 @@ class ConfirmLocationState {
   final String flat;
   final String floor;
   final String landmark;
+  final String city;
+  final String stateName;
+  final String postalCode;
+  final String country;
+  final bool isDefault;
   final bool isSatelliteView;
   final bool isLocating;
   final bool isSubmitting;
@@ -19,6 +24,11 @@ class ConfirmLocationState {
     this.flat = '',
     this.floor = '',
     this.landmark = '',
+    this.city = '',
+    this.stateName = '',
+    this.postalCode = '',
+    this.country = 'India',
+    this.isDefault = false,
     this.isSatelliteView = false,
     this.isLocating = false,
     this.isSubmitting = false,
@@ -36,6 +46,11 @@ class ConfirmLocationState {
         'flat': flat.trim(),
         'floor': floor.trim(),
         'landmark': landmark.trim(),
+        'city': city.trim(),
+        'state': stateName.trim(),
+        'postalCode': postalCode.trim(),
+        'country': country.trim(),
+        'isDefault': isDefault ? 'true' : 'false',
         'latitude': latitude.toStringAsFixed(6),
         'longitude': longitude.toStringAsFixed(6),
       };
@@ -46,6 +61,11 @@ class ConfirmLocationState {
     String? flat,
     String? floor,
     String? landmark,
+    String? city,
+    String? stateName,
+    String? postalCode,
+    String? country,
+    bool? isDefault,
     bool? isSatelliteView,
     bool? isLocating,
     bool? isSubmitting,
@@ -58,6 +78,11 @@ class ConfirmLocationState {
       flat: flat ?? this.flat,
       floor: floor ?? this.floor,
       landmark: landmark ?? this.landmark,
+      city: city ?? this.city,
+      stateName: stateName ?? this.stateName,
+      postalCode: postalCode ?? this.postalCode,
+      country: country ?? this.country,
+      isDefault: isDefault ?? this.isDefault,
       isSatelliteView: isSatelliteView ?? this.isSatelliteView,
       isLocating: isLocating ?? this.isLocating,
       isSubmitting: isSubmitting ?? this.isSubmitting,
@@ -76,6 +101,11 @@ class ConfirmLocationState {
           flat == other.flat &&
           floor == other.floor &&
           landmark == other.landmark &&
+          city == other.city &&
+          stateName == other.stateName &&
+          postalCode == other.postalCode &&
+          country == other.country &&
+          isDefault == other.isDefault &&
           isSatelliteView == other.isSatelliteView &&
           isLocating == other.isLocating &&
           isSubmitting == other.isSubmitting &&
@@ -83,17 +113,23 @@ class ConfirmLocationState {
           longitude == other.longitude;
 
   @override
-  int get hashCode =>
-      selectedLabel.hashCode ^
-      selectedAddress.hashCode ^
-      flat.hashCode ^
-      floor.hashCode ^
-      landmark.hashCode ^
-      isSatelliteView.hashCode ^
-      isLocating.hashCode ^
-      isSubmitting.hashCode ^
-      latitude.hashCode ^
-      longitude.hashCode;
+  int get hashCode => Object.hash(
+        selectedLabel,
+        selectedAddress,
+        flat,
+        floor,
+        landmark,
+        city,
+        stateName,
+        postalCode,
+        country,
+        isDefault,
+        isSatelliteView,
+        isLocating,
+        isSubmitting,
+        latitude,
+        longitude,
+      );
 }
 
 /// Strongly typed query parameter for navigation to ConfirmLocationScreen.

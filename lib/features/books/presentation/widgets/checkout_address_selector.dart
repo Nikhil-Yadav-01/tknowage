@@ -19,17 +19,6 @@ class CheckoutAddressSelector extends StatelessWidget {
     required this.onAddNewAddress,
   });
 
-  IconData _iconForType(AddressType type) {
-    switch (type) {
-      case AddressType.home:
-        return Icons.home_outlined;
-      case AddressType.work:
-        return Icons.work_outline;
-      case AddressType.other:
-        return Icons.location_on_outlined;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -100,13 +89,15 @@ class CheckoutAddressSelector extends StatelessWidget {
               for (final addr in addresses) ...[
                 AppChoiceChip(
                   icon: Icon(
-                    _iconForType(addr.type),
+                    Icons.location_on_outlined,
                     size: 16,
                     color: selectedAddress?.id == addr.id
                         ? colors.onPrimary
                         : colors.primary,
                   ),
-                  label: addr.isDefault ? '${addr.title} (Default)' : addr.title,
+                  label: addr.isDefault
+                      ? '${addr.primaryLine} (Default)'
+                      : addr.primaryLine,
                   selected: selectedAddress?.id == addr.id,
                   onSelected: (selected) {
                     if (selected) {

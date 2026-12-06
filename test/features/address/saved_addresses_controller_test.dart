@@ -112,27 +112,37 @@ void main() {
       expect(state.addresses.any((a) => a.id == 'addr-2'), false);
     });
 
-    test('addFromMap parses result map and adds address', () async {
+    test('addFromMap parses result map and adds structured address', () async {
       await container.read(savedAddressesControllerProvider.future);
 
       final controller =
           container.read(savedAddressesControllerProvider.notifier);
 
       final added = await controller.addFromMap({
-        'label': 'Home',
         'flat': 'Apt 101',
         'floor': '10th Floor',
         'address': 'Sunset Blvd',
         'landmark': 'Near Park',
+        'city': 'Mumbai',
+        'state': 'Maharashtra',
+        'postalCode': '400001',
+        'country': 'India',
+        'latitude': '19.076000',
+        'longitude': '72.877700',
+        'isDefault': 'true',
       });
 
       expect(added, isNotNull);
-      expect(added!.title, 'Home');
+      expect(added!.primaryLine, 'Apt 101, 10th Floor, Sunset Blvd');
       expect(added.address, contains('Apt 101, 10th Floor, Sunset Blvd, Near Park'));
-      expect(added.type, AddressType.home);
+      expect(added.city, 'Mumbai');
+      expect(added.postalCode, '400001');
+      expect(added.latitude, 19.076);
+      expect(added.isDefault, true);
 
       final state = container.read(savedAddressesControllerProvider).value!;
       expect(state.addresses.length, 4);
+      expect(state.addresses.first.id, added.id);
     });
 
     test('refresh reloads saved addresses from repository', () async {

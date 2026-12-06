@@ -63,13 +63,27 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => AddressFormSheet(
-        onSave: (title, fullAddress) async {
+        onSave: (structured) async {
           AppNavigator.pop(sheetContext);
-          final added = await ref
-              .read(savedAddressesControllerProvider.notifier)
-              .addAddress(title: title, address: fullAddress);
+          final controller =
+              ref.read(savedAddressesControllerProvider.notifier);
+          final added = await controller.addAddress(
+            title: structured.title,
+            address: structured.address,
+            addressLine1: structured.addressLine1,
+            addressLine2: structured.addressLine2,
+            city: structured.city,
+            stateName: structured.state,
+            postalCode: structured.postalCode,
+            country: structured.country,
+            isDefault: structured.isDefault,
+          );
           if (added != null && mounted) {
             _onAddressSelected(added);
+          } else if (mounted) {
+            context.showErrorSnackBar(
+              controller.lastErrorMessage ?? 'Failed to add address',
+            );
           }
         },
       ),

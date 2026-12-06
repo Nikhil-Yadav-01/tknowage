@@ -1,6 +1,8 @@
 // User Delivery Address Request and Response DTOs
 // Matches https://api.tknowage.in/api/UserAddress/*
 
+import '../../domain/models/saved_address.dart';
+
 class AddressDto {
   final int? id;
   final String? addressLine1;
@@ -28,16 +30,104 @@ class AddressDto {
 
   factory AddressDto.fromJson(Map<String, dynamic> json) {
     return AddressDto(
-      id: json['id'] as int?,
+      id: _parseInt(json['id'] ?? json['addressId']),
       addressLine1: json['addressLine1'] as String?,
       addressLine2: json['addressLine2'] as String?,
       city: json['city'] as String?,
       state: json['state'] as String?,
-      postalCode: json['postalCode'] as String?,
+      postalCode: (json['postalCode'] ?? json['pincode'])?.toString(),
       country: json['country'] as String?,
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
+      latitude: _parseDouble(json['latitude']),
+      longitude: _parseDouble(json['longitude']),
       isDefault: json['isDefault'] as bool? ?? false,
+    );
+  }
+
+  static List<AddressDto> listFromResponse(dynamic data) {
+    if (data is List) {
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(AddressDto.fromJson)
+          .toList();
+    }
+    if (data is Map<String, dynamic>) {
+      for (final key in const ['addresses', 'items', 'data']) {
+        final nested = data[key];
+        if (nested is List) {
+          return nested
+              .whereType<Map<String, dynamic>>()
+              .map(AddressDto.fromJson)
+              .toList();
+        }
+      }
+      if (data.containsKey('addressLine1') ||
+          data.containsKey('city') ||
+          data.containsKey('id')) {
+        return [AddressDto.fromJson(data)];
+      }
+    }
+    return const <AddressDto>[];
+  }
+
+  factory AddressDto.fromDomain(SavedAddress model) {
+    final line1 = (model.addressLine1?.trim().isNotEmpty ?? false)
+        ? model.addressLine1!.trim()
+        : (model.title.trim().isNotEmpty
+            ? model.title.trim()
+            : model.address.trim());
+    return AddressDto(
+      id: int.tryParse(model.id),
+      addressLine1: line1,
+      addressLine2: model.addressLine2?.trim().isNotEmpty == true
+          ? model.addressLine2!.trim()
+          : (model.addressLine1 == null &&
+                  model.address.trim().isNotEmpty &&
+                  model.address.trim() != line1
+              ? model.address.trim()
+              : null),
+      city: model.city?.trim().isNotEmpty == true ? model.city!.trim() : null,
+      state:
+          model.state?.trim().isNotEmpty == true ? model.state!.trim() : null,
+      postalCode: model.postalCode?.trim().isNotEmpty == true
+          ? model.postalCode!.trim()
+          : null,
+      country: model.country?.trim().isNotEmpty == true
+          ? model.country!.trim()
+          : null,
+      latitude: model.latitude,
+      longitude: model.longitude,
+      isDefault: model.isDefault,
+    );
+  }
+
+  SavedAddress toDomain({String distance = 'Distance unavailable'}) {
+    final parts = <String>[
+      if ((addressLine1?.trim() ?? '').isNotEmpty) addressLine1!.trim(),
+      if ((addressLine2?.trim() ?? '').isNotEmpty) addressLine2!.trim(),
+      if ((city?.trim() ?? '').isNotEmpty) city!.trim(),
+      if ((state?.trim() ?? '').isNotEmpty) state!.trim(),
+      if ((postalCode?.trim() ?? '').isNotEmpty) postalCode!.trim(),
+      if ((country?.trim() ?? '').isNotEmpty) country!.trim(),
+    ];
+    final primary = (addressLine1?.trim() ?? '').isNotEmpty
+        ? addressLine1!.trim()
+        : ((city?.trim() ?? '').isNotEmpty ? city!.trim() : 'Saved Address');
+
+    return SavedAddress(
+      id: id?.toString() ?? '',
+      title: primary,
+      address: parts.isNotEmpty ? parts.join(', ') : primary,
+      distance: distance,
+      type: AddressType.other,
+      isDefault: isDefault,
+      addressLine1: addressLine1,
+      addressLine2: addressLine2,
+      city: city,
+      state: state,
+      postalCode: postalCode,
+      country: country,
+      latitude: latitude,
+      longitude: longitude,
     );
   }
 
@@ -52,4 +142,17 @@ class AddressDto {
     if (longitude != null) 'longitude': longitude,
     'isDefault': isDefault,
   };
+
+  static int? _parseInt(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    if (raw is String) return int.tryParse(raw.trim());
+    return null;
+  }
+
+  static double? _parseDouble(dynamic raw) {
+    if (raw is num) return raw.toDouble();
+    if (raw is String) return double.tryParse(raw.trim());
+    return null;
+  }
 }
