@@ -39,7 +39,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         value: walletState,
         loading: const WalletLoadingSkeleton(),
         onRetry: () => ref.read(walletControllerProvider.notifier).refresh(),
-        emptyChecker: (feed) => feed.isEmpty,
+        // Allow initial ₹0.00 balances and empty transactions to render the dashboard instead of EmptyView.
+        // emptyChecker: (feed) => feed.isEmpty,
         builder: (feed) {
           final screenTransactions =
               feed.transactions.map((t) => t.toScreenTransaction()).toList();

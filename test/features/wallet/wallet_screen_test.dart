@@ -139,7 +139,9 @@ void main() {
       expect(failingRepo.callCount, 2);
     });
 
-    testWidgets('renders empty view when wallet feed is empty', (tester) async {
+    testWidgets(
+        'renders zeroed wallet dashboard instead of empty view when wallet feed is zero',
+        (tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -153,7 +155,13 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.byType(EmptyView), findsOneWidget);
+      expect(find.byType(EmptyView), findsNothing);
+      expect(find.byType(WalletSummaryCard), findsOneWidget);
+      expect(find.byType(WalletQuickStatsSection), findsOneWidget);
+      expect(find.byType(WalletTransactionHistorySection), findsOneWidget);
+      expect(find.byType(WalletSecurityCard), findsOneWidget);
+      expect(find.text('₹0.00'), findsWidgets);
+      expect(find.text('No transactions yet'), findsOneWidget);
     });
   });
 }
