@@ -5,6 +5,8 @@ export '../../presentation/widgets/rental_timeline_models.dart';
 /// Pure Dart domain model representing complete past rental details and return summary.
 class PastRentalDetails {
   final String rentalId;
+  final int? listingId;
+  final int? bookId;
   final String bookTitle;
   final String author;
   final String imageUrl;
@@ -16,10 +18,14 @@ class PastRentalDetails {
   final String cafeName;
   final String cafeAddress;
   final String cafeCity;
+  final double? cafeLatitude;
+  final double? cafeLongitude;
   final List<RentalTimelineItem> timeline;
 
   const PastRentalDetails({
     required this.rentalId,
+    this.listingId,
+    this.bookId,
     required this.bookTitle,
     required this.author,
     required this.imageUrl,
@@ -31,6 +37,8 @@ class PastRentalDetails {
     required this.cafeName,
     required this.cafeAddress,
     required this.cafeCity,
+    this.cafeLatitude,
+    this.cafeLongitude,
     this.timeline = const [],
   });
 
@@ -38,6 +46,8 @@ class PastRentalDetails {
 
   PastRentalDetails copyWith({
     String? rentalId,
+    int? listingId,
+    int? bookId,
     String? bookTitle,
     String? author,
     String? imageUrl,
@@ -49,10 +59,14 @@ class PastRentalDetails {
     String? cafeName,
     String? cafeAddress,
     String? cafeCity,
+    double? cafeLatitude,
+    double? cafeLongitude,
     List<RentalTimelineItem>? timeline,
   }) {
     return PastRentalDetails(
       rentalId: rentalId ?? this.rentalId,
+      listingId: listingId ?? this.listingId,
+      bookId: bookId ?? this.bookId,
       bookTitle: bookTitle ?? this.bookTitle,
       author: author ?? this.author,
       imageUrl: imageUrl ?? this.imageUrl,
@@ -64,6 +78,8 @@ class PastRentalDetails {
       cafeName: cafeName ?? this.cafeName,
       cafeAddress: cafeAddress ?? this.cafeAddress,
       cafeCity: cafeCity ?? this.cafeCity,
+      cafeLatitude: cafeLatitude ?? this.cafeLatitude,
+      cafeLongitude: cafeLongitude ?? this.cafeLongitude,
       timeline: timeline ?? this.timeline,
     );
   }
@@ -71,6 +87,8 @@ class PastRentalDetails {
   Map<String, dynamic> toJson() {
     return {
       'rentalId': rentalId,
+      if (listingId != null) 'listingId': listingId,
+      if (bookId != null) 'bookId': bookId,
       'bookTitle': bookTitle,
       'author': author,
       'imageUrl': imageUrl,
@@ -82,6 +100,8 @@ class PastRentalDetails {
       'cafeName': cafeName,
       'cafeAddress': cafeAddress,
       'cafeCity': cafeCity,
+      if (cafeLatitude != null) 'cafeLatitude': cafeLatitude,
+      if (cafeLongitude != null) 'cafeLongitude': cafeLongitude,
       'timeline': timeline
           .map((item) => {
                 'title': item.title,
@@ -106,6 +126,8 @@ class PastRentalDetails {
 
     return PastRentalDetails(
       rentalId: json['rentalId'] as String? ?? '',
+      listingId: json['listingId'] as int?,
+      bookId: json['bookId'] as int?,
       bookTitle: json['bookTitle'] as String? ?? '',
       author: json['author'] as String? ?? '',
       imageUrl: json['imageUrl'] as String? ?? '',
@@ -117,6 +139,8 @@ class PastRentalDetails {
       cafeName: json['cafeName'] as String? ?? '',
       cafeAddress: json['cafeAddress'] as String? ?? '',
       cafeCity: json['cafeCity'] as String? ?? '',
+      cafeLatitude: (json['cafeLatitude'] as num?)?.toDouble(),
+      cafeLongitude: (json['cafeLongitude'] as num?)?.toDouble(),
       timeline: timelineList,
     );
   }

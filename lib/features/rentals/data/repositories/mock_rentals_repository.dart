@@ -284,6 +284,7 @@ class MockRentalsRepository implements RentalsRepository {
   @override
   Future<void> submitRentalReview({
     required String rentalId,
+    int? bookId,
     required int rating,
     required String review,
   }) async {
@@ -298,6 +299,7 @@ class MockRentalsRepository implements RentalsRepository {
   @override
   Future<void> rentAgain({
     required String rentalId,
+    int? listingId,
     required String bookTitle,
   }) async {
     if (simulatedDelay > Duration.zero) {

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import 'providers/active_rental_controller.dart';
 import 'widgets/active_rental_book_header.dart';
 import 'widgets/active_rental_destination_card.dart';
@@ -26,6 +28,15 @@ class ActiveRentalDetailsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isGuest = ref.watch(
+      authSessionProvider.select((session) => session.isGuestSession),
+    );
+    if (isGuest) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) AppNavigator.toLogin(context);
+      });
+    }
+
     final colors = context.colors;
     final asyncDetails = ref.watch(activeRentalControllerProvider(rentalId));
 

@@ -6,6 +6,7 @@ import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../auth/presentation/providers/auth_session_provider.dart';
 import 'providers/rental_history_controller.dart';
 import 'widgets/rental_history_card.dart';
 import 'widgets/rental_history_header.dart';
@@ -23,6 +24,8 @@ class RentalHistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _RentalHistoryScreenState extends ConsumerState<RentalHistoryScreen> {
+  bool _redirectedGuest = false;
+
   void _handleRentalTap(RentalHistoryItem item) {
     if (item.status == 'Completed') {
       AppNavigator.toPastRentalDetails(
@@ -39,6 +42,16 @@ class _RentalHistoryScreenState extends ConsumerState<RentalHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isGuest = ref.watch(
+      authSessionProvider.select((session) => session.isGuestSession),
+    );
+    if (isGuest && !_redirectedGuest) {
+      _redirectedGuest = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppNavigator.toLogin(context);
+      });
+    }
+
     final colors = context.colors;
     final asyncFeed = ref.watch(rentalHistoryControllerProvider);
     final controller = ref.read(rentalHistoryControllerProvider.notifier);

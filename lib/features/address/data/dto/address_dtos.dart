@@ -78,13 +78,13 @@ class AddressDto {
     return AddressDto(
       id: int.tryParse(model.id),
       addressLine1: line1,
-      addressLine2: model.addressLine2?.trim().isNotEmpty == true
+      addressLine2: model.addressLine2 != null
           ? model.addressLine2!.trim()
           : (model.addressLine1 == null &&
                   model.address.trim().isNotEmpty &&
                   model.address.trim() != line1
               ? model.address.trim()
-              : null),
+              : ''),
       city: model.city?.trim().isNotEmpty == true ? model.city!.trim() : null,
       state:
           model.state?.trim().isNotEmpty == true ? model.state!.trim() : null,
@@ -133,7 +133,7 @@ class AddressDto {
 
   Map<String, dynamic> toJson() => {
     if (addressLine1 != null) 'addressLine1': addressLine1,
-    if (addressLine2 != null) 'addressLine2': addressLine2,
+    'addressLine2': addressLine2 ?? '',
     if (city != null) 'city': city,
     if (state != null) 'state': state,
     if (postalCode != null) 'postalCode': postalCode,

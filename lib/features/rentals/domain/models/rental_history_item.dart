@@ -3,6 +3,8 @@ import '../../../../core/utils/app_formatters.dart';
 /// Pure Dart domain model representing an individual rental item in the user's rental history.
 class RentalHistoryItem {
   final String id;
+  final int? listingId;
+  final int? bookId;
   final String title;
   final String author;
   final String status;
@@ -12,6 +14,8 @@ class RentalHistoryItem {
 
   const RentalHistoryItem({
     this.id = '',
+    this.listingId,
+    this.bookId,
     required this.title,
     required this.author,
     required this.status,
@@ -35,6 +39,8 @@ class RentalHistoryItem {
 
   RentalHistoryItem copyWith({
     String? id,
+    int? listingId,
+    int? bookId,
     String? title,
     String? author,
     String? status,
@@ -44,6 +50,8 @@ class RentalHistoryItem {
   }) {
     return RentalHistoryItem(
       id: id ?? this.id,
+      listingId: listingId ?? this.listingId,
+      bookId: bookId ?? this.bookId,
       title: title ?? this.title,
       author: author ?? this.author,
       status: status ?? this.status,
@@ -55,6 +63,8 @@ class RentalHistoryItem {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        if (listingId != null) 'listingId': listingId,
+        if (bookId != null) 'bookId': bookId,
         'title': title,
         'author': author,
         'status': status,
@@ -66,6 +76,8 @@ class RentalHistoryItem {
   factory RentalHistoryItem.fromJson(Map<String, dynamic> json) =>
       RentalHistoryItem(
         id: json['id'] as String? ?? '',
+        listingId: json['listingId'] as int?,
+        bookId: json['bookId'] as int?,
         title: json['title'] as String? ?? '',
         author: json['author'] as String? ?? '',
         status: json['status'] as String? ?? 'Active',
@@ -86,6 +98,8 @@ class RentalHistoryItem {
       other is RentalHistoryItem &&
           runtimeType == other.runtimeType &&
           id == other.id &&
+          listingId == other.listingId &&
+          bookId == other.bookId &&
           title == other.title &&
           author == other.author &&
           status == other.status &&
@@ -96,6 +110,8 @@ class RentalHistoryItem {
   @override
   int get hashCode => Object.hash(
         id,
+        listingId,
+        bookId,
         title,
         author,
         status,

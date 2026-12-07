@@ -103,7 +103,7 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
         distance: existing?.distance ?? 'Distance unavailable',
         isDefault: _isDefault,
         addressLine1: line1,
-        addressLine2: line2.isNotEmpty ? line2 : null,
+        addressLine2: line2,
         city: city.isNotEmpty ? city : null,
         state: stateName.isNotEmpty ? stateName : null,
         postalCode: postalCode.isNotEmpty ? postalCode : null,

@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_failure.dart';
+import '../../../core/location/map_launcher.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
@@ -40,6 +42,7 @@ class PastRentalDetailsScreen extends ConsumerStatefulWidget {
 class _PastRentalDetailsScreenState
     extends ConsumerState<PastRentalDetailsScreen> {
   bool _isRentingAgain = false;
+  bool _redirectedGuest = false;
 
   PastRentalQuery get _query => PastRentalQuery(
         rentalId: widget.rentalId,
@@ -60,11 +63,16 @@ class _PastRentalDetailsScreenState
       context,
       bookTitle: title,
       onSubmit: (rating, review) async {
-        await ref
-            .read(pastRentalControllerProvider(_query).notifier)
-            .submitReview(rating, review);
-        if (!mounted) return;
-        context.showSuccessSnackBar('Thank you for your review');
+        try {
+          await ref
+              .read(pastRentalControllerProvider(_query).notifier)
+              .submitReview(rating, review);
+          if (!mounted) return;
+          context.showSuccessSnackBar('Thank you for your review');
+        } catch (e) {
+          if (!mounted) return;
+          context.showErrorSnackBar(AppFailure.from(e).message);
+        }
       },
     );
   }
@@ -91,19 +99,28 @@ class _PastRentalDetailsScreenState
           .read(pastRentalControllerProvider(_query).notifier)
           .rentAgain();
       if (!mounted) return;
-      final title = ref
-              .read(pastRentalControllerProvider(_query))
-              .valueOrNull
-              ?.bookTitle ??
-          widget.bookTitle;
+      final details =
+          ref.read(pastRentalControllerProvider(_query)).valueOrNull;
+      final title = details?.bookTitle ?? widget.bookTitle;
+      final price = double.tryParse(
+            (details?.rentalFee ?? '').replaceAll(RegExp(r'[^\d.]'), ''),
+          ) ??
+          0.0;
       context.showSuccessSnackBar(
         title.isNotEmpty
             ? '$title selected for rent again'
             : 'Selected for rent again',
+        actionLabel: 'View Cart',
+        onAction: () => AppNavigator.toBookCart(
+          context,
+          bookTitle: title,
+          price: price,
+          isRental: true,
+        ),
       );
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      context.showErrorSnackBar('Failed to process rent again request');
+      context.showErrorSnackBar(AppFailure.from(e).message);
     } finally {
       if (mounted) {
         setState(() {
@@ -113,8 +130,32 @@ class _PastRentalDetailsScreenState
     }
   }
 
+  Future<void> _openCafeDirections(PastRentalDetails details) async {
+    final status = await ref.read(mapLauncherProvider).openDirections(
+          latitude: details.cafeLatitude,
+          longitude: details.cafeLongitude,
+          label: details.cafeName,
+        );
+    if (!mounted) return;
+    if (status == MapLaunchStatus.invalidCoordinates) {
+      context.showInfoSnackBar('Location coordinates unavailable for this order');
+    } else if (status == MapLaunchStatus.unsupportedDevice) {
+      context.showErrorSnackBar('Could not open maps on this device');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isGuest = ref.watch(
+      authSessionProvider.select((session) => session.isGuestSession),
+    );
+    if (isGuest && !_redirectedGuest) {
+      _redirectedGuest = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppNavigator.toLogin(context);
+      });
+    }
+
     final asyncDetails = ref.watch(pastRentalControllerProvider(_query));
 
     return FullPageShell(
@@ -179,9 +220,7 @@ class _PastRentalDetailsScreenState
                       cafeName: details.cafeName,
                       cafeAddress: details.cafeAddress,
                       cafeCity: details.cafeCity,
-                      onOpenMap: () {
-                        context.showInfoSnackBar('Opening caf\u00E9 location');
-                      },
+                      onOpenMap: () => _openCafeDirections(details),
                     ),
                   ],
                 ),

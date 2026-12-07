@@ -75,9 +75,7 @@ class SavedAddressesController
       type: type,
       isDefault: isDefault,
       addressLine1: resolvedLine1,
-      addressLine2: addressLine2?.trim().isNotEmpty == true
-          ? addressLine2!.trim()
-          : null,
+      addressLine2: addressLine2?.trim(),
       city: city?.trim().isNotEmpty == true ? city!.trim() : null,
       state: stateName?.trim().isNotEmpty == true ? stateName!.trim() : null,
       postalCode:
@@ -130,7 +128,8 @@ class SavedAddressesController
 
     final existing = current.addresses[existingIndex];
     final nextLine1 = addressLine1?.trim() ?? existing.addressLine1;
-    final nextLine2 = addressLine2?.trim() ?? existing.addressLine2;
+    final nextLine2 =
+        addressLine2 != null ? addressLine2.trim() : existing.addressLine2;
     final nextCity = city?.trim() ?? existing.city;
     final nextState = stateName?.trim() ?? existing.state;
     final nextPostal = postalCode?.trim() ?? existing.postalCode;

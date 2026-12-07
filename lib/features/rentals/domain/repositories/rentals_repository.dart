@@ -26,6 +26,7 @@ abstract class RentalsRepository {
   /// Submits a rating and review for a past rental.
   Future<void> submitRentalReview({
     required String rentalId,
+    int? bookId,
     required int rating,
     required String review,
   });
@@ -33,6 +34,7 @@ abstract class RentalsRepository {
   /// Re-rents a previously rented book.
   Future<void> rentAgain({
     required String rentalId,
+    int? listingId,
     required String bookTitle,
   });
 }

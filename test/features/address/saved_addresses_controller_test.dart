@@ -98,6 +98,33 @@ void main() {
       expect(found.address, 'Palm Grove');
     });
 
+    test('updateAddress clears addressLine2 when empty string is passed',
+        () async {
+      await container.read(savedAddressesControllerProvider.future);
+
+      final controller =
+          container.read(savedAddressesControllerProvider.notifier);
+
+      final added = await controller.addAddress(
+        title: 'Flat 2B',
+        address: 'Flat 2B, Near Gate',
+        addressLine1: 'Flat 2B',
+        addressLine2: 'Near Gate',
+      );
+      expect(added, isNotNull);
+      expect(added!.addressLine2, 'Near Gate');
+
+      final updated = await controller.updateAddress(
+        id: added.id,
+        title: 'Flat 2B',
+        address: 'Flat 2B',
+        addressLine1: 'Flat 2B',
+        addressLine2: '',
+      );
+      expect(updated, isNotNull);
+      expect(updated!.addressLine2, '');
+    });
+
     test('deleteAddress removes item from feed', () async {
       await container.read(savedAddressesControllerProvider.future);
 

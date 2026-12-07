@@ -13,6 +13,8 @@ class PastRentalQuery {
   final String imageUrl;
   final String returnedDate;
   final String totalPaid;
+  final int? listingId;
+  final int? bookId;
 
   const PastRentalQuery({
     this.rentalId = '',
@@ -20,6 +22,8 @@ class PastRentalQuery {
     this.imageUrl = '',
     this.returnedDate = '',
     this.totalPaid = '',
+    this.listingId,
+    this.bookId,
   });
 
   @override
@@ -28,10 +32,12 @@ class PastRentalQuery {
       other is PastRentalQuery &&
           runtimeType == other.runtimeType &&
           rentalId == other.rentalId &&
-          bookTitle == other.bookTitle;
+          bookTitle == other.bookTitle &&
+          listingId == other.listingId &&
+          bookId == other.bookId;
 
   @override
-  int get hashCode => Object.hash(rentalId, bookTitle);
+  int get hashCode => Object.hash(rentalId, bookTitle, listingId, bookId);
 }
 
 /// Family AsyncNotifier managing past rental detail state.
@@ -63,9 +69,11 @@ class PastRentalController
     final current = state.valueOrNull;
     final id = current?.rentalId ?? arg.rentalId;
     final title = current?.bookTitle ?? arg.bookTitle;
+    final listingId = current?.listingId ?? arg.listingId;
 
     await _repository.rentAgain(
       rentalId: id,
+      listingId: listingId,
       bookTitle: title,
     );
   }
@@ -74,9 +82,11 @@ class PastRentalController
   Future<void> submitReview(int rating, String review) async {
     final current = state.valueOrNull;
     final id = current?.rentalId ?? arg.rentalId;
+    final bookId = current?.bookId ?? arg.bookId;
 
     await _repository.submitRentalReview(
       rentalId: id,
+      bookId: bookId,
       rating: rating,
       review: review,
     );

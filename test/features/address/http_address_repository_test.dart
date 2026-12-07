@@ -278,11 +278,9 @@ void main() {
 
       expect(updated.id, '22');
       expect(updated.city, 'Mumbai');
-      expect(
-        adapter.requests
-            .any((r) => r.method == 'PUT' && r.path.contains('/update/22')),
-        true,
-      );
+      final putReq = adapter.requests
+          .firstWhere((r) => r.method == 'PUT' && r.path.contains('/update/22'));
+      expect(putReq.data['addressLine2'], '');
     });
 
     test('deleteAddress throws 501 ServerFailure when unsupported by backend',

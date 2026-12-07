@@ -57,11 +57,11 @@ class ActiveRentalLogisticsCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    cafeImage,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) {
-                      return ColoredBox(
+                  if (cafeImage.trim().isNotEmpty)
+                    Image.network(
+                      cafeImage,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => ColoredBox(
                         color: colors.surfaceContainerHighest,
                         child: Center(
                           child: Icon(
@@ -70,9 +70,19 @@ class ActiveRentalLogisticsCard extends StatelessWidget {
                             color: colors.primary,
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    )
+                  else
+                    ColoredBox(
+                      color: colors.surfaceContainerHighest,
+                      child: Center(
+                        child: Icon(
+                          Icons.storefront,
+                          size: 50,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
