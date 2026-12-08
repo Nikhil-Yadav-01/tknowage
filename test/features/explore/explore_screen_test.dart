@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/location/map_launcher.dart';
+import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/core/voice/voice_search_service.dart';
+import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/explore/data/repositories/explore_repository_provider.dart';
 import 'package:tknowage/features/explore/data/repositories/mock_explore_repository.dart';
 import 'package:tknowage/features/explore/domain/models/explore_affordable_book.dart';
@@ -13,7 +17,6 @@ import 'package:tknowage/features/explore/domain/models/explore_book.dart';
 import 'package:tknowage/features/explore/domain/models/explore_cafe_item.dart';
 import 'package:tknowage/features/explore/domain/models/explore_feed_data.dart';
 import 'package:tknowage/features/explore/domain/models/explore_filter.dart';
-import 'package:tknowage/features/explore/domain/models/search_book_item.dart';
 import 'package:tknowage/features/explore/domain/repositories/explore_repository.dart';
 import 'package:tknowage/features/explore/presentation/explore_screen.dart';
 import 'package:tknowage/features/explore/presentation/widgets/explore_affordable_section.dart';
@@ -305,7 +308,87 @@ void main() {
 
       expect(find.text('Trending Near You'), findsOneWidget);
     });
+
+    testWidgets('tapping mic opens VoiceSearchSheet and searches spoken query',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final testNav = _TestExploreNavigationService();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            exploreRepositoryProvider.overrideWithValue(
+              const MockExploreRepository(),
+            ),
+            voiceSearchServiceProvider.overrideWithValue(
+              _ExploreVoiceSearchService('Deep Work'),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const ExploreScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.mic_none_rounded));
+      await tester.pumpAndSettle();
+
+      expect(testNav.lastSearchQuery, 'Deep Work');
+    });
   });
+}
+
+class _TestExploreNavigationService extends Fake
+    implements AppNavigationService {
+  String? lastSearchQuery;
+
+  @override
+  void toSearchResults(
+    BuildContext context, {
+    required String initialQuery,
+    List<SearchBookItem> books = const [],
+    List<SearchFilterChipData> activeFilters = const [],
+  }) {
+    lastSearchQuery = initialQuery;
+  }
+}
+
+class _ExploreVoiceSearchService implements VoiceSearchService {
+  final String query;
+  const _ExploreVoiceSearchService(this.query);
+
+  @override
+  Future<VoiceSearchAvailability> initialize() async =>
+      VoiceSearchAvailability.ready;
+
+  @override
+  Future<void> startListening({
+    required void Function(VoiceListenEvent event) onEvent,
+    Duration listenFor = const Duration(seconds: 15),
+    Duration pauseFor = const Duration(seconds: 3),
+  }) async {
+    onEvent(
+      VoiceListenEvent(
+        status: VoiceListenStatus.completed,
+        transcript: query,
+      ),
+    );
+  }
+
+  @override
+  Future<void> stopListening() async {}
+
+  @override
+  Future<void> cancelListening() async {}
 }
 
 class _EmptyCategoryExploreRepository extends MockExploreRepository {

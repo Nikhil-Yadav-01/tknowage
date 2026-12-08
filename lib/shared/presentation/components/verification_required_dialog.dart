@@ -4,6 +4,7 @@ import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../features/auth/domain/models/auth_user.dart';
 import '../../../features/auth/domain/policies/verification_policy.dart';
+import 'app_dialog.dart';
 
 /// Displays an actionable dialog explaining why a verified-only action
 /// (Checkout, Book Listing, Rent Again) is currently restricted and deep-links
@@ -25,35 +26,25 @@ Future<void> showVerificationRequiredDialog(
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
-      final colors = dialogContext.colors;
-      return AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        icon: Icon(spec.icon, color: spec.color(colors), size: 46),
-        title: Text(
-          spec.title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: colors.onSurfaceVariant,
-            fontSize: 14,
-            height: 1.5,
-          ),
-        ),
+      return AppDialog(
+        icon: spec.icon,
+        tone: spec.tone,
+        title: spec.title,
+        message: message,
+        showCloseButton: true,
         actions: [
-          TextButton(
+          AppDialogAction(
+            label: 'Not Now',
             onPressed: () => AppNavigator.pop(dialogContext),
-            child: const Text('Not Now'),
           ),
-          FilledButton(
+          AppDialogAction(
+            label: spec.primaryLabel,
+            isPrimary: true,
+            isDestructive: spec.isError,
             onPressed: () {
               AppNavigator.pop(dialogContext);
               _navigateForReason(context, reason);
             },
-            child: Text(spec.primaryLabel),
           ),
         ],
       );
@@ -156,16 +147,28 @@ class _DialogSpec {
   final String title;
   final String primaryLabel;
   final IconData icon;
-  final bool isError;
+  final AppDialogTone tone;
 
   const _DialogSpec({
     required this.title,
     required this.primaryLabel,
     required this.icon,
-    this.isError = false,
+    this.tone = AppDialogTone.info,
   });
 
-  Color color(ColorScheme colors) => isError ? colors.error : colors.primary;
+  bool get isError => tone == AppDialogTone.destructive;
+
+  Color color(ColorScheme colors) {
+    switch (tone) {
+      case AppDialogTone.info:
+      case AppDialogTone.success:
+        return colors.primary;
+      case AppDialogTone.warning:
+        return colors.tertiary;
+      case AppDialogTone.destructive:
+        return colors.error;
+    }
+  }
 
   factory _DialogSpec.fromReason(VerificationGateReason reason) {
     switch (reason) {
@@ -186,13 +189,14 @@ class _DialogSpec {
           title: 'KYC Approval Pending',
           primaryLabel: 'View KYC Status',
           icon: Icons.hourglass_top_rounded,
+          tone: AppDialogTone.warning,
         );
       case VerificationGateReason.kycRejected:
         return const _DialogSpec(
           title: 'KYC Verification Rejected',
           primaryLabel: 'Re-initiate KYC',
           icon: Icons.error_outline_rounded,
-          isError: true,
+          tone: AppDialogTone.destructive,
         );
       case VerificationGateReason.bankDetailsMissing:
         return const _DialogSpec(

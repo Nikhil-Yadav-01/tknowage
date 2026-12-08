@@ -50,6 +50,7 @@ class _TestProfileNavigationService extends Fake
     implements AppNavigationService {
   int toMyBooksCalls = 0;
   int toWalletCalls = 0;
+  int toBookCartCalls = 0;
 
   @override
   void toMyBooks(BuildContext context) {
@@ -59,6 +60,16 @@ class _TestProfileNavigationService extends Fake
   @override
   void toWallet(BuildContext context) {
     toWalletCalls++;
+  }
+
+  @override
+  void toBookCart(
+    BuildContext context, {
+    required String bookTitle,
+    required double price,
+    bool isRental = false,
+  }) {
+    toBookCartCalls++;
   }
 }
 
@@ -294,6 +305,12 @@ void main() {
       await tester.tap(find.text('Earned'));
       await tester.pump();
       expect(testNav.toWalletCalls, 1);
+
+      final cartTile = find.text('My Cart');
+      await tester.ensureVisible(cartTile);
+      await tester.tap(cartTile);
+      await tester.pump();
+      expect(testNav.toBookCartCalls, 1);
     });
 
     testWidgets('hides PRO badge for Free tier and shows PRO badge for paid tier',

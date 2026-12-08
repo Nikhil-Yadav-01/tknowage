@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_network_images.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
@@ -15,8 +14,9 @@ import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/cart_feed_data.dart';
 import '../domain/models/cart_item.dart';
 import 'providers/cart_controller.dart';
-import 'widgets/book_network_image.dart';
+import 'widgets/cart_item_card.dart';
 import 'widgets/cart_loading_skeleton.dart';
+import 'widgets/cart_order_summary_card.dart';
 
 class BookCartScreen extends ConsumerStatefulWidget {
   const BookCartScreen({
@@ -38,6 +38,7 @@ class BookCartScreen extends ConsumerStatefulWidget {
 
 class _BookCartScreenState extends ConsumerState<BookCartScreen> {
   late CartInitialQuery _query;
+  bool _redirectedGuest = false;
 
   @override
   void initState() {
@@ -70,25 +71,64 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
     await ref.read(cartControllerProvider(_query).notifier).refresh();
   }
 
-  void _handleQuantityChange(CartItem item, int delta) {
-    final newQuantity = item.quantity + delta;
-    ref
-        .read(cartControllerProvider(_query).notifier)
-        .updateQuantity(item.id, newQuantity);
+  Future<void> _handleQuantityChange(CartItem item, int delta) async {
+    final notifier = ref.read(cartControllerProvider(_query).notifier);
+    final ok = await notifier.updateQuantity(item.id, item.quantity + delta);
+    if (!mounted || ok) return;
+    context.showErrorSnackBar(
+      notifier.lastErrorMessage ?? 'Failed to update quantity',
+    );
   }
 
-  void _handleRemoveItem(CartItem item) {
-    ref.read(cartControllerProvider(_query).notifier).removeItem(item.id);
-    context.showInfoSnackBar('Removed "${item.title}" from cart');
+  Future<void> _handleRentalDaysChange(CartItem item, int days) async {
+    final notifier = ref.read(cartControllerProvider(_query).notifier);
+    final ok = await notifier.updateRentalDays(item.id, days);
+    if (!mounted) return;
+    if (!ok) {
+      context.showErrorSnackBar(
+        notifier.lastErrorMessage ?? 'Failed to update rental duration',
+      );
+    }
   }
 
-  void _handleClearCart() {
-    ref.read(cartControllerProvider(_query).notifier).clearCart();
-    context.showInfoSnackBar('Cart cleared');
+  Future<void> _handleRemoveItem(CartItem item) async {
+    final notifier = ref.read(cartControllerProvider(_query).notifier);
+    final ok = await notifier.removeItem(item.id);
+    if (!mounted) return;
+    if (ok) {
+      context.showInfoSnackBar('Removed "${item.title}" from cart');
+    } else {
+      context.showErrorSnackBar(
+        notifier.lastErrorMessage ?? 'Failed to remove item from cart',
+      );
+    }
+  }
+
+  Future<void> _handleClearCart() async {
+    final notifier = ref.read(cartControllerProvider(_query).notifier);
+    final ok = await notifier.clearCart();
+    if (!mounted) return;
+    if (ok) {
+      context.showInfoSnackBar('Cart cleared');
+    } else {
+      context.showErrorSnackBar(
+        notifier.lastErrorMessage ?? 'Failed to clear cart',
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isGuest = ref.watch(
+      authSessionProvider.select((session) => session.isGuestSession),
+    );
+    if (isGuest && !_redirectedGuest) {
+      _redirectedGuest = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppNavigator.toLogin(context);
+      });
+    }
+
     final colors = context.colors;
     final cartState = ref.watch(cartControllerProvider(_query));
     final authUser = ref.watch(authSessionProvider).user;
@@ -128,11 +168,14 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
                     );
                     return;
                   }
+                  final summaryTitle = cart.items.length > 1
+                      ? '${cart.items.first.title} + ${cart.items.length - 1} more'
+                      : cart.items.first.title;
                   AppNavigator.toBookCheckout(
                     context,
-                    bookTitle: cart.items.first.title,
+                    bookTitle: summaryTitle,
                     total: cart.total,
-                    isRental: cart.items.first.isRental,
+                    isRental: cart.items.any((i) => i.isRental),
                   );
                 },
               )
@@ -158,278 +201,59 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Review Your Books',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 24,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withAlpha(25),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${cart.itemCount} ${cart.itemCount == 1 ? 'item' : 'items'}',
-                          style: TextStyle(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  ...cart.items.map((item) => _buildCartItemCard(item)),
-                  const SizedBox(height: 12),
-                  if (!canCheckout && authUser != null)
-                    VerificationRestrictionBanner(
-                      user: authUser,
-                      actionLabel: 'proceed to checkout',
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Review Your Books',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 24,
+                      color: colors.onSurface,
                     ),
-                  const SizedBox(height: 8),
-                  _buildOrderSummaryCard(cart),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withAlpha(25),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${cart.itemCount} ${cart.itemCount == 1 ? 'item' : 'items'}',
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
                 ],
-              );
-            },
-      ),
-    );
-  }
-
-  Widget _buildCartItemCard(CartItem item) {
-    final colors = context.colors;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      color: colors.surface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.outlineVariant.withAlpha(80)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: 54,
-                    height: 72,
-                    child: BookNetworkImage(
-                      imageUrl: (item.coverImageUrl != null &&
-                              item.coverImageUrl!.isNotEmpty)
-                          ? item.coverImageUrl!
-                          : AppNetworkImages.coverForTitle(item.title),
-                      iconSize: 28,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.author,
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: item.isRental
-                              ? colors.secondaryContainer.withAlpha(50)
-                              : colors.primaryContainer.withAlpha(50),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          item.typeLabel,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: item.isRental
-                                ? colors.secondary
-                                : colors.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Remove',
-                  onPressed: () => _handleRemoveItem(item),
-                  icon: Icon(
-                    Icons.close_rounded,
-                    size: 20,
-                    color: colors.onSurfaceVariant.withAlpha(160),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  item.formattedItemTotal,
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
-                Row(
-                  children: [
-                    IconButton(
-                      iconSize: 20,
-                      onPressed: () => _handleQuantityChange(item, -1),
-                      icon: const Icon(Icons.remove_circle_outline),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        '${item.quantity}',
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      iconSize: 20,
-                      onPressed: () => _handleQuantityChange(item, 1),
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOrderSummaryCard(CartFeedData cart) {
-    final colors = context.colors;
-
-    return Card(
-      color: colors.surface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.outlineVariant.withAlpha(80)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Order Summary',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
-                color: colors.onSurface,
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Subtotal (${cart.itemCount} ${cart.itemCount == 1 ? 'item' : 'items'})',
-                  style: TextStyle(color: colors.onSurfaceVariant),
+              const SizedBox(height: 20),
+              ...cart.items.map(
+                (item) => CartItemCard(
+                  item: item,
+                  onQuantityChanged: (delta) =>
+                      _handleQuantityChange(item, delta),
+                  onRentalDaysChanged: (days) =>
+                      _handleRentalDaysChange(item, days),
+                  onRemove: () => _handleRemoveItem(item),
                 ),
-                Text(
-                  cart.formattedSubtotal,
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
+              ),
+              const SizedBox(height: 12),
+              if (!canCheckout && authUser != null)
+                VerificationRestrictionBanner(
+                  user: authUser,
+                  actionLabel: 'proceed to checkout',
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Delivery Fee',
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
-                Text(
-                  cart.formattedDeliveryFee,
-                  style: TextStyle(
-                    color: cart.deliveryFee == 0
-                        ? colors.primary
-                        : colors.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const Divider(),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Total Amount',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: colors.onSurface,
-                  ),
-                ),
-                Text(
-                  cart.formattedTotal,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                    color: colors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+              const SizedBox(height: 8),
+              CartOrderSummaryCard(cart: cart),
+            ],
+          );
+        },
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/app_failure.dart';
 import '../../data/repositories/cart_repository_provider.dart';
 import '../../domain/models/cart_feed_data.dart';
 
@@ -40,6 +41,9 @@ final cartControllerProvider = AutoDisposeAsyncNotifierProviderFamily<
 /// State controller managing active shopping cart, quantities, durations, and item removals.
 class CartController
     extends AutoDisposeFamilyAsyncNotifier<CartFeedData, CartInitialQuery> {
+  /// Last user-facing error message from a cart mutation (`null` on success).
+  String? lastErrorMessage;
+
   @override
   FutureOr<CartFeedData> build(CartInitialQuery arg) async {
     final repository = ref.watch(cartRepositoryProvider);
@@ -53,6 +57,7 @@ class CartController
 
   /// Refreshes cart data from the repository.
   Future<void> refresh() async {
+    lastErrorMessage = null;
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final repository = ref.read(cartRepositoryProvider);
@@ -66,9 +71,10 @@ class CartController
   }
 
   /// Updates quantity of an item in the cart.
-  Future<void> updateQuantity(String itemId, int quantity) async {
-    final current = state.value;
-    if (current == null) return;
+  Future<bool> updateQuantity(String itemId, int quantity) async {
+    final current = state.valueOrNull;
+    if (current == null) return false;
+    lastErrorMessage = null;
 
     // Optimistic state calculation
     final updatedItems = current.items
@@ -87,20 +93,24 @@ class CartController
       final updated =
           await ref.read(cartRepositoryProvider).updateQuantity(itemId, quantity);
       state = AsyncData(updated);
-    } catch (e, st) {
+      return true;
+    } catch (e) {
+      lastErrorMessage = AppFailure.from(e).message;
       state = AsyncData(current);
-      state = AsyncError(e, st);
+      return false;
     }
   }
 
   /// Updates rental duration in days for a rental cart item.
-  Future<void> updateRentalDays(String itemId, int rentalDays) async {
-    final current = state.value;
-    if (current == null) return;
+  Future<bool> updateRentalDays(String itemId, int rentalDays) async {
+    final current = state.valueOrNull;
+    if (current == null) return false;
+    lastErrorMessage = null;
 
+    final days = rentalDays > 0 ? rentalDays : 1;
     final updatedItems = current.items.map((item) {
       if (item.id == itemId) {
-        return item.copyWith(rentalDays: rentalDays > 0 ? rentalDays : 1);
+        return item.copyWith(rentalDays: days);
       }
       return item;
     }).toList();
@@ -110,18 +120,21 @@ class CartController
     try {
       final updated = await ref
           .read(cartRepositoryProvider)
-          .updateRentalDays(itemId, rentalDays);
+          .updateRentalDays(itemId, days);
       state = AsyncData(updated);
-    } catch (e, st) {
+      return true;
+    } catch (e) {
+      lastErrorMessage = AppFailure.from(e).message;
       state = AsyncData(current);
-      state = AsyncError(e, st);
+      return false;
     }
   }
 
   /// Removes an item from the cart.
-  Future<void> removeItem(String itemId) async {
-    final current = state.value;
-    if (current == null) return;
+  Future<bool> removeItem(String itemId) async {
+    final current = state.valueOrNull;
+    if (current == null) return false;
+    lastErrorMessage = null;
 
     final updatedItems =
         current.items.where((item) => item.id != itemId).toList();
@@ -131,25 +144,30 @@ class CartController
       final updated =
           await ref.read(cartRepositoryProvider).removeItem(itemId);
       state = AsyncData(updated);
-    } catch (e, st) {
+      return true;
+    } catch (e) {
+      lastErrorMessage = AppFailure.from(e).message;
       state = AsyncData(current);
-      state = AsyncError(e, st);
+      return false;
     }
   }
 
   /// Clears all items in the cart.
-  Future<void> clearCart() async {
-    final current = state.value;
-    if (current == null) return;
+  Future<bool> clearCart() async {
+    final current = state.valueOrNull;
+    if (current == null) return false;
+    lastErrorMessage = null;
 
     state = const AsyncData(CartFeedData(items: []));
 
     try {
       final updated = await ref.read(cartRepositoryProvider).clearCart();
       state = AsyncData(updated);
-    } catch (e, st) {
+      return true;
+    } catch (e) {
+      lastErrorMessage = AppFailure.from(e).message;
       state = AsyncData(current);
-      state = AsyncError(e, st);
+      return false;
     }
   }
 }

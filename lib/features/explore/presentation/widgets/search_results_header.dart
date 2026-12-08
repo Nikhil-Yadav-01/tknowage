@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_search_bar.dart';
 import 'search_models.dart';
 
 class SearchResultsHeader extends StatelessWidget {
@@ -10,6 +11,7 @@ class SearchResultsHeader extends StatelessWidget {
   final VoidCallback onSearchSubmit;
   final VoidCallback onSearchClear;
   final ValueChanged<String> onSearchChanged;
+  final VoidCallback? onVoiceTap;
   final List<SearchFilterChipData> activeFilters;
   final ValueChanged<SearchFilterChipData> onFilterRemoved;
 
@@ -21,6 +23,7 @@ class SearchResultsHeader extends StatelessWidget {
     required this.onSearchSubmit,
     required this.onSearchClear,
     required this.onSearchChanged,
+    this.onVoiceTap,
     required this.activeFilters,
     required this.onFilterRemoved,
   });
@@ -45,62 +48,15 @@ class SearchResultsHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Expanded(
-                  child: Container(
+                  child: AppSearchBar(
+                    controller: searchController,
                     height: 48,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 13),
-                        Icon(
-                          Icons.search_rounded,
-                          color: colors.primary,
-                          size: 21,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: searchController,
-                            textInputAction: TextInputAction.search,
-                            onChanged: onSearchChanged,
-                            onSubmitted: (_) => onSearchSubmit(),
-                            decoration: InputDecoration(
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              disabledBorder: InputBorder.none,
-                              errorBorder: InputBorder.none,
-                              filled: false,
-                              isCollapsed: true,
-                              hintText: 'Search books, authors or ISBN',
-                              hintStyle: TextStyle(
-                                color: colors.outline,
-                                fontSize: 14,
-                              ),
-                            ),
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        if (searchController.text.isNotEmpty)
-                          IconButton(
-                            onPressed: onSearchClear,
-                            icon: Icon(
-                              Icons.close_rounded,
-                              color: colors.outline,
-                              size: 20,
-                            ),
-                          ),
-                      ],
-                    ),
+                    borderRadius: 14,
+                    hintText: 'Search books, authors or ISBN',
+                    onChanged: onSearchChanged,
+                    onCleared: onSearchClear,
+                    onSubmitted: (_) => onSearchSubmit(),
+                    onVoiceTap: onVoiceTap,
                   ),
                 ),
                 const SizedBox(width: 10),

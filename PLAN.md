@@ -409,3 +409,18 @@ flowchart TD
 - [ ] Replace mock repositories with real HTTP/Dio implementations.
 - [ ] Connect UIDAI/KYC gateway and OTP verification services.
 - [ ] Integrate payment/wallet payout gateway.
+
+---
+
+## 4. Saved Deferred Tasks (To Do Later)
+
+### [ ] App Lifecycle & Route Restoration on Screen Lock / Resume
+- **Reported Issue:** Locking the phone screen (~30s+) and reopening the app can restart the UI from `SplashScreen` instead of resuming on the active screen/tab.
+- **Root Causes Identified:**
+  - `MaterialApp.router` (`lib/app/app.dart`) and `GoRouter` (`lib/core/navigation/app_router.dart`) do not configure `restorationScopeId`.
+  - `AppRouter` initializes at `initialLocation: AppRoutes.splash`, and `RouteGuards.redirect` (`lib/core/navigation/route_guards.dart`) always permits `/splash` (`if (location == AppRoutes.splash) return null;`), so any Android Activity/process recreation cold-boots through the `SplashScreen` timer before redirecting.
+  - Only `SelfieVerificationScreen` (`lib/features/kyc/presentation/selfie_verification_screen.dart`) currently observes `AppLifecycleState`.
+- **Planned Fix:**
+  - [ ] Add `restorationScopeId` to `MaterialApp.router` and `GoRouter` so Android restores the active navigation stack on Activity recreation.
+  - [ ] Add lightweight route/tab restoration or skip the splash delay when resuming an already-restored session after OS process kill.
+  - [ ] Audit `WidgetsBindingObserver` / lifecycle handling (`paused` / `resumed`) across stateful flows (camera/forms) and add regression tests.

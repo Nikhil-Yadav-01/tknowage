@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/location/location_service.dart';
 import '../../../../core/utils/app_validators.dart';
+import '../../../../shared/presentation/components/app_dialog.dart';
 import '../providers/signup_controller.dart';
 import 'auth_text_field.dart';
 
@@ -19,42 +20,48 @@ Future<void> showSignupEnableLocationDialog(
 
   await showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(
-        isServiceOff ? 'Turn On Device Location' : 'Location Permission Needed',
-      ),
-      content: Text(
-        result.message ??
-            'Please turn on device location so we can access your real coordinates and address details.',
-      ),
+    builder: (dialogContext) => AppDialog(
+      icon: isServiceOff
+          ? Icons.location_off_rounded
+          : Icons.my_location_rounded,
+      tone: AppDialogTone.warning,
+      title: isServiceOff
+          ? 'Turn On Device Location'
+          : 'Location Permission Needed',
+      message: result.message ??
+          'Please turn on device location so we can access your real coordinates and address details.',
+      showCloseButton: true,
       actions: [
-        TextButton(
+        AppDialogAction(
+          label: 'Not Now',
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Not Now'),
         ),
         if (isServiceOff)
-          FilledButton(
+          AppDialogAction(
+            label: 'Location Settings',
+            isPrimary: true,
             onPressed: () async {
               Navigator.of(dialogContext).pop();
               await controller.openLocationSettings();
             },
-            child: const Text('Location Settings'),
           )
         else if (isForeverDenied)
-          FilledButton(
+          AppDialogAction(
+            label: 'App Settings',
+            isPrimary: true,
             onPressed: () async {
               Navigator.of(dialogContext).pop();
               await controller.openAppSettings();
             },
-            child: const Text('App Settings'),
           )
         else
-          FilledButton(
+          AppDialogAction(
+            label: 'Turn On & Retry',
+            isPrimary: true,
             onPressed: () {
               Navigator.of(dialogContext).pop();
               onRetry();
             },
-            child: const Text('Turn On & Retry'),
           ),
       ],
     ),
@@ -68,26 +75,29 @@ Future<bool?> showSignupConfirmWithoutGpsDialog(
 }) {
   return showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Turn On Location'),
-      content: const Text(
-        'Real GPS coordinates have not been captured yet. Turn on your device location so we can verify your real coordinates, or choose to continue with your entered city & pincode.',
-      ),
+    builder: (dialogContext) => AppDialog(
+      icon: Icons.location_searching_rounded,
+      tone: AppDialogTone.warning,
+      title: 'Turn On Location',
+      message:
+          'Real GPS coordinates have not been captured yet. Turn on your device location so we can verify your real coordinates, or choose to continue with your entered city & pincode.',
+      showCloseButton: true,
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Submit Without GPS'),
-        ),
-        FilledButton(
+        AppDialogAction(
+          label: 'Turn On Location',
+          isPrimary: true,
           onPressed: () {
             Navigator.of(dialogContext).pop(false);
             onEnableLocation();
           },
-          child: const Text('Turn On Location'),
+        ),
+        AppDialogAction(
+          label: 'Submit Without GPS',
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+        ),
+        AppDialogAction(
+          label: 'Cancel',
+          onPressed: () => Navigator.of(dialogContext).pop(false),
         ),
       ],
     ),
@@ -101,37 +111,35 @@ Future<String?> showSignupMissingMobileDialog(BuildContext context) async {
 
   final result = await showDialog<String>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Mobile Number Required'),
+    builder: (dialogContext) => AppDialog(
+      icon: Icons.phone_android_rounded,
+      tone: AppDialogTone.info,
+      title: 'Mobile Number Required',
+      message:
+          'Mobile number is missing from your account. Enter your 10-digit mobile number to receive a verification OTP.',
+      showCloseButton: true,
       content: Form(
         key: key,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Mobile number is missing from your account. Enter your 10-digit mobile number to receive a verification OTP.',
-            ),
-            const SizedBox(height: 16),
-            AuthTextField(
-              label: '10-Digit Mobile Number',
-              hintText: '9876543210',
-              controller: mobileCtrl,
-              keyboardType: TextInputType.phone,
-              validator: AppValidators.indianMobile,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(10),
-              ],
-            ),
+        child: AuthTextField(
+          label: '10-Digit Mobile Number',
+          hintText: '9876543210',
+          controller: mobileCtrl,
+          keyboardType: TextInputType.phone,
+          validator: AppValidators.indianMobile,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(10),
           ],
         ),
       ),
       actions: [
-        TextButton(
+        AppDialogAction(
+          label: 'Cancel',
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Cancel'),
         ),
-        FilledButton(
+        AppDialogAction(
+          label: 'Continue',
+          isPrimary: true,
           onPressed: () {
             if (key.currentState?.validate() ?? false) {
               Navigator.of(dialogContext).pop(
@@ -139,7 +147,6 @@ Future<String?> showSignupMissingMobileDialog(BuildContext context) async {
               );
             }
           },
-          child: const Text('Continue'),
         ),
       ],
     ),

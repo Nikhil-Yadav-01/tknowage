@@ -6,6 +6,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/app_validators.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/app_dialog.dart';
 import '../../../shared/presentation/shells/auth_shell.dart';
 import '../data/repositories/auth_repository_provider.dart';
 import '../domain/models/otp_verification_state.dart';
@@ -259,18 +260,19 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
     final Map<String, String>? result = await showDialog<Map<String, String>>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Update Mobile Number'),
+        return AppDialog(
+          icon: Icons.phonelink_setup_rounded,
+          tone: AppDialogTone.info,
+          title: 'Update Mobile Number',
+          message:
+              'Enter the 10-digit mobile number where you would like to receive your OTP.',
+          showCloseButton: true,
           content: Form(
             key: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Enter the 10-digit mobile number where you would like to receive your OTP.',
-                ),
-                const SizedBox(height: 16),
                 if (needsName) ...[
                   AuthTextField(
                     label: 'Full Name',
@@ -306,11 +308,13 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
             ),
           ),
           actions: [
-            TextButton(
+            AppDialogAction(
+              label: 'Cancel',
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
             ),
-            FilledButton(
+            AppDialogAction(
+              label: 'Update & Send OTP',
+              isPrimary: true,
               onPressed: () {
                 if (formKey.currentState?.validate() ?? false) {
                   Navigator.of(dialogContext).pop({
@@ -321,7 +325,6 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
                   });
                 }
               },
-              child: const Text('Update & Send OTP'),
             ),
           ],
         );

@@ -10,6 +10,8 @@ import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/storage/app_preferences_provider.dart';
 import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/core/voice/voice_search_service.dart';
+import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/auth/domain/models/auth_session.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
@@ -90,6 +92,7 @@ class _TestHomeNavigationService extends Fake
   int toWalletCalls = 0;
   int toNotificationsCalls = 0;
   int toMembershipPlansCalls = 0;
+  String? lastSearchQuery;
 
   @override
   void toMyBooks(BuildContext context) {
@@ -114,6 +117,16 @@ class _TestHomeNavigationService extends Fake
   @override
   void toMembershipPlans(BuildContext context) {
     toMembershipPlansCalls++;
+  }
+
+  @override
+  void toSearchResults(
+    BuildContext context, {
+    required String initialQuery,
+    List<SearchBookItem> books = const [],
+    List<SearchFilterChipData> activeFilters = const [],
+  }) {
+    lastSearchQuery = initialQuery;
   }
 }
 
@@ -548,5 +561,70 @@ void main() {
 
       expect(testNav.toMembershipPlansCalls, 1);
     });
+
+    testWidgets('tapping mic opens VoiceSearchSheet and searches spoken query',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final testNav = _TestHomeNavigationService();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            homeRepositoryProvider.overrideWithValue(
+              MockHomeRepository(latency: Duration.zero),
+            ),
+            voiceSearchServiceProvider.overrideWithValue(
+              _CompletedVoiceSearchService('Atomic Habits'),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.mic_none_rounded));
+      await tester.pumpAndSettle();
+
+      expect(testNav.lastSearchQuery, 'Atomic Habits');
+    });
   });
+}
+
+class _CompletedVoiceSearchService implements VoiceSearchService {
+  final String query;
+  const _CompletedVoiceSearchService(this.query);
+
+  @override
+  Future<VoiceSearchAvailability> initialize() async =>
+      VoiceSearchAvailability.ready;
+
+  @override
+  Future<void> startListening({
+    required void Function(VoiceListenEvent event) onEvent,
+    Duration listenFor = const Duration(seconds: 15),
+    Duration pauseFor = const Duration(seconds: 3),
+  }) async {
+    onEvent(
+      VoiceListenEvent(
+        status: VoiceListenStatus.completed,
+        transcript: query,
+      ),
+    );
+  }
+
+  @override
+  Future<void> stopListening() async {}
+
+  @override
+  Future<void> cancelListening() async {}
 }

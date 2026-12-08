@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_dialog.dart';
 
 void showEditProfileSheet(
   BuildContext context, {
@@ -168,40 +169,24 @@ void showLogoutConfirmDialog(
   showDialog<void>(
     context: context,
     builder: (dialogContext) {
-      final colors = dialogContext.colors;
-
-      return AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        icon: Icon(Icons.logout_rounded, color: colors.error, size: 34),
-        title: Text(
-          'Logout',
-          style: TextStyle(
-            color: colors.onSurface,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Text(
-          'Are you sure you want to logout from your account?',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: colors.onSurfaceVariant, height: 1.5),
-        ),
+      return AppDialog(
+        icon: Icons.logout_rounded,
+        tone: AppDialogTone.destructive,
+        title: 'Logout',
+        message: 'Are you sure you want to logout from your account?',
         actions: [
-          TextButton(
-            onPressed: () {
-              AppNavigator.pop(dialogContext);
-            },
-            child: const Text('Cancel'),
+          AppDialogAction(
+            label: 'Cancel',
+            onPressed: () => AppNavigator.pop(dialogContext),
           ),
-          ElevatedButton(
+          AppDialogAction(
+            label: 'Logout',
+            isPrimary: true,
+            isDestructive: true,
             onPressed: () {
               AppNavigator.pop(dialogContext);
               onConfirm();
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colors.error,
-              foregroundColor: colors.onError,
-            ),
-            child: const Text('Logout'),
           ),
         ],
       );

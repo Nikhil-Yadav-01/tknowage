@@ -151,6 +151,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         onTap: () => AppNavigator.toWallet(context),
                       ),
                       ProfileSettingsTile(
+                        icon: Icons.shopping_cart_outlined,
+                        title: 'My Cart',
+                        subtitle: 'View items ready for checkout',
+                        onTap: () => AppNavigator.toBookCart(
+                          context,
+                          bookTitle: '',
+                          price: 0.0,
+                        ),
+                      ),
+                      ProfileSettingsTile(
                         icon: Icons.menu_book_outlined,
                         title: 'Rental History',
                         onTap: () => AppNavigator.toRentalHistory(context),

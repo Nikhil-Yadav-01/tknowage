@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>T9A needs your location to accurately detect your city, pincode, and nearby book-sharing cafes.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>T9A uses the microphone so you can search for books by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>T9A uses speech recognition to turn your spoken query into book searches.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

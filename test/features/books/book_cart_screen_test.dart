@@ -166,6 +166,27 @@ void main() {
       expect(find.text('2'), findsOneWidget);
     });
 
+    testWidgets('tapping rental duration chip updates rental days and total',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(buildTestableScreen());
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Rental Days:'), findsOneWidget);
+      expect(find.text('Rental • 7 days'), findsOneWidget);
+      expect(find.text('Proceed to Checkout (₹105)'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, '14d'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Rental • 14 days'), findsOneWidget);
+      expect(find.text('Proceed to Checkout (₹210)'), findsOneWidget);
+    });
+
     testWidgets('tapping remove button removes item and shows snackbar',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);

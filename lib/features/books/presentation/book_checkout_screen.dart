@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/app_dialog.dart';
 import '../../../shared/presentation/components/custom_button.dart';
 import '../../../shared/presentation/components/verification_required_dialog.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
@@ -174,30 +175,23 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
       barrierDismissible: false,
       builder: (ctx) {
         final colors = ctx.colors;
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          icon: Icon(
-            Icons.check_circle_rounded,
-            color: colors.primary,
-            size: 54,
-          ),
-          title: const Text(
-            'Order Confirmed!',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+        return AppDialog(
+          icon: Icons.check_circle_rounded,
+          tone: AppDialogTone.success,
+          title: 'Order Confirmed!',
+          message: 'Your order has been placed and is being processed.',
+          highlightContent: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Order ID: ${order.orderId}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: colors.onSurface,
+                ),
               ),
               if (order.paymentId != null) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   'Razorpay Payment ID: ${order.paymentId}',
                   style: TextStyle(
@@ -210,16 +204,17 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
               const SizedBox(height: 8),
               Text(
                 '${order.orderTypeLabel}: ${order.bookTitle}',
-                style: TextStyle(color: colors.onSurfaceVariant),
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
               ),
+              const SizedBox(height: 4),
               Text(
                 'Total Paid: ${order.formattedTotal}',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   color: colors.primary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 'Deliver to: ${order.deliveryAddress}',
                 style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
@@ -227,12 +222,13 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
             ],
           ),
           actions: [
-            TextButton(
+            AppDialogAction(
+              label: 'Back to Home',
+              isPrimary: true,
               onPressed: () {
                 AppNavigator.pop(ctx);
                 AppNavigator.toHome(context, clearStack: true);
               },
-              child: const Text('Back to Home'),
             ),
           ],
         );

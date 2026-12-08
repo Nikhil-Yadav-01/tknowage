@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../shared/presentation/components/app_dialog.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import 'providers/selfie_verification_controller.dart';
 import 'verification_status_screen.dart' show KycReviewStatus;
@@ -167,32 +168,25 @@ class _SelfieVerificationScreenState
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: const Text('Selfie Captured'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Your selfie was captured on this device. '
-                'KYC backend submission and verification '
-                'are not connected yet.',
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Saved temporarily at: $capturedPath',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
+        return AppDialog(
+          icon: Icons.camera_alt_rounded,
+          tone: AppDialogTone.success,
+          title: 'Selfie Captured',
+          message:
+              'Your selfie was captured on this device. '
+              'KYC backend submission and verification '
+              'are not connected yet.',
+          highlightContent: Text(
+            'Saved temporarily at: $capturedPath',
+            style: TextStyle(
+              fontSize: 12,
+              color: colors.onSurfaceVariant,
+            ),
           ),
           actions: [
-            ElevatedButton(
+            AppDialogAction(
+              label: 'Continue',
+              isPrimary: true,
               onPressed: () async {
                 AppNavigator.pop(dialogContext);
                 try {
@@ -209,11 +203,6 @@ class _SelfieVerificationScreenState
                   submissionConfirmed: true,
                 );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.primary,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Continue'),
             ),
           ],
         );

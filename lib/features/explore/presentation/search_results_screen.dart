@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/voice_search_sheet.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'providers/search_results_controller.dart';
 import 'widgets/advanced_filter_sheet.dart';
@@ -76,6 +77,13 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     _searchController.clear();
     ref.read(searchResultsControllerProvider(_query).notifier).clearSearch();
     widget.onSearch?.call('');
+  }
+
+  Future<void> _startVoiceSearch() async {
+    final spoken = await showVoiceSearchSheet(context);
+    if (!mounted || spoken == null || spoken.trim().isEmpty) return;
+    _searchController.text = spoken.trim();
+    _submitSearch();
   }
 
   void _removeFilter(SearchFilterChipData filter) {
@@ -237,6 +245,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             onSearchSubmit: _submitSearch,
             onSearchClear: _clearSearch,
             onSearchChanged: (_) => setState(() {}),
+            onVoiceTap: _startVoiceSearch,
             activeFilters: currentFilters,
             onFilterRemoved: _removeFilter,
           ),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/core/voice/voice_search_service.dart';
 import 'package:tknowage/features/explore/data/repositories/explore_repository_provider.dart';
 import 'package:tknowage/features/explore/data/repositories/mock_explore_repository.dart';
 import 'package:tknowage/features/explore/domain/models/explore_affordable_book.dart';
@@ -328,7 +329,70 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('tapping mic in header voice-searches and updates results',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            exploreRepositoryProvider.overrideWithValue(
+              const MockExploreRepository(),
+            ),
+            voiceSearchServiceProvider.overrideWithValue(
+              _SearchResultsVoiceService('Clean Code'),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const SearchResultsScreen(initialQuery: 'Atomic'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Atomic Habits'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.mic_none_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Clean Code'), findsWidgets);
+      expect(find.text('Atomic Habits'), findsNothing);
+    });
   });
+}
+
+class _SearchResultsVoiceService implements VoiceSearchService {
+  final String query;
+  const _SearchResultsVoiceService(this.query);
+
+  @override
+  Future<VoiceSearchAvailability> initialize() async =>
+      VoiceSearchAvailability.ready;
+
+  @override
+  Future<void> startListening({
+    required void Function(VoiceListenEvent event) onEvent,
+    Duration listenFor = const Duration(seconds: 15),
+    Duration pauseFor = const Duration(seconds: 3),
+  }) async {
+    onEvent(
+      VoiceListenEvent(
+        status: VoiceListenStatus.completed,
+        transcript: query,
+      ),
+    );
+  }
+
+  @override
+  Future<void> stopListening() async {}
+
+  @override
+  Future<void> cancelListening() async {}
 }
 
 class _FailingFavoriteSearchRepository extends MockExploreRepository {

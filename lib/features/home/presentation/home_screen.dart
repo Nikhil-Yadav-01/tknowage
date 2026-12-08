@@ -8,6 +8,7 @@ import '../../../core/location/map_launcher.dart';
 import '../../../core/storage/app_preferences_provider.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/voice_search_sheet.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
@@ -59,6 +60,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _searchBooks(String query) {
     AppNavigator.toSearchResults(context, initialQuery: query);
+  }
+
+  Future<void> _startVoiceSearch() async {
+    final spoken = await showVoiceSearchSheet(context);
+    if (!mounted || spoken == null || spoken.trim().isEmpty) return;
+    final query = spoken.trim();
+    _searchController.text = query;
+    _searchBooks(query);
   }
 
   final TextEditingController _searchController = TextEditingController();
@@ -190,8 +199,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               HomeSearchSection(
                 controller: _searchController,
                 onSubmitted: _searchBooks,
-                onVoiceTap: () =>
-                    _showMessage('Voice search integration pending.'),
+                onVoiceTap: _startVoiceSearch,
                 onScanTap: () =>
                     _showMessage('Barcode scanner integration pending.'),
               ),

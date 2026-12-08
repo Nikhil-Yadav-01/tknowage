@@ -295,6 +295,7 @@ class ListingTypeDto {
 
 class CartItemDto {
   final int? id;
+  final int? bookId;
   final int listingId;
   final String? title;
   final String? author;
@@ -302,11 +303,13 @@ class CartItemDto {
   final int quantity;
   final int transactionTypeId;
   final int? rentDays;
+  final double? rentPerDay;
   final double price;
   final double? subtotal;
 
   const CartItemDto({
     this.id,
+    this.bookId,
     required this.listingId,
     this.title,
     this.author,
@@ -314,23 +317,92 @@ class CartItemDto {
     required this.quantity,
     required this.transactionTypeId,
     this.rentDays,
+    this.rentPerDay,
     required this.price,
     this.subtotal,
   });
 
   factory CartItemDto.fromJson(Map<String, dynamic> json) {
-    return CartItemDto(
-      id: json['id'] as int?,
-      listingId: json['listingId'] as int? ?? 0,
-      title: json['title'] as String?,
-      author: json['author'] as String?,
-      coverImage: json['coverImage'] as String?,
-      quantity: json['quantity'] as int? ?? 1,
-      transactionTypeId: json['transactionTypeId'] as int? ?? 1,
-      rentDays: json['rentDays'] as int?,
-      price: (json['price'] as num?)?.toDouble() ?? 0.0,
-      subtotal: (json['subtotal'] as num?)?.toDouble(),
+    final txName =
+        _readOptionalString(json, const ['transactionTypeName', 'listingTypeName'])
+            ?.toLowerCase();
+    final rawTxId = _readOptionalInt(json, const ['transactionTypeId']);
+    final rentDaysVal = _readOptionalInt(json, const ['rentDays', 'durationDays']);
+    final resolvedTxId = rawTxId ??
+        ((txName?.contains('rent') ?? false) || (rentDaysVal ?? 0) > 0
+            ? 2
+            : 1);
+    final rawCover = _readOptionalString(
+      json,
+      const ['coverImage', 'coverImageUrl', 'imageUrl', 'bookImage'],
     );
+    final resolvedCover =
+        rawCover != null ? ApiEndpoints.resolveMediaUrl(rawCover) : null;
+
+    return CartItemDto(
+      id: _readOptionalInt(json, const ['id', 'cartId', 'cartItemId']),
+      bookId: _readOptionalInt(json, const ['bookId', 'BookId']),
+      listingId:
+          _readOptionalInt(json, const ['listingId', 'bookListingId']) ?? 0,
+      title: _readOptionalString(json, const ['title', 'bookTitle', 'name']),
+      author: _readOptionalString(json, const ['author', 'authorName']),
+      coverImage: resolvedCover?.isNotEmpty == true ? resolvedCover : null,
+      quantity: (_readOptionalInt(json, const ['quantity', 'qty']) ?? 1)
+          .clamp(1, 999),
+      transactionTypeId: resolvedTxId,
+      rentDays: rentDaysVal,
+      rentPerDay: _readOptionalDouble(json, const ['rentPerDay', 'rentPrice']),
+      price: _readOptionalDouble(json, const ['price', 'unitPrice']) ?? 0.0,
+      subtotal: _readOptionalDouble(
+        json,
+        const ['subtotal', 'totalAmount', 'totalPrice', 'itemTotal'],
+      ),
+    );
+  }
+}
+
+class CartResponseDto {
+  final List<CartItemDto> items;
+  final double deliveryFee;
+  final double discount;
+
+  const CartResponseDto({
+    required this.items,
+    this.deliveryFee = 0.0,
+    this.discount = 0.0,
+  });
+
+  factory CartResponseDto.fromResponse(dynamic data) {
+    if (data is List) {
+      return CartResponseDto(
+        items: data
+            .whereType<Map<String, dynamic>>()
+            .map(CartItemDto.fromJson)
+            .toList(),
+      );
+    }
+    if (data is Map<String, dynamic>) {
+      List<Map<String, dynamic>> rawItems = const [];
+      for (final key in const ['items', 'cartItems', 'books', 'data']) {
+        final candidate = data[key];
+        if (candidate is List) {
+          rawItems = candidate.whereType<Map<String, dynamic>>().toList();
+          break;
+        }
+      }
+      return CartResponseDto(
+        items: rawItems.map(CartItemDto.fromJson).toList(),
+        deliveryFee: _readOptionalDouble(
+              data,
+              const ['deliveryFee', 'shippingFee', 'deliveryCharge'],
+            ) ??
+            0.0,
+        discount:
+            _readOptionalDouble(data, const ['discount', 'discountAmount']) ??
+                0.0,
+      );
+    }
+    return const CartResponseDto(items: []);
   }
 }
 

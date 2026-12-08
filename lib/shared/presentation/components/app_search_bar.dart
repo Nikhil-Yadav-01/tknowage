@@ -12,6 +12,7 @@ class AppSearchBar extends StatefulWidget {
   final String hintText;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
+  final VoidCallback? onCleared;
   final VoidCallback? onVoiceTap;
   final VoidCallback? onScanTap;
   final VoidCallback? onFilterTap;
@@ -30,6 +31,7 @@ class AppSearchBar extends StatefulWidget {
     this.hintText = 'Search books, authors, genres...',
     this.onSubmitted,
     this.onChanged,
+    this.onCleared,
     this.onVoiceTap,
     this.onScanTap,
     this.onFilterTap,
@@ -109,6 +111,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
   void _clearText() {
     _internalController.clear();
     widget.onChanged?.call('');
+    widget.onCleared?.call();
   }
 
   @override
@@ -172,6 +175,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
           else ...[
             if (widget.onVoiceTap != null)
               IconButton(
+                tooltip: 'Voice search',
                 onPressed: widget.onVoiceTap,
                 icon: Icon(Icons.mic_none_rounded, color: colors.primary),
               ),
