@@ -212,5 +212,29 @@ void main() {
       expect(find.byType(AppSearchBar), findsOneWidget);
       expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
     });
+
+    testWidgets('hides leading search icon when showLeadingIcon is false',
+        (tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        buildTestableWidget(
+          AppSearchBar(
+            controller: controller,
+            showLeadingIcon: false,
+            trailingActions: [
+              IconButton(
+                tooltip: 'Search location',
+                onPressed: () {},
+                icon: const Icon(Icons.search_rounded),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+      expect(find.byTooltip('Search location'), findsOneWidget);
+    });
   });
 }

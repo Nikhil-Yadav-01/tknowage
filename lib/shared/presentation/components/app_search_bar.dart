@@ -23,6 +23,7 @@ class AppSearchBar extends StatefulWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final bool showClearButton;
+  final bool showLeadingIcon;
   final bool autofocus;
 
   const AppSearchBar({
@@ -42,6 +43,7 @@ class AppSearchBar extends StatefulWidget {
     this.readOnly = false,
     this.onTap,
     this.showClearButton = true,
+    this.showLeadingIcon = true,
     this.autofocus = false,
   });
 
@@ -134,9 +136,12 @@ class _AppSearchBarState extends State<AppSearchBar> {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 16),
-          Icon(Icons.search_rounded, color: colors.outline, size: 22),
-          const SizedBox(width: 10),
+          if (widget.showLeadingIcon) ...[
+            const SizedBox(width: 16),
+            Icon(Icons.search_rounded, color: colors.outline, size: 22),
+            const SizedBox(width: 10),
+          ] else
+            const SizedBox(width: 16),
           Expanded(
             child: IgnorePointer(
               ignoring: widget.readOnly && widget.onTap != null,
@@ -167,7 +172,11 @@ class _AppSearchBarState extends State<AppSearchBar> {
           ),
           if (widget.showClearButton && _hasText)
             IconButton(
-              icon: Icon(Icons.close_rounded, size: 20, color: colors.outline),
+              tooltip: 'Clear search',
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.close_rounded, size: 19, color: colors.outline),
               onPressed: _clearText,
             ),
           if (widget.trailingActions != null)

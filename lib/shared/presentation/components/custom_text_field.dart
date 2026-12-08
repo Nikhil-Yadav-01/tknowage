@@ -120,16 +120,19 @@ class CustomTextField extends StatelessWidget {
         onFieldSubmitted: onSubmitted,
         maxLines: maxLines,
         readOnly: readOnly,
+        textAlignVertical: borderless ? TextAlignVertical.center : null,
         style: effectiveStyle,
         decoration: InputDecoration(
           hintText: hintText,
           hintStyle: effectiveHintStyle,
           prefixIcon: effectivePrefix,
           suffixIcon: suffixIcon,
+          isCollapsed: borderless,
           filled: !borderless,
           fillColor: effectiveFillColor,
           contentPadding: effectivePadding,
           border: borderless ? InputBorder.none : null,
+          disabledBorder: borderless ? InputBorder.none : null,
           enabledBorder: borderless
               ? InputBorder.none
               : OutlineInputBorder(

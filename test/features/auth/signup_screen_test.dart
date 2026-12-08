@@ -10,9 +10,11 @@ import 'package:tknowage/features/auth/domain/models/otp_verification_state.dart
 import 'package:tknowage/features/auth/domain/models/signup_form_state.dart';
 import 'package:tknowage/features/auth/presentation/providers/signup_controller.dart';
 import 'package:tknowage/features/auth/presentation/signup_screen.dart';
+import 'package:tknowage/features/auth/presentation/widgets/signup_steps.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
+import 'package:tknowage/shared/presentation/components/app_search_bar.dart';
 import 'package:tknowage/shared/presentation/components/t9a_map_view.dart';
 
 class TestSignupNavigationService extends Fake implements AppNavigationService {
@@ -441,6 +443,54 @@ void main() {
       // Search icon sits cleanly above the map controls without vertical overlap
       expect(searchRect.bottom <= gpsRect.top, isTrue);
       expect(gpsRect.overlaps(zoomInRect), isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'Step 4 uses single right-side search icon and submits on tap',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final searchCtrl = TextEditingController();
+      addTearDown(searchCtrl.dispose);
+      String? submittedQuery;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SignupStep4(
+              locationSearchController: searchCtrl,
+              onUseCurrentLocation: () {},
+              onConfirmLocation: () {},
+              onSearchSubmitted: (q) => submittedQuery = q,
+              latitude: 12.9716,
+              longitude: 77.5946,
+              city: 'Bengaluru',
+              state: 'Karnataka',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(AppSearchBar), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppSearchBar),
+          matching: find.byIcon(Icons.search_rounded),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byType(TextFormField), 'Koramangala');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Search location'));
+      await tester.pump();
+
+      expect(submittedQuery, 'Koramangala');
       expect(tester.takeException(), isNull);
     });
   });

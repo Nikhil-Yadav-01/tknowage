@@ -8,6 +8,7 @@ import '../../../../core/constants/app_options.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_search_bar.dart';
 import '../../../../shared/presentation/components/t9a_map_view.dart';
 import '../../domain/models/auth_role.dart';
 import 'auth_glass_card.dart';
@@ -1549,85 +1550,49 @@ class _MapSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final bool isSearching;
   final ValueChanged<String>? onSubmitted;
+
   const _MapSearchBar({
     required this.controller,
     this.isSearching = false,
     this.onSubmitted,
   });
 
-  void _triggerSearch() {
+  void _triggerSearch(BuildContext context) {
+    FocusScope.of(context).unfocus();
     onSubmitted?.call(controller.text);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.theme.brightness == Brightness.dark;
 
-    return Container(
-      height: 50,
-      padding: const EdgeInsets.only(left: 14, right: 6),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.outlineVariant.withAlpha(140)),
-        boxShadow: [
-          BoxShadow(
-            color: isDark ? Colors.black26 : const Color(0x0F00658E),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onSubmitted: onSubmitted,
-              textInputAction: TextInputAction.search,
-              style: TextStyle(color: colors.onSurface, fontSize: 14),
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                isDense: true,
-                hintText: AppStrings.hintSetLocation,
-              ),
-            ),
-          ),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: controller,
-            builder: (context, value, _) {
-              if (value.text.isEmpty || isSearching) {
-                return const SizedBox.shrink();
-              }
-              return IconButton(
-                tooltip: 'Clear search',
-                visualDensity: VisualDensity.compact,
-                onPressed: controller.clear,
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: colors.onSurfaceVariant,
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Search location',
-            onPressed: isSearching ? null : _triggerSearch,
-            icon: isSearching
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: colors.primary,
-                    ),
-                  )
-                : Icon(Icons.search_rounded, color: colors.primary),
-          ),
-        ],
-      ),
+    return AppSearchBar(
+      controller: controller,
+      height: 52,
+      borderRadius: 16,
+      hintText: AppStrings.hintSetLocation,
+      showLeadingIcon: false,
+      showClearButton: !isSearching,
+      onSubmitted: (query) => onSubmitted?.call(query),
+      trailingActions: [
+        IconButton(
+          tooltip: 'Search location',
+          constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+          padding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          onPressed: isSearching ? null : () => _triggerSearch(context),
+          icon: isSearching
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.primary,
+                  ),
+                )
+              : Icon(Icons.search_rounded, color: colors.primary, size: 21),
+        ),
+      ],
     );
   }
 }
