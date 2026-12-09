@@ -56,4 +56,9 @@ class AppRoutes {
 
   // Notifications
   static const String notifications = '/notifications';
+
+  // Book QR / Barcode Scanner
+  static const String bookScanner = '/book-scanner';
+  static const String verifyBookOrder = '/book-scanner/verify';
+  static const String bookScanSuccess = '/book-scanner/success';
 }

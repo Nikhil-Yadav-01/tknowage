@@ -9,6 +9,7 @@ import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../auth/presentation/widgets/header_icon_button.dart';
+import '../../book_scanner/domain/models/scan_mode.dart';
 import 'providers/return_book_controller.dart';
 import 'widgets/cafe_details_view.dart';
 import 'widgets/community_reward_card.dart';
@@ -76,6 +77,21 @@ class _ReturnBookScreenState extends ConsumerState<ReturnBookScreen> {
     AppNavigator.maybePop(context);
   }
 
+  Future<void> _openReturnScanner(ReturnBookOrder order) async {
+    final orderId =
+        order.rentalId.isNotEmpty ? order.rentalId : widget.rentalId;
+    final confirmed = await AppNavigator.toBookScanner(
+      context,
+      mode: BookScanMode.returnBook,
+      expectedOrderId: orderId.isNotEmpty ? orderId : null,
+      bookTitleHint: order.bookTitle,
+    );
+    if (!mounted || confirmed == null) return;
+    await ref.read(returnBookControllerProvider(_query).notifier).refresh();
+    if (!mounted) return;
+    context.showSuccessSnackBar('Book return verified via QR scan.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -134,7 +150,20 @@ class _ReturnBookScreenState extends ConsumerState<ReturnBookScreen> {
                         author: order.author,
                         dueText: order.dueText,
                       ),
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.qr_code_scanner_rounded),
+                          label: const Text(
+                            'Scan Book QR for Return',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          onPressed: () => _openReturnScanner(order),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
                       Text(
                         'Choose Return Method',
                         style: TextStyle(

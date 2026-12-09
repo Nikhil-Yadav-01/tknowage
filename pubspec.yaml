@@ -50,6 +50,9 @@ dependencies:
   flutter_map_cancellable_tile_provider: ^3.0.2
   latlong2: ^0.9.1
   speech_to_text: ^7.5.0
+  mobile_scanner: ^7.5.0
+  confetti: ^0.8.0
+  intl: ^0.20.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

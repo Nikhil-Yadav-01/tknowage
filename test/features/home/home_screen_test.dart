@@ -15,6 +15,8 @@ import 'package:tknowage/features/explore/presentation/widgets/search_models.dar
 import 'package:tknowage/features/auth/domain/models/auth_session.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
+import 'package:tknowage/features/book_scanner/domain/models/scan_mode.dart';
+import 'package:tknowage/features/book_scanner/domain/models/scanned_book_order.dart';
 import 'package:tknowage/features/books/domain/models/my_books_tab.dart';
 import 'package:tknowage/features/books/presentation/providers/my_books_controller.dart';
 import 'package:tknowage/features/home/data/repositories/home_repository_provider.dart';
@@ -92,6 +94,8 @@ class _TestHomeNavigationService extends Fake
   int toWalletCalls = 0;
   int toNotificationsCalls = 0;
   int toMembershipPlansCalls = 0;
+  int toBookScannerCalls = 0;
+  BookScanMode? lastScanMode;
   String? lastSearchQuery;
 
   @override
@@ -127,6 +131,18 @@ class _TestHomeNavigationService extends Fake
     List<SearchFilterChipData> activeFilters = const [],
   }) {
     lastSearchQuery = initialQuery;
+  }
+
+  @override
+  Future<ScannedBookOrder?> toBookScanner(
+    BuildContext context, {
+    BookScanMode mode = BookScanMode.auto,
+    String? expectedOrderId,
+    String? bookTitleHint,
+  }) async {
+    toBookScannerCalls++;
+    lastScanMode = mode;
+    return null;
   }
 }
 
@@ -596,6 +612,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(testNav.lastSearchQuery, 'Atomic Habits');
+    });
+
+    testWidgets('tapping barcode scan icon opens BookScanner in auto mode',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final testNav = _TestHomeNavigationService();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      await tester.pumpWidget(
+        createHomeScreenTestApp(
+          repository: MockHomeRepository(latency: Duration.zero),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.qr_code_scanner_rounded));
+      await tester.pump();
+
+      expect(testNav.toBookScannerCalls, 1);
+      expect(testNav.lastScanMode, BookScanMode.auto);
     });
   });
 }

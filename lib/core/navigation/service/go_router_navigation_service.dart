@@ -7,6 +7,9 @@ import '../route_guards.dart';
 
 import '../../../features/address/domain/models/confirm_location_state.dart';
 import '../../../features/auth/domain/models/otp_verification_state.dart';
+import '../../../features/book_scanner/domain/models/scan_mode.dart';
+import '../../../features/book_scanner/domain/models/scanned_book_order.dart';
+import '../../../features/book_scanner/presentation/providers/book_scanner_controller.dart';
 import '../../../features/books/domain/models/checkout_order.dart';
 import '../../../features/books/presentation/providers/book_details_controller.dart';
 import '../../../features/books/presentation/providers/cart_controller.dart';
@@ -639,4 +642,49 @@ class GoRouterNavigationService implements AppNavigationService {
   @override
   void toNotifications(BuildContext context) =>
       push(context, AppRoutes.notifications);
+
+  // Book Scanner Routes
+  @override
+  Future<ScannedBookOrder?> toBookScanner(
+    BuildContext context, {
+    BookScanMode mode = BookScanMode.auto,
+    String? expectedOrderId,
+    String? bookTitleHint,
+  }) {
+    return push<ScannedBookOrder>(
+      context,
+      AppRoutes.bookScanner,
+      extra: BookScannerQuery(
+        mode: mode,
+        expectedOrderId: expectedOrderId,
+        bookTitleHint: bookTitleHint,
+      ),
+    );
+  }
+
+  @override
+  Future<ScannedBookOrder?> toVerifyBookOrder(
+    BuildContext context, {
+    required ScannedBookOrder order,
+    BookScanMode mode = BookScanMode.auto,
+  }) {
+    return push<ScannedBookOrder>(
+      context,
+      AppRoutes.verifyBookOrder,
+      extra: VerifyOrderQuery(order: order, mode: mode),
+    );
+  }
+
+  @override
+  Future<ScannedBookOrder?> toBookScanSuccess(
+    BuildContext context, {
+    required ScannedBookOrder order,
+    BookScanMode completedMode = BookScanMode.receive,
+  }) {
+    return push<ScannedBookOrder>(
+      context,
+      AppRoutes.bookScanSuccess,
+      extra: BookScanSuccessQuery(order: order, completedMode: completedMode),
+    );
+  }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../features/auth/domain/models/otp_verification_state.dart';
+import '../../../features/book_scanner/domain/models/scan_mode.dart';
+import '../../../features/book_scanner/domain/models/scanned_book_order.dart';
 import '../../../features/explore/presentation/widgets/search_models.dart';
 import '../../../features/kyc/presentation/verification_status_screen.dart';
 import '../../../features/wallet/presentation/widgets/payout_method_tile.dart';
@@ -129,4 +131,22 @@ abstract class AppNavigationService {
 
   // Notifications Routes
   void toNotifications(BuildContext context);
+
+  // Book Scanner Routes
+  Future<ScannedBookOrder?> toBookScanner(
+    BuildContext context, {
+    BookScanMode mode = BookScanMode.auto,
+    String? expectedOrderId,
+    String? bookTitleHint,
+  });
+  Future<ScannedBookOrder?> toVerifyBookOrder(
+    BuildContext context, {
+    required ScannedBookOrder order,
+    BookScanMode mode = BookScanMode.auto,
+  });
+  Future<ScannedBookOrder?> toBookScanSuccess(
+    BuildContext context, {
+    required ScannedBookOrder order,
+    BookScanMode completedMode = BookScanMode.receive,
+  });
 }

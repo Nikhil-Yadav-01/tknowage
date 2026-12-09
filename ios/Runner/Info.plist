@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>T9A needs camera access to scan book QR codes and barcodes for receive and return verification.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>T9A needs your location to accurately detect your city, pincode, and nearby book-sharing cafes.</string>
 	<key>NSMicrophoneUsageDescription</key>

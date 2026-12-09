@@ -8,6 +8,7 @@ import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
+import '../../book_scanner/domain/models/scan_mode.dart';
 import 'providers/active_rental_controller.dart';
 import 'widgets/active_rental_book_header.dart';
 import 'widgets/active_rental_destination_card.dart';
@@ -117,6 +118,36 @@ class ActiveRentalDetailsScreen extends ConsumerWidget {
                       startDate: details.startDate,
                       dueDate: details.dueDate,
                     ),
+                    if (!details.statusText.toLowerCase().contains('return')) ...[
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 50,
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.qr_code_scanner_rounded),
+                          label: const Text(
+                            'Scan Book QR to Confirm Receipt',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          onPressed: () async {
+                            final confirmed = await AppNavigator.toBookScanner(
+                              context,
+                              mode: BookScanMode.receive,
+                              expectedOrderId: details.rentalId,
+                              bookTitleHint: details.bookTitle,
+                            );
+                            if (confirmed != null && context.mounted) {
+                              ref
+                                  .read(activeRentalControllerProvider(rentalId)
+                                      .notifier)
+                                  .refresh();
+                              context.showSuccessSnackBar(
+                                'Book receipt verified via QR scan.',
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     ActiveRentalDestinationCard(
                       cafeName: details.cafeName,

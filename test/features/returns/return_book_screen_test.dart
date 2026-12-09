@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/book_scanner/domain/models/scan_mode.dart';
+import 'package:tknowage/features/book_scanner/domain/models/scanned_book_order.dart';
 import 'package:tknowage/features/returns/data/repositories/mock_returns_repository.dart';
 import 'package:tknowage/features/returns/data/repositories/returns_repository_provider.dart';
 import 'package:tknowage/features/returns/domain/repositories/returns_repository.dart';
@@ -189,5 +193,54 @@ void main() {
       expect(find.byType(ReturnBookSummary), findsOneWidget);
       expect(find.text('Confirm Return'), findsOneWidget);
     });
+
+    testWidgets('tapping Scan Book QR for Return opens scanner in return mode',
+        (tester) async {
+      tester.view.physicalSize = const Size(850, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final fakeNav = _FakeReturnScannerNav();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = fakeNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      const repo = MockReturnsRepository(
+        scenario: MockScenario.normal,
+        simulatedDelay: Duration.zero,
+      );
+
+      await tester.pumpWidget(
+        createReturnBookScreenTestApp(repository: repo),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Scan Book QR for Return'));
+      await tester.pump();
+
+      expect(fakeNav.scanCalls, 1);
+      expect(fakeNav.lastMode, BookScanMode.returnBook);
+      expect(fakeNav.lastTitleHint, isNotEmpty);
+    });
   });
+}
+
+class _FakeReturnScannerNav extends Fake implements AppNavigationService {
+  int scanCalls = 0;
+  BookScanMode? lastMode;
+  String? lastTitleHint;
+
+  @override
+  Future<ScannedBookOrder?> toBookScanner(
+    BuildContext context, {
+    BookScanMode mode = BookScanMode.auto,
+    String? expectedOrderId,
+    String? bookTitleHint,
+  }) async {
+    scanCalls++;
+    lastMode = mode;
+    lastTitleHint = bookTitleHint;
+    return null;
+  }
 }

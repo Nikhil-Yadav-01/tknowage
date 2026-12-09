@@ -12,6 +12,7 @@ import '../../../shared/presentation/components/voice_search_sheet.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
+import '../../book_scanner/domain/models/scan_mode.dart';
 import '../../books/domain/models/my_books_tab.dart';
 import '../../books/presentation/providers/my_books_controller.dart';
 import '../../explore/presentation/widgets/search_models.dart';
@@ -68,6 +69,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final query = spoken.trim();
     _searchController.text = query;
     _searchBooks(query);
+  }
+
+  Future<void> _openBookScanner() async {
+    final confirmed = await AppNavigator.toBookScanner(
+      context,
+      mode: BookScanMode.auto,
+    );
+    if (confirmed != null && mounted) {
+      ref.read(homeControllerProvider.notifier).refresh();
+    }
   }
 
   final TextEditingController _searchController = TextEditingController();
@@ -200,8 +211,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 controller: _searchController,
                 onSubmitted: _searchBooks,
                 onVoiceTap: _startVoiceSearch,
-                onScanTap: () =>
-                    _showMessage('Barcode scanner integration pending.'),
+                onScanTap: _openBookScanner,
               ),
               HomeDashboardSection(
                 items: feed.dashboardItems,

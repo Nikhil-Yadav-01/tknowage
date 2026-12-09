@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../features/auth/domain/models/otp_verification_state.dart';
+import '../../features/book_scanner/domain/models/scan_mode.dart';
+import '../../features/book_scanner/domain/models/scanned_book_order.dart';
 import '../../features/explore/presentation/widgets/search_models.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
 import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
@@ -281,6 +283,42 @@ class AppNavigator {
   // Notifications Routes
   static void toNotifications(BuildContext context) =>
       service.toNotifications(context);
+
+  // Book Scanner Routes
+  static Future<ScannedBookOrder?> toBookScanner(
+    BuildContext context, {
+    BookScanMode mode = BookScanMode.auto,
+    String? expectedOrderId,
+    String? bookTitleHint,
+  }) =>
+      service.toBookScanner(
+        context,
+        mode: mode,
+        expectedOrderId: expectedOrderId,
+        bookTitleHint: bookTitleHint,
+      );
+
+  static Future<ScannedBookOrder?> toVerifyBookOrder(
+    BuildContext context, {
+    required ScannedBookOrder order,
+    BookScanMode mode = BookScanMode.auto,
+  }) =>
+      service.toVerifyBookOrder(
+        context,
+        order: order,
+        mode: mode,
+      );
+
+  static Future<ScannedBookOrder?> toBookScanSuccess(
+    BuildContext context, {
+    required ScannedBookOrder order,
+    BookScanMode completedMode = BookScanMode.receive,
+  }) =>
+      service.toBookScanSuccess(
+        context,
+        order: order,
+        completedMode: completedMode,
+      );
 }
 
 /// Extension providing fluent `context.nav` syntax.

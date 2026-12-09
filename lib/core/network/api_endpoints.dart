@@ -162,4 +162,25 @@ class ApiEndpoints {
   static const String notifications = '/api/Notifications';
   static String markNotificationRead(String id) => '/api/Notifications/$id/read';
   static const String markAllNotificationsRead = '/api/Notifications/read-all';
+
+  // ==========================================
+  // 18. Book QR Scanning & Security Deposit Return
+  // ==========================================
+  static String listerScanLookup(String code) =>
+      '/api/ListerScan/scan/${Uri.encodeComponent(code)}';
+  static const String listerScanOut = '/api/ListerScan/scan-out';
+  static const String listerScanIn = '/api/ListerScan/scan-in';
+  static String listerOrderDelivered(int orderId) =>
+      '/api/ListerScan/orders/$orderId/delivered';
+  static const String listerScanChecks = '/api/ListerScan/checks';
+  static String listerCheckComplete(int id) =>
+      '/api/ListerScan/checks/$id/complete';
+
+  static String bookScanLookup(String code) =>
+      '/api/BookScan/scan/${Uri.encodeComponent(code)}';
+  static const String bookScanOut = '/api/BookScan/scan-out';
+  static const String bookScanIn = '/api/BookScan/scan-in';
+
+  static String securityDepositOrderReturned(int orderId) =>
+      '/api/SecurityDeposit/orders/$orderId/returned';
 }

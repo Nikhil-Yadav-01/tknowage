@@ -55,6 +55,12 @@ import '../../features/rentals/presentation/rental_history_screen.dart';
 
 import '../../features/returns/presentation/return_book_screen.dart';
 
+import '../../features/book_scanner/domain/models/scan_mode.dart';
+import '../../features/book_scanner/presentation/providers/book_scanner_controller.dart';
+import '../../features/book_scanner/presentation/screens/book_received_screen.dart';
+import '../../features/book_scanner/presentation/screens/book_scanner_screen.dart';
+import '../../features/book_scanner/presentation/screens/verify_order_screen.dart';
+
 import '../../features/address/domain/models/confirm_location_state.dart';
 import '../../features/address/presentation/confirm_location_screen.dart';
 import '../../features/address/presentation/saved_addresses_screen.dart';
@@ -425,6 +431,39 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.notifications,
           builder: (context, state) => const NotificationsScreen(),
+        ),
+
+        // Book QR / Barcode Scanner Routes
+        GoRoute(
+          path: AppRoutes.bookScanner,
+          builder: (context, state) {
+            final query = state.extra as BookScannerQuery?;
+            return BookScannerScreen(
+              mode: query?.mode ?? BookScanMode.auto,
+              expectedOrderId: query?.expectedOrderId,
+              bookTitleHint: query?.bookTitleHint,
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.verifyBookOrder,
+          builder: (context, state) {
+            final query = state.extra as VerifyOrderQuery;
+            return VerifyOrderScreen(
+              order: query.order,
+              mode: query.mode,
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.bookScanSuccess,
+          builder: (context, state) {
+            final query = state.extra as BookScanSuccessQuery;
+            return BookReceivedScreen(
+              order: query.order,
+              completedMode: query.completedMode,
+            );
+          },
         ),
       ],
     );

@@ -6,7 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
+import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/features/book_scanner/domain/models/scan_mode.dart';
+import 'package:tknowage/features/book_scanner/domain/models/scanned_book_order.dart';
 import 'package:tknowage/features/rentals/data/repositories/mock_rentals_repository.dart';
 import 'package:tknowage/features/rentals/data/repositories/rentals_repository_provider.dart';
 import 'package:tknowage/features/rentals/domain/repositories/rentals_repository.dart';
@@ -177,5 +181,50 @@ void main() {
       );
       expect(find.text('Rental details copied'), findsOneWidget);
     });
+
+    testWidgets('tapping Scan Book QR opens scanner in receive mode',
+        (tester) async {
+      tester.view.physicalSize = const Size(850, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final fakeNav = _FakeRentalScannerNav();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = fakeNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      const repo = MockRentalsRepository();
+      await tester.pumpWidget(
+        createActiveRentalDetailsScreenTestApp(repository: repo),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Scan Book QR to Confirm Receipt'));
+      await tester.pump();
+
+      expect(fakeNav.scanCalls, 1);
+      expect(fakeNav.lastMode, BookScanMode.receive);
+      expect(fakeNav.lastOrderId, isNotEmpty);
+    });
   });
+}
+
+class _FakeRentalScannerNav extends Fake implements AppNavigationService {
+  int scanCalls = 0;
+  BookScanMode? lastMode;
+  String? lastOrderId;
+
+  @override
+  Future<ScannedBookOrder?> toBookScanner(
+    BuildContext context, {
+    BookScanMode mode = BookScanMode.auto,
+    String? expectedOrderId,
+    String? bookTitleHint,
+  }) async {
+    scanCalls++;
+    lastMode = mode;
+    lastOrderId = expectedOrderId;
+    return null;
+  }
 }
