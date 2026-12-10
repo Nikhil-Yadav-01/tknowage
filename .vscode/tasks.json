@@ -1,0 +1,24 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Flutter: Get Packages",
+            "type": "process",
+            "command": "flutter",
+            "args": [
+                "pub",
+                "get"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Flutter: Analyze",
+            "type": "process",
+            "command": "flutter",
+            "args": [
+                "analyze"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}
