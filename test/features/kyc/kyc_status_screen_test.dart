@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/constants/app_links.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
+import 'package:tknowage/core/utils/external_link_service.dart';
 import 'package:tknowage/features/kyc/data/repositories/kyc_repository_provider.dart';
 import 'package:tknowage/features/kyc/data/repositories/mock_kyc_repository.dart';
 import 'package:tknowage/features/kyc/domain/models/kyc_status_data.dart';
@@ -59,10 +61,15 @@ class TestKycNavigationService extends Fake implements AppNavigationService {
 }
 
 void main() {
-  Widget buildTestWidget({required KycRepository repository}) {
+  Widget buildTestWidget({
+    required KycRepository repository,
+    ExternalLinkService? externalLinkService,
+  }) {
     return ProviderScope(
       overrides: [
         kycRepositoryProvider.overrideWithValue(repository),
+        if (externalLinkService != null)
+          externalLinkServiceProvider.overrideWithValue(externalLinkService),
       ],
       child: MaterialApp(
         theme: AppTheme.lightTheme,
@@ -127,8 +134,11 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final repo = MockKycRepository();
+      final spyLinks = _SpyKycExternalLinkService();
 
-      await tester.pumpWidget(buildTestWidget(repository: repo));
+      await tester.pumpWidget(
+        buildTestWidget(repository: repo, externalLinkService: spyLinks),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -143,6 +153,15 @@ void main() {
       expect(
         find.textContaining('The official privacy policy'),
         findsOneWidget,
+      );
+
+      await tester.tap(find.text('Full Privacy Policy'));
+      await tester.pump();
+      await tester.tap(find.text('Terms of Service'));
+      await tester.pump();
+      expect(
+        spyLinks.openedUrls,
+        [AppLinks.privacyPolicyUrl, AppLinks.termsUrl],
       );
 
       final closeBtn = find.text('Close');
@@ -228,4 +247,20 @@ void main() {
       expect(find.byType(KycHeroSection), findsOneWidget);
     });
   });
+}
+
+class _SpyKycExternalLinkService implements ExternalLinkService {
+  final List<String> openedUrls = <String>[];
+
+  @override
+  Future<bool> callHelpline() async => true;
+
+  @override
+  Future<bool> emailSupport({String? subject}) async => true;
+
+  @override
+  Future<bool> openUrl(String url) async {
+    openedUrls.add(url);
+    return true;
+  }
 }

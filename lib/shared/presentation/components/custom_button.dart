@@ -62,7 +62,7 @@ class CustomButton extends StatelessWidget {
               child: InkWell(
                 onTap: active ? onPressed : null,
                 borderRadius: effectiveRadius,
-                child: Center(child: _buildButtonContent(colors.onPrimary)),
+                child: Center(child: _buildButtonContent(Colors.white)),
               ),
             ),
           ),

@@ -61,12 +61,18 @@ class _T9AInteractiveMapSheetState extends State<_T9AInteractiveMapSheet> {
   }
 
   void _changeZoom(double delta) {
-    final nextZoom = (_zoom + delta).clamp(3.0, 18.0);
+    LatLng center;
+    double currentZoom;
+    try {
+      center = _mapController.camera.center;
+      currentZoom = _mapController.camera.zoom;
+    } catch (_) {
+      center = LatLng(widget.latitude, widget.longitude);
+      currentZoom = _zoom;
+    }
+    final nextZoom = (currentZoom + delta).clamp(3.0, 18.0);
     setState(() => _zoom = nextZoom);
-    _mapController.move(
-      LatLng(widget.latitude, widget.longitude),
-      nextZoom,
-    );
+    _mapController.move(center, nextZoom);
   }
 
   @override
@@ -130,6 +136,7 @@ class _T9AInteractiveMapSheetState extends State<_T9AInteractiveMapSheet> {
                     isSatellite: _isSatellite,
                     mapController: _mapController,
                     markers: widget.markers,
+                    onZoomChanged: (z) => _zoom = z,
                   ),
                 ),
                 Positioned(

@@ -424,3 +424,26 @@ flowchart TD
   - [ ] Add `restorationScopeId` to `MaterialApp.router` and `GoRouter` so Android restores the active navigation stack on Activity recreation.
   - [ ] Add lightweight route/tab restoration or skip the splash delay when resuming an already-restored session after OS process kill.
   - [ ] Audit `WidgetsBindingObserver` / lifecycle handling (`paused` / `resumed`) across stateful flows (camera/forms) and add regression tests.
+
+### [ ] Book Reviews: `"You"` Author Label & Edit Existing Review Flow
+- **Requested Feature:**
+  - Identify when the signed-in reader has already reviewed a book on `BookDetailsScreen` (`Reader Reviews`) and display `"You"` as the reviewer name.
+  - Clicking the edit/review icon when the user already has a review should open `WriteReviewBottomSheet` pre-filled with their existing rating & comment and update that review on the server.
+- **Backend Blockers Verified Live (`https://api.tknowage.in`):**
+  - `GET /api/review/reviews/{bookId}` currently returns only `{ id, rating, comment, createdDate, name, profileImage }` with no `userId` / `email` / `isCurrentUser` field, so client code cannot reliably distinguish the logged-in user from another user sharing the same display name.
+  - `POST /api/review/review/add` returns `{"statusCode":400,"message":"You already reviewed this book"}` on repeat submissions and does not perform an upsert.
+  - `swagger.json` (`Feedback` controller) currently exposes no user-facing `PUT`/`PATCH` review update endpoint.
+- **Planned Future Work (Once Backend Support Lands):**
+  - [ ] **Backend prerequisite:** Expose `userId` (or `isCurrentUser`) in `GET /api/review/reviews/{bookId}`, and either add `PUT /api/review/review/update` (or `PUT /api/review/{reviewId}`) or support upsert in `POST /api/review/review/add`.
+  - [ ] **DTO & Repository (`lib/features/books/`):** Parse `createdDate` and `userId`/`isCurrentUser` in `BookReviewItemDto`, inject current `AuthUser` into `HttpBookDetailsRepository`, mark own review (`isCurrentUser = true`), and pin it first.
+  - [ ] **UI (`book_reviews_section.dart` & `write_review_bottom_sheet.dart`):** Display `"You"` for own review and switch the review button/sheet into pre-filled `"Edit Your Review"` / `"Update Review"` mode.
+
+### [ ] Profile: Mobile Number Change & OTP Re-verification Flow
+- **Requested Feature:**
+  - Allow signed-in users to edit their registered 10-digit mobile number inside `EditProfileSheet`, verify ownership of the new number via OTP (`/send/otp` + `/verify/otp`), and update the server profile + session cleanly.
+- **Current Backend & Codebase State:**
+  - `PUT /api/Auth/Profile` (`UpdateProfileRequest`) already accepts `mobile`, and `HttpAuthRepository.updateMobileNumber` + `OtpVerificationController.updateMobileAndResend` already exist in `lib/features/auth/`.
+  - Currently deferred out of `ProfileScreen` / `EditProfileSheet` per user preference so mobile remains read-only for now.
+- **Planned Future Work:**
+  - [ ] Add editable 10-digit mobile field + change warning inside `EditProfileSheet` (`lib/features/profile/presentation/widgets/edit_profile_sheet.dart`).
+  - [ ] Wire `ProfileRepository.updateProfile` / `ProfileController.updateProfile` to accept `mobile`, mark `isPhoneVerified: false`, and launch `OtpVerificationScreen` (`OtpVerificationFlow.general`, `autoSendOtpOnInit: true`) to re-verify the new number.

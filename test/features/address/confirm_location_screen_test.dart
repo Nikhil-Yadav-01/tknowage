@@ -316,5 +316,57 @@ void main() {
       expect(find.byType(ConfirmLocationMap), findsOneWidget);
       expect(find.byType(T9AMapView), findsOneWidget);
     });
+
+    testWidgets('map pin movement and entered city/postal details save in payload',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final prevNav = AppNavigator.service;
+      final testNav = TestAddressNavigationService();
+      AppNavigator.service = testNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      final repo = MockAddressRepository();
+      await tester.pumpWidget(buildTestWidget(repository: repo));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final mapWidget = tester.widget<ConfirmLocationMap>(
+        find.byType(ConfirmLocationMap),
+      );
+      mapWidget.onCenterChanged?.call(26.8467, 80.9462);
+      await tester.pumpAndSettle();
+
+      final flatField = find.descendant(
+        of: find.widgetWithText(AddressFormField, 'Flat / Building'),
+        matching: find.byType(TextFormField),
+      );
+      final cityField = find.descendant(
+        of: find.widgetWithText(AddressFormField, 'City'),
+        matching: find.byType(TextFormField),
+      );
+      final postalField = find.descendant(
+        of: find.widgetWithText(AddressFormField, 'Postal Code'),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(flatField, 'Plot 42');
+      await tester.enterText(cityField, 'Lucknow');
+      await tester.enterText(postalField, '226001');
+      await tester.pump();
+
+      await tester.tap(find.byType(SaveAddressButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final payload = testNav.poppedResult as Map<String, String>;
+      expect(payload['latitude'], '26.846700');
+      expect(payload['longitude'], '80.946200');
+      expect(payload['flat'], 'Plot 42');
+      expect(payload['city'], 'Lucknow');
+      expect(payload['postalCode'], '226001');
+    });
   });
 }

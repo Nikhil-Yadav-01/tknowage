@@ -16,6 +16,7 @@ import 'package:tknowage/features/books/domain/models/book_details.dart';
 import 'package:tknowage/features/books/domain/models/book_review.dart';
 import 'package:tknowage/features/books/domain/repositories/book_details_repository.dart';
 import 'package:tknowage/features/books/presentation/book_details_screen.dart';
+import 'package:tknowage/features/books/presentation/widgets/book_action_buttons.dart';
 import 'package:tknowage/features/books/presentation/widgets/book_availability_section.dart';
 import 'package:tknowage/features/books/presentation/widgets/book_details_loading_skeleton.dart';
 import 'package:tknowage/shared/presentation/components/empty_view.dart';
@@ -43,13 +44,14 @@ class LoadingBookDetailsRepository implements BookDetailsRepository {
       MockBookDetailsRepository.defaultBook;
 
   @override
-  Future<void> addToCart(
+  Future<bool> addToCart(
     String bookId, {
     required bool isRental,
     int? listingId,
     int quantity = 1,
     int rentDays = 7,
-  }) async {}
+  }) async =>
+      true;
 
   @override
   Future<List<BookReview>> submitReview({
@@ -85,13 +87,14 @@ class RecoverableBookDetailsRepository implements BookDetailsRepository {
       MockBookDetailsRepository.defaultBook;
 
   @override
-  Future<void> addToCart(
+  Future<bool> addToCart(
     String bookId, {
     required bool isRental,
     int? listingId,
     int quantity = 1,
     int rentDays = 7,
-  }) async {}
+  }) async =>
+      true;
 
   @override
   Future<List<BookReview>> submitReview({
@@ -224,7 +227,10 @@ void main() {
       await tester.pumpWidget(buildTestableScreen(repository: repo));
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.text('ADD'));
+      final addBtn = find.text('Add to Cart');
+      await tester.ensureVisible(addBtn);
+      await tester.pump();
+      await tester.tap(addBtn);
       await tester.pump();
 
       expect(repo.addToCartCalled, isFalse);
@@ -361,7 +367,7 @@ void main() {
       expect(spyShare.calls.single.subject, 'Atomic Habits on T9A');
       expect(spyShare.calls.single.text, contains('Atomic Habits'));
       expect(spyShare.calls.single.text, contains('James Clear'));
-      expect(spyShare.calls.single.text, contains('https://tknowage.in/books/details'));
+      expect(spyShare.calls.single.text, contains('https://tknowage.in/bookinfo/101'));
       expect(find.text('Share integration pending'), findsNothing);
     });
 
@@ -398,8 +404,11 @@ void main() {
       await tester.tap(chip14);
       await tester.pump();
 
-      // Tap ADD to add configured rental to cart
-      await tester.tap(find.text('ADD'));
+      // Tap Add to Cart to add configured rental to cart
+      final addBtn = find.text('Add to Cart');
+      await tester.ensureVisible(addBtn);
+      await tester.pump();
+      await tester.tap(addBtn);
       await tester.pump();
 
       expect(repo.addToCartCalled, isTrue);
@@ -430,7 +439,10 @@ void main() {
       await tester.pumpWidget(buildTestableScreen(repository: repo));
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.text('ADD'));
+      final addBtn = find.text('Add to Cart');
+      await tester.ensureVisible(addBtn);
+      await tester.pump();
+      await tester.tap(addBtn);
       await tester.pump();
 
       expect(find.text('Insufficient stock for listing.'), findsOneWidget);
@@ -451,7 +463,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('Currently Out of Stock'), findsOneWidget);
-      expect(find.text('ADD'), findsNothing);
+      expect(find.text('Add to Cart'), findsNothing);
     });
 
     testWidgets(
@@ -478,7 +490,201 @@ void main() {
 
       expect(find.byTooltip('Remove from wishlist'), findsOneWidget);
     });
+
+    testWidgets(
+        'narrow phone stacks inline actions cleanly and shows icons-only bottom bar only after scrolling past them',
+        (tester) async {
+      RouteGuards.setAuthenticated();
+      addTearDown(RouteGuards.reset);
+
+      tester.view.physicalSize = const Size(380, 760);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = _TrackingBookDetailsRepository();
+      await tester.pumpWidget(buildTestableScreen(repository: repo));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      // At top of page, bottom bar is hidden and inline buttons are rendered with full text.
+      expect(
+        find.byKey(const ValueKey('full-page-bottom-action-bar')),
+        findsNothing,
+      );
+      expect(find.text('Add to Cart'), findsOneWidget);
+      expect(find.text('Buy @ ₹349'), findsOneWidget);
+      expect(find.text('Rent 7d @ ₹15/d'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final cartText = tester.widget<Text>(find.text('Add to Cart'));
+      expect(cartText.style?.fontSize, greaterThanOrEqualTo(13.5));
+
+      // Scroll down to inline buttons (still inside viewport -> bottom bar stays hidden).
+      await tester.ensureVisible(find.text('Add to Cart'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('full-page-bottom-action-bar')),
+        findsNothing,
+      );
+
+      // Scroll well past inline buttons downward -> icons-only bottom bar appears.
+      final scrollable = find.byType(SingleChildScrollView).first;
+      await tester.drag(scrollable, const Offset(0, -1100));
+      await tester.pumpAndSettle();
+
+      final bottomBar = find.byKey(const ValueKey('full-page-bottom-action-bar'));
+      expect(bottomBar, findsOneWidget);
+
+      // Compact bottom bar uses icons-only (no text labels rendered inside it).
+      expect(
+        find.descendant(of: bottomBar, matching: find.byType(Text)),
+        findsNothing,
+      );
+      final compactCartIcon = find.descendant(
+        of: bottomBar,
+        matching: find.byIcon(Icons.add_shopping_cart_rounded),
+      );
+      expect(compactCartIcon, findsOneWidget);
+      expect(
+        find.descendant(
+          of: bottomBar,
+          matching: find.byIcon(Icons.bolt_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: bottomBar,
+          matching: find.byIcon(Icons.auto_stories_rounded),
+        ),
+        findsOneWidget,
+      );
+
+      // Tapping compact Add to Cart icon triggers addToCart.
+      await tester.tap(compactCartIcon);
+      await tester.pump();
+      expect(repo.addToCartCalled, isTrue);
+
+      // Scrolling back up above inline buttons hides bottom bar again.
+      await tester.drag(scrollable, const Offset(0, 1100));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('full-page-bottom-action-bar')),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+        'wide tablet/desktop lays out inline actions horizontally with Selected Option summary',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(buildTestableScreen());
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.text('SELECTED OPTION'), findsOneWidget);
+      expect(find.text('Add to Cart'), findsOneWidget);
+      expect(find.byType(BookActionButtons), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('full-page-bottom-action-bar')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('renders Unavailable for question-mark-corrupted publisher name',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildTestableScreen(repository: _CorruptedPublisherBookDetailsRepository()),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.text('???????'), findsNothing);
+      expect(find.text('Publisher'), findsOneWidget);
+      expect(find.text('Unavailable'), findsOneWidget);
+    });
+
+    testWidgets(
+        'when listing is already in cart, Add to Cart informs user and Buy navigates straight to Cart',
+        (tester) async {
+      RouteGuards.setAuthenticated();
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = _AlreadyInCartBookDetailsRepository();
+      final nav = _TestBookDetailsNavService();
+      final previous = AppNavigator.service;
+      AppNavigator.service = nav;
+      addTearDown(() {
+        AppNavigator.service = previous;
+        RouteGuards.reset();
+      });
+
+      await tester.pumpWidget(buildTestableScreen(repository: repo));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.ensureVisible(find.text('Add to Cart'));
+      await tester.pump();
+      await tester.tap(find.text('Add to Cart'));
+      await tester.pump();
+      expect(repo.calls, 1);
+      expect(
+        find.text(
+          'This item is already in your cart. Adjust quantity inside Cart.',
+        ),
+        findsOneWidget,
+      );
+      expect(nav.bookCartCalled, isFalse);
+
+      await tester.ensureVisible(find.textContaining('Buy @'));
+      await tester.pump();
+      await tester.tap(find.textContaining('Buy @'));
+      await tester.pump();
+      expect(repo.calls, 2);
+      expect(nav.bookCartCalled, isTrue);
+    });
   });
+}
+
+class _AlreadyInCartBookDetailsRepository extends MockBookDetailsRepository {
+  int calls = 0;
+
+  @override
+  Future<bool> addToCart(
+    String bookId, {
+    required bool isRental,
+    int? listingId,
+    int quantity = 1,
+    int rentDays = 7,
+  }) async {
+    calls++;
+    return false;
+  }
+}
+
+class _CorruptedPublisherBookDetailsRepository
+    extends MockBookDetailsRepository {
+  @override
+  Future<BookDetails> getBookDetails(
+    String bookTitle, {
+    int? listingId,
+    String? author,
+    double? defaultBuyPrice,
+    double? defaultRentPrice,
+  }) async {
+    return MockBookDetailsRepository.defaultBook.copyWith(
+      publisher: '???????',
+    );
+  }
 }
 
 class _SpyShareService implements ShareService {
@@ -540,7 +746,7 @@ class _TrackingBookDetailsRepository extends MockBookDetailsRepository {
   int? lastRentDays;
 
   @override
-  Future<void> addToCart(
+  Future<bool> addToCart(
     String bookId, {
     required bool isRental,
     int? listingId,
@@ -551,12 +757,13 @@ class _TrackingBookDetailsRepository extends MockBookDetailsRepository {
     lastIsRental = isRental;
     lastQuantity = quantity;
     lastRentDays = rentDays;
+    return true;
   }
 }
 
 class _FailingCartBookDetailsRepository extends MockBookDetailsRepository {
   @override
-  Future<void> addToCart(
+  Future<bool> addToCart(
     String bookId, {
     required bool isRental,
     int? listingId,

@@ -1,11 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/repositories/checkout_repository.dart';
-import 'mock_checkout_repository.dart';
 
-/// Riverpod provider for [CheckoutRepository].
+import '../../../../core/network/api_client.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
+import '../../domain/repositories/checkout_repository.dart';
+import 'http_checkout_repository.dart';
+
+/// Live Riverpod provider for [CheckoutRepository] backed by `https://api.tknowage.in`.
 final checkoutRepositoryProvider = Provider<CheckoutRepository>((ref) {
-  return MockCheckoutRepository(
-    simulatedDelay: const Duration(milliseconds: 900),
-    scenario: MockScenario.randomSimulation,
+  final apiClient = ref.watch(apiClientProvider);
+  final session = ref.watch(authSessionProvider);
+
+  return HttpCheckoutRepository(
+    apiClient,
+    currentUser: () => session.user,
+    isGuestSession: () => session.isGuestSession,
   );
 });

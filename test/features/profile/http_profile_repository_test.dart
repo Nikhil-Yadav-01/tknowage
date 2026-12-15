@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,16 +10,19 @@ import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/domain/models/verification_progress.dart';
 import 'package:tknowage/features/profile/data/repositories/http_profile_repository.dart';
+import 'package:tknowage/features/profile/domain/models/profile_image_upload.dart';
 
 class _CapturedProfileRequest {
   final String method;
   final String path;
   final dynamic body;
+  final Map<String, dynamic> queryParameters;
 
   const _CapturedProfileRequest({
     required this.method,
     required this.path,
     this.body,
+    this.queryParameters = const {},
   });
 }
 
@@ -37,7 +41,7 @@ class _MockProfileAdapter implements HttpClientAdapter {
       final chunks = await requestStream.toList();
       final bytes = chunks.expand((e) => e).toList();
       if (bytes.isNotEmpty) {
-        final raw = utf8.decode(bytes);
+        final raw = utf8.decode(bytes, allowMalformed: true);
         try {
           decodedBody = jsonDecode(raw);
         } catch (_) {
@@ -50,6 +54,7 @@ class _MockProfileAdapter implements HttpClientAdapter {
         method: options.method,
         path: options.path,
         body: decodedBody,
+        queryParameters: options.queryParameters,
       ),
     );
     return onRequest(options);
@@ -296,6 +301,263 @@ void main() {
         () => repo.updateProfile(name: 'Nikhil', email: 'invalid-email'),
         throwsA(isA<ValidationFailure>()),
       );
+    });
+
+    test('updateProfile uploads image, persists PUT profile, and deletes old server avatar',
+        () async {
+      adapter.onRequest = (options) async {
+        if (options.path == ApiEndpoints.uploadImages) {
+          return _json({
+            'statusCode': 200,
+            'message': 'Images uploaded successfully',
+            'data': ['/images/books/new-avatar.png'],
+          });
+        }
+        return _json({'statusCode': 200});
+      };
+
+      final repo = HttpProfileRepository(
+        apiClient,
+        currentUser: () => const AuthUser(
+          id: '2022',
+          name: 'Nikhil',
+          email: 'nikhil@example.com',
+          phoneNumber: '9455366424',
+          profileImageUrl: 'https://api.tknowage.in/images/books/old-avatar.png',
+        ),
+      );
+
+      final resultUrl = await repo.updateProfile(
+        name: 'Nikhil Yadav',
+        email: 'nikhil@example.com',
+        imageUpload: ProfileImageUpload(
+          bytes: Uint8List.fromList([137, 80, 78, 71]),
+          fileName: 'avatar.png',
+        ),
+      );
+
+      expect(resultUrl, 'https://api.tknowage.in/images/books/new-avatar.png');
+      expect(adapter.requests.length, 3);
+      expect(adapter.requests[0].method, 'POST');
+      expect(adapter.requests[0].path, ApiEndpoints.uploadImages);
+      expect(adapter.requests[1].method, 'PUT');
+      expect(adapter.requests[1].body['profileImage'], '/images/books/new-avatar.png');
+      expect(adapter.requests[2].method, 'DELETE');
+      expect(adapter.requests[2].path, ApiEndpoints.deleteUploadedImage);
+      expect(
+        adapter.requests[2].queryParameters['imageUrl'],
+        '/images/books/old-avatar.png',
+      );
+    });
+
+    test('updateProfile with removeProfileImage sends explicit null profileImage',
+        () async {
+      adapter.onRequest = (options) async => _json({'statusCode': 200});
+
+      final repo = HttpProfileRepository(
+        apiClient,
+        currentUser: () => const AuthUser(
+          id: '2022',
+          name: 'Nikhil',
+          email: 'nikhil@example.com',
+          phoneNumber: '9455366424',
+          profileImageUrl: 'https://api.tknowage.in/images/books/old-avatar.png',
+        ),
+      );
+
+      final resultUrl = await repo.updateProfile(
+        name: 'Nikhil',
+        email: 'nikhil@example.com',
+        removeProfileImage: true,
+      );
+
+      expect(resultUrl, '');
+      final putReq = adapter.requests.firstWhere((r) => r.method == 'PUT');
+      expect((putReq.body as Map).containsKey('profileImage'), isTrue);
+      expect(putReq.body['profileImage'], isNull);
+    });
+
+    test('updateProfile rejects oversized or unsupported image files cleanly', () async {
+      final repo = HttpProfileRepository(
+        apiClient,
+        currentUser: () => const AuthUser(
+          id: '2022',
+          name: 'Nikhil',
+          email: 'nikhil@example.com',
+          phoneNumber: '9455366424',
+        ),
+      );
+
+      await expectLater(
+        () => repo.updateProfile(
+          name: 'Nikhil',
+          email: 'nikhil@example.com',
+          imageUpload: ProfileImageUpload(
+            bytes: Uint8List(5 * 1024 * 1024 + 1),
+            fileName: 'huge.png',
+          ),
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await expectLater(
+        () => repo.updateProfile(
+          name: 'Nikhil',
+          email: 'nikhil@example.com',
+          imageUpload: ProfileImageUpload(
+            bytes: Uint8List.fromList([1, 2, 3]),
+            fileName: 'doc.pdf',
+          ),
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('changePassword validates and posts to /api/Auth/change-password', () async {
+      adapter.onRequest = (options) async => _json({'statusCode': 200});
+
+      final repo = HttpProfileRepository(apiClient);
+
+      await expectLater(
+        () => repo.changePassword(
+          currentPassword: 'Old@123',
+          newPassword: 'weak',
+          confirmPassword: 'weak',
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+
+      await repo.changePassword(
+        currentPassword: 'Old@123',
+        newPassword: 'NewStrong@123',
+        confirmPassword: 'NewStrong@123',
+      );
+
+      expect(adapter.requests.single.method, 'POST');
+      expect(adapter.requests.single.path, ApiEndpoints.changePassword);
+      expect(adapter.requests.single.body['currentPassword'], 'Old@123');
+      expect(adapter.requests.single.body['newPassword'], 'NewStrong@123');
+      expect(adapter.requests.single.body['confirmPassword'], 'NewStrong@123');
+    });
+
+    test('getMyReferrals and GST billing endpoints parse live schemas cleanly', () async {
+      adapter.onRequest = (options) async {
+        switch (options.path) {
+          case ApiEndpoints.myReferrals:
+            return _json({
+              'status': 200,
+              'data': {
+                'referralCode': 'NIKE1E4399',
+                'totalJoined': 1,
+                'totalReward': 25.0,
+                'rewardPerSignup': 25.0,
+                'joined': [
+                  {'name': 'Aman', 'joinedDate': '2026-12-10', 'rewardAmount': 25},
+                ],
+              },
+            });
+          case ApiEndpoints.gstBillingProfile:
+            if (options.method == 'GET') {
+              return _json({
+                'businessName': 'T9A Books LLP',
+                'gstin': '09ABCDE1234F1Z5',
+                'stateCode': '09',
+              });
+            }
+            return _json({'statusCode': 200});
+          case ApiEndpoints.gstStates:
+            return _json([
+              {'stateCode': '09', 'stateName': 'Uttar Pradesh'},
+            ]);
+        }
+        return _json({});
+      };
+
+      final repo = HttpProfileRepository(apiClient);
+      final refSummary = await repo.getMyReferrals();
+      expect(refSummary.referralCode, 'NIKE1E4399');
+      expect(refSummary.totalJoined, 1);
+      expect(refSummary.joined.single.name, 'Aman');
+
+      final billing = await repo.getBillingProfile();
+      expect(billing.businessName, 'T9A Books LLP');
+      expect(billing.gstin, '09ABCDE1234F1Z5');
+
+      final states = await repo.getGstStates();
+      expect(states.single.code, '09');
+      expect(states.single.name, 'Uttar Pradesh');
+
+      await repo.updateBillingProfile(billing.copyWith(city: 'Agra'));
+      final putBilling = adapter.requests.last;
+      expect(putBilling.method, 'PUT');
+      expect(putBilling.path, ApiEndpoints.gstBillingProfile);
+      expect(putBilling.body['city'], 'Agra');
+    });
+
+    test('getBillingProfile returns empty BillingProfile on 404 and getGstStates degrades on non-401 error', () async {
+      adapter.onRequest = (options) async {
+        if (options.path == ApiEndpoints.gstBillingProfile ||
+            options.path == ApiEndpoints.gstStates) {
+          return _json({'statusCode': 404, 'message': 'Not found'}, statusCode: 404);
+        }
+        return _json({});
+      };
+
+      final repo = HttpProfileRepository(apiClient);
+      final billing = await repo.getBillingProfile();
+      expect(billing.businessName, '');
+      expect(billing.gstin, '');
+
+      final states = await repo.getGstStates();
+      expect(states, isEmpty);
+    });
+
+    test('getUserProfile resolves paid tier from /api/MembershipPurchase/my when ReaderDashboard returns Free', () async {
+      adapter.onRequest = (options) async {
+        switch (options.path) {
+          case ApiEndpoints.profile:
+            return _json({
+              'statusCode': 200,
+              'data': {
+                'profile': {
+                  'Name': 'Nikhil',
+                  'Email': 'nikhil@example.com',
+                  'Mobile': '9917355708',
+                },
+                'kyc': {'Status': 1},
+              },
+            });
+          case ApiEndpoints.readerDashboard:
+            return _json({'currentTier': 'Free'});
+          case ApiEndpoints.membershipBenefits:
+            return _json({'statusCode': 200, 'data': []});
+          case ApiEndpoints.myMembershipPurchases:
+            return _json({
+              'statusCode': 200,
+              'data': [
+                {
+                  'purchaseNo': 'MEM-20261215-F5085E',
+                  'planName': 'Silver',
+                  'durationInMonths': 3,
+                  'planPrice': 199.0,
+                  'gstAmount': 0.0,
+                  'securityAmount': 200.0,
+                  'totalAmount': 399.0,
+                  'startDate': '2026-12-15T23:08:42.61',
+                  'endDate': '2027-03-15T23:08:42.61',
+                  'paidDate': '2026-12-15T23:08:42.613',
+                  'taxInvoiceNo': 'TK/26-27/000010',
+                  'razorpayPaymentId': 'pay_UCPKgDsXtZGXJk',
+                },
+              ],
+            });
+        }
+        return _json({'statusCode': 200, 'data': []});
+      };
+
+      final repo = HttpProfileRepository(apiClient);
+      final profile = await repo.getUserProfile();
+      expect(profile.membershipStatus, 'Silver');
     });
   });
 }

@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/storage/app_preferences_provider.dart';
 import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../data/repositories/profile_repository_provider.dart';
+import '../../domain/models/billing_profile.dart';
+import '../../domain/models/profile_image_upload.dart';
+import '../../domain/models/referral_summary.dart';
 import '../../domain/models/user_profile.dart';
 
 /// Riverpod controller managing user profile state and preference actions.
@@ -29,15 +32,23 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     state = AsyncData(current.copyWith(membershipStatus: planName));
   }
 
-  /// Updates personal info (name, email) and refreshes state + active auth session.
+  /// Updates personal info (name, email, optional profile image) and refreshes
+  /// state + active auth session.
   Future<void> updateProfile({
     required String name,
     required String email,
+    ProfileImageUpload? imageUpload,
+    bool removeProfileImage = false,
   }) async {
     final trimmedName = name.trim();
     final trimmedEmail = email.trim();
     final repository = ref.read(profileRepositoryProvider);
-    await repository.updateProfile(name: trimmedName, email: trimmedEmail);
+    final updatedImageUrl = await repository.updateProfile(
+      name: trimmedName,
+      email: trimmedEmail,
+      imageUpload: imageUpload,
+      removeProfileImage: removeProfileImage,
+    );
 
     final session = ref.read(authSessionProvider);
     if (session.isAuthenticated && session.user != null) {
@@ -45,6 +56,11 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
             session.user!.copyWith(
               name: trimmedName,
               email: trimmedEmail,
+              profileImageUrl: (updatedImageUrl != null &&
+                      updatedImageUrl.isNotEmpty)
+                  ? updatedImageUrl
+                  : null,
+              clearProfileImage: removeProfileImage,
             ),
           );
     }
@@ -52,15 +68,57 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     final current = state.valueOrNull;
     if (current != null) {
       state = AsyncData(
-        current.copyWith(name: trimmedName, email: trimmedEmail),
+        current.copyWith(
+          name: trimmedName,
+          email: trimmedEmail,
+          profileImageUrl: removeProfileImage
+              ? ''
+              : (updatedImageUrl != null && updatedImageUrl.isNotEmpty
+                  ? updatedImageUrl
+                  : current.profileImageUrl),
+        ),
       );
     }
     try {
       final reloaded = await repository.getUserProfile();
       state = AsyncData(reloaded);
     } catch (_) {
-      // Keep updated name/email in state if follow-up refresh fails.
+      // Keep updated name/email/photo in state if follow-up refresh fails.
     }
+  }
+
+  /// Changes the signed-in user's login password.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final repository = ref.read(profileRepositoryProvider);
+    await repository.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+      confirmPassword: confirmPassword,
+    );
+  }
+
+  /// Fetches live referral summary & invite code for the user.
+  Future<ReferralSummary> loadMyReferrals() {
+    return ref.read(profileRepositoryProvider).getMyReferrals();
+  }
+
+  /// Fetches business/GST billing details (non-Reader seller roles).
+  Future<BillingProfile> loadBillingProfile() {
+    return ref.read(profileRepositoryProvider).getBillingProfile();
+  }
+
+  /// Persists updated business/GST billing details.
+  Future<void> saveBillingProfile(BillingProfile profile) {
+    return ref.read(profileRepositoryProvider).updateBillingProfile(profile);
+  }
+
+  /// Fetches valid GST state codes for billing selection.
+  Future<List<GstStateOption>> loadGstStates() {
+    return ref.read(profileRepositoryProvider).getGstStates();
   }
 
   /// Toggles notifications preference.

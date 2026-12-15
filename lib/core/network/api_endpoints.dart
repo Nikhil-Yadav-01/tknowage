@@ -31,6 +31,7 @@ class ApiEndpoints {
   static const String changePassword = '/api/Auth/change-password';
   static const String roles = '/api/Auth/roles';
   static const String checkReferralCode = '/api/Auth/CheckReferralCode';
+  static const String myReferrals = '/api/Auth/MyReferrals';
 
   // ==========================================
   // 2. Books & Catalog
@@ -75,6 +76,19 @@ class ApiEndpoints {
   static const String updatePaymentStatus = '/api/Order/Order/UpdatePaymentStatus';
   static const String processRefund = '/api/Order/Order/Refund';
   static const String userOrders = '/api/Order/Order/user';
+  static String orderInvoice(int orderId) => '/api/Order/Invoice/$orderId';
+  static String downloadOrderInvoice(int orderId) =>
+      '/api/Order/Invoice/$orderId/download';
+  static const String rentRequestMyOrders = '/api/RentRequest/my-orders';
+  static const String myMembershipPurchases = '/api/MembershipPurchase/my';
+  static String membershipQuote(int planId) =>
+      '/api/MembershipPurchase/quote/$planId';
+  static const String membershipPurchaseCreate =
+      '/api/MembershipPurchase/create';
+  static const String membershipPurchaseVerify =
+      '/api/MembershipPurchase/verify';
+  static String membershipInvoiceDownload(String purchaseNo) =>
+      '/api/MembershipPurchase/invoice/${Uri.encodeComponent(purchaseNo)}/download';
   static const String updateRentalCondition = '/api/Order/Order/UpdateRentalBookCondition';
   static const String adminOrders = '/api/Order/Order/admin';
 
@@ -140,6 +154,12 @@ class ApiEndpoints {
   static const String sellerRentals = '/api/SellerReport/Rentals';
   static const String sellerSales = '/api/SellerReport/Sales';
   static const String sellerTransactions = '/api/SellerReport/Transactions';
+
+  // ==========================================
+  // 15B. GST & Business Billing
+  // ==========================================
+  static const String gstStates = '/api/Gst/states';
+  static const String gstBillingProfile = '/api/Gst/billing-profile';
 
   // ==========================================
   // 16. Admin & Moderation

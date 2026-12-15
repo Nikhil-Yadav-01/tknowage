@@ -108,7 +108,7 @@ class AadhaarNumberCard extends StatelessWidget {
                 onPressed: onGetOtp,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: colors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: colors.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

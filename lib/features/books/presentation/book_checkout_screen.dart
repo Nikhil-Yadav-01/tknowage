@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/app_formatters.dart';
+import '../../../core/utils/app_validators.dart';
 import '../../../core/utils/context_extensions.dart';
-import '../../../shared/presentation/components/app_dialog.dart';
 import '../../../shared/presentation/components/custom_button.dart';
 import '../../../shared/presentation/components/verification_required_dialog.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
@@ -12,11 +13,11 @@ import '../../address/presentation/providers/saved_addresses_controller.dart';
 import '../../address/presentation/widgets/address_form_sheet.dart';
 import '../../auth/domain/policies/verification_policy.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
-import '../../wallet/data/repositories/fake_razorpay_repository.dart';
-import '../domain/models/checkout_order.dart';
+import '../domain/models/checkout_coupon.dart';
 import 'providers/checkout_controller.dart';
 import 'widgets/checkout_address_selector.dart';
-import 'widgets/razorpay_payment_sheet.dart';
+import 'widgets/checkout_coupon_section.dart';
+import 'widgets/checkout_payment_mode_card.dart';
 
 class BookCheckoutScreen extends ConsumerStatefulWidget {
   const BookCheckoutScreen({
@@ -38,16 +39,29 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
   final name = TextEditingController();
   final mobile = TextEditingController();
   final address = TextEditingController();
+  final couponController = TextEditingController();
+  final remarksController = TextEditingController();
   final formKey = GlobalKey<FormState>();
 
   SavedAddress? _selectedAddress;
-  bool _initializedDefaultAddress = false;
+  bool _initializedDefaults = false;
+  bool _initializedProfile = false;
+  int _paymentModeId = 1; // 1 = Razorpay Online, 2 = Cash on Delivery
+  AppliedCouponResult? _appliedCoupon;
+  bool _isApplyingCoupon = false;
+
+  double get _discountAmount => _appliedCoupon?.discountAmount ?? 0.0;
+  double get _payableTotal =>
+      _appliedCoupon?.finalTotal ??
+      (widget.total - _discountAmount).clamp(0.0, double.infinity);
 
   @override
   void dispose() {
     name.dispose();
     mobile.dispose();
     address.dispose();
+    couponController.dispose();
+    remarksController.dispose();
     super.dispose();
   }
 
@@ -56,6 +70,32 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
       _selectedAddress = selected;
       address.text = selected.address;
     });
+  }
+
+  Future<void> _applyCoupon(String code) async {
+    final clean = code.trim().toUpperCase();
+    if (clean.isEmpty) {
+      context.showWarningSnackBar('Enter a coupon code to apply.');
+      return;
+    }
+    setState(() => _isApplyingCoupon = true);
+    try {
+      final result = await ref
+          .read(checkoutControllerProvider.notifier)
+          .applyCoupon(couponCode: clean, orderTotal: widget.total);
+      if (!mounted) return;
+      setState(() => _appliedCoupon = result);
+      context.showSuccessSnackBar(
+        result.message?.trim().isNotEmpty == true
+            ? result.message!.trim()
+            : 'Coupon $clean applied.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      context.showErrorSnackBar(AppFailure.from(error).message);
+    } finally {
+      if (mounted) setState(() => _isApplyingCoupon = false);
+    }
   }
 
   Future<void> _openNewAddressForm() async {
@@ -77,6 +117,8 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
             stateName: structured.state,
             postalCode: structured.postalCode,
             country: structured.country,
+            latitude: structured.latitude,
+            longitude: structured.longitude,
             isDefault: structured.isDefault,
           );
           if (added != null && mounted) {
@@ -101,152 +143,63 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
       );
       return;
     }
-
     if (!formKey.currentState!.validate()) return;
 
+    final selected = _selectedAddress;
+    if (selected == null) {
+      context.showWarningSnackBar(
+        'Please select or add a saved delivery address.',
+      );
+      return;
+    }
+
     try {
-      // 1. Initiate Razorpay Order Simulation
-      final razorpayRepo = ref.read(razorpayRepositoryProvider);
-      final rzpOrderId = await razorpayRepo.createRazorpayOrder(
-        orderNo: 'ORD-${DateTime.now().millisecondsSinceEpoch}',
-        amount: widget.total,
-      );
-
-      if (!mounted) return;
-
-      // 2. Open Razorpay Payment Bottom Sheet
-      final paymentResult = await RazorpayPaymentSheet.show(
-        context,
-        amount: widget.total,
-        bookTitle: widget.bookTitle,
-        razorpayOrderId: rzpOrderId,
-        isRental: widget.isRental,
-      );
-
-      if (!mounted) return;
-
-      if (paymentResult == null || !paymentResult.success) {
-        context.showErrorSnackBar(
-          paymentResult?.errorMessage ??
-              'Payment cancelled. Order was not placed.',
-        );
-        return;
-      }
-
-      // 3. Verify Razorpay Payment Signature
-      final verified = await razorpayRepo.verifyRazorpayPayment(
-        orderNo: rzpOrderId,
-        razorpayOrderId: paymentResult.razorpayOrderId ?? rzpOrderId,
-        razorpayPaymentId: paymentResult.razorpayPaymentId ?? 'pay_sim_000',
-        razorpaySignature: paymentResult.razorpaySignature ?? 'sig_sim_000',
-      );
-
-      if (!verified) {
-        if (!mounted) return;
-        context.showErrorSnackBar('Payment verification failed.');
-        return;
-      }
-
-      // 4. Place Confirmed Order
       final order = await ref
           .read(checkoutControllerProvider.notifier)
-          .placeOrder(
+          .submitFullCheckout(
             bookTitle: widget.bookTitle,
-            total: widget.total,
+            payableTotal: _payableTotal,
             isRental: widget.isRental,
             fullName: name.text.trim(),
             mobile: mobile.text.trim(),
             deliveryAddress: address.text.trim(),
-            paymentId: paymentResult.razorpayPaymentId,
-            paymentMethod: 'Razorpay',
+            addressId: selected.addressUuid ?? selected.id,
+            paymentModeId: _paymentModeId,
+            couponCode: _appliedCoupon?.couponCode,
+            discountAmount: _discountAmount,
+            remarks: remarksController.text.trim(),
           );
-
       if (!mounted) return;
-      _showConfirmationDialog(order);
-    } catch (_) {
+      AppNavigator.toOrderSuccess(context, order: order);
+    } catch (error) {
       if (!mounted) return;
-      context.showErrorSnackBar('Checkout failed. Please try again.');
+      context.showErrorSnackBar(AppFailure.from(error).message);
     }
-  }
-
-  void _showConfirmationDialog(CheckoutOrder order) {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
-        final colors = ctx.colors;
-        return AppDialog(
-          icon: Icons.check_circle_rounded,
-          tone: AppDialogTone.success,
-          title: 'Order Confirmed!',
-          message: 'Your order has been placed and is being processed.',
-          highlightContent: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Order ID: ${order.orderId}',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: colors.onSurface,
-                ),
-              ),
-              if (order.paymentId != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'Razorpay Payment ID: ${order.paymentId}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: colors.primary,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              Text(
-                '${order.orderTypeLabel}: ${order.bookTitle}',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Total Paid: ${order.formattedTotal}',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: colors.primary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Deliver to: ${order.deliveryAddress}',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
-              ),
-            ],
-          ),
-          actions: [
-            AppDialogAction(
-              label: 'Back to Home',
-              isPrimary: true,
-              onPressed: () {
-                AppNavigator.pop(ctx);
-                AppNavigator.toHome(context, clearStack: true);
-              },
-            ),
-          ],
-        );
-      },
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final checkoutState = ref.watch(checkoutControllerProvider);
-    final isSubmitting = checkoutState.isLoading;
+    final isSubmitting = ref.watch(checkoutControllerProvider).isLoading;
+    final authUser = ref.watch(authSessionProvider).user;
+    final savedAddresses =
+        ref.watch(savedAddressesControllerProvider).valueOrNull?.addresses ??
+            const [];
+    final coupons = ref.watch(availableCouponsProvider).valueOrNull ?? const [];
 
-    final addressesState = ref.watch(savedAddressesControllerProvider);
-    final savedAddresses = addressesState.valueOrNull?.addresses ?? const [];
+    if (!_initializedProfile && authUser != null) {
+      _initializedProfile = true;
+      if (name.text.isEmpty && authUser.name.trim().isNotEmpty) {
+        name.text = authUser.name.trim();
+      }
+      final digits = AppValidators.normalizeMobile10Digits(authUser.phoneNumber);
+      if (mobile.text.isEmpty && digits.length == 10) {
+        mobile.text = digits;
+      }
+    }
 
-    if (!_initializedDefaultAddress && savedAddresses.isNotEmpty) {
-      _initializedDefaultAddress = true;
+    if (!_initializedDefaults && savedAddresses.isNotEmpty) {
+      _initializedDefaults = true;
       final defaultAddr = savedAddresses.firstWhere(
         (a) => a.isDefault,
         orElse: () => savedAddresses.first,
@@ -306,6 +259,7 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
             ),
             TextFormField(
               controller: address,
+              readOnly: savedAddresses.isNotEmpty,
               maxLines: 3,
               decoration: const InputDecoration(
                 labelText: 'Delivery Address',
@@ -316,52 +270,30 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
                       ? 'Enter delivery address'
                       : null,
             ),
-            const SizedBox(height: 20),
-            Card(
-              color: colors.surface,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: colors.outlineVariant.withAlpha(80)),
-              ),
-              child: ListTile(
-                leading: Icon(
-                  widget.isRental
-                      ? Icons.access_time_rounded
-                      : Icons.shopping_bag_outlined,
-                  color: colors.primary,
-                ),
-                title: Text(
-                  widget.bookTitle,
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Text(
-                  widget.isRental ? 'Book Rental' : 'Book Purchase',
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
-                trailing: Text(
-                  AppFormatters.rupee(widget.total),
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
+            const SizedBox(height: 16),
+            CheckoutCouponSection(
+              controller: couponController,
+              availableCoupons: coupons,
+              appliedCoupon: _appliedCoupon,
+              isApplying: _isApplyingCoupon,
+              onApply: _applyCoupon,
+              onRemove: () => setState(() => _appliedCoupon = null),
             ),
-            const SizedBox(height: 14),
-            Text(
-              'Instant order confirmation. Track delivery from your profile.',
-              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+            const SizedBox(height: 16),
+            CheckoutPaymentModeCard(
+              selectedModeId: _paymentModeId,
+              onModeChanged: (mode) => setState(() => _paymentModeId = mode),
+              remarksController: remarksController,
+              bookTitle: widget.bookTitle,
+              isRental: widget.isRental,
+              subtotal: widget.total,
+              discountAmount: _discountAmount,
             ),
           ],
         ),
       ),
       bottomActionBar: CustomButton(
-        text: 'Confirm & Place Order (${AppFormatters.rupee(widget.total)})',
+        text: 'Confirm & Place Order (${AppFormatters.rupee(_payableTotal)})',
         isLoading: isSubmitting,
         onPressed: isSubmitting ? null : _handleSubmit,
       ),

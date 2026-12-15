@@ -28,7 +28,7 @@ class SettingsSwitchTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: colors.surfaceContainer,
+              color: colors.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(icon, color: colors.onSurfaceVariant, size: 22),
@@ -47,7 +47,7 @@ class SettingsSwitchTile extends StatelessWidget {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: colors.onPrimary,
+            activeThumbColor: Colors.white,
             activeTrackColor: colors.primary,
             inactiveThumbColor: colors.outline,
             inactiveTrackColor: colors.surfaceContainerHighest,

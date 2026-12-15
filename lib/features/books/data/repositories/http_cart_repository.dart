@@ -5,6 +5,7 @@ import '../../domain/models/cart_feed_data.dart';
 import '../../domain/models/cart_item.dart';
 import '../../domain/repositories/cart_repository.dart';
 import '../dto/book_dtos.dart';
+import '../helpers/cart_stock_guard.dart';
 
 /// Live HTTP implementation of [CartRepository] backed by `https://api.tknowage.in`.
 ///
@@ -94,10 +95,17 @@ class HttpCartRepository implements CartRepository {
       throw const ValidationFailure('Unable to locate this cart item.');
     }
 
+    final clampedQuantity = quantity.clamp(1, 99);
+    await CartStockGuard(_apiClient).ensureCanUpdateCartQuantity(
+      listingId: item.listingId,
+      currentQuantity: item.quantity,
+      targetQuantity: clampedQuantity,
+    );
+
     await _removeByListingId(item.listingId);
     await _addItem(
       listingId: item.listingId,
-      quantity: quantity.clamp(1, 99),
+      quantity: clampedQuantity,
       transactionTypeId: item.isRental ? 2 : item.transactionTypeId,
       rentDays: item.isRental ? (item.rentalDays > 0 ? item.rentalDays : 7) : 0,
     );
@@ -253,6 +261,7 @@ class HttpCartRepository implements CartRepository {
       quantity: dto.quantity,
       rentalDays: effectiveDays,
       isRental: isRental,
+      stockQuantity: dto.stockQuantity,
     );
   }
 }

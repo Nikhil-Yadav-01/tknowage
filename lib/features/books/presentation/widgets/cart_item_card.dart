@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
 import '../../domain/models/cart_item.dart';
 import 'book_network_image.dart';
+import 'cart_stock_banner.dart';
 
 class CartItemCard extends StatelessWidget {
   static const List<int> _presetRentalDays = [7, 14, 21, 30];
 
   final CartItem item;
+  final bool isUpdating;
   final void Function(int delta) onQuantityChanged;
   final void Function(int days) onRentalDaysChanged;
   final VoidCallback onRemove;
@@ -15,6 +17,7 @@ class CartItemCard extends StatelessWidget {
   const CartItemCard({
     super.key,
     required this.item,
+    this.isUpdating = false,
     required this.onQuantityChanged,
     required this.onRentalDaysChanged,
     required this.onRemove,
@@ -35,7 +38,11 @@ class CartItemCard extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.outlineVariant.withAlpha(80)),
+        side: BorderSide(
+          color: item.hasStockIssue
+              ? colors.error.withValues(alpha: 0.5)
+              : colors.outlineVariant.withAlpha(80),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -80,34 +87,42 @@ class CartItemCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: item.isRental
-                              ? colors.secondaryContainer.withAlpha(50)
-                              : colors.primaryContainer.withAlpha(50),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          item.typeLabel,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: item.isRental
-                                ? colors.secondary
-                                : colors.primary,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: item.isRental
+                                  ? colors.secondaryContainer.withAlpha(50)
+                                  : colors.primaryContainer.withAlpha(50),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              item.typeLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: item.isRental
+                                    ? colors.secondary
+                                    : colors.primary,
+                              ),
+                            ),
                           ),
-                        ),
+                          CartItemStockBadge(item: item),
+                        ],
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   tooltip: 'Remove',
-                  onPressed: onRemove,
+                  onPressed: isUpdating ? null : onRemove,
                   icon: Icon(
                     Icons.close_rounded,
                     size: 20,
@@ -139,11 +154,13 @@ class CartItemCard extends StatelessWidget {
                               label: Text('${days}d'),
                               selected: item.rentalDays == days,
                               visualDensity: VisualDensity.compact,
-                              onSelected: (selected) {
-                                if (selected && item.rentalDays != days) {
-                                  onRentalDaysChanged(days);
-                                }
-                              },
+                              onSelected: item.isOutOfStock || isUpdating
+                                  ? null
+                                  : (selected) {
+                                      if (selected && item.rentalDays != days) {
+                                        onRentalDaysChanged(days);
+                                      }
+                                    },
                             ),
                             const SizedBox(width: 6),
                           ],
@@ -184,7 +201,7 @@ class CartItemCard extends StatelessWidget {
                   children: [
                     IconButton(
                       iconSize: 20,
-                      onPressed: () => onQuantityChanged(-1),
+                      onPressed: isUpdating ? null : () => onQuantityChanged(-1),
                       icon: const Icon(Icons.remove_circle_outline),
                     ),
                     Padding(
@@ -200,7 +217,12 @@ class CartItemCard extends StatelessWidget {
                     ),
                     IconButton(
                       iconSize: 20,
-                      onPressed: () => onQuantityChanged(1),
+                      tooltip: item.canIncrementQuantity
+                          ? 'Increase quantity'
+                          : 'Maximum available stock reached',
+                      onPressed: !isUpdating && item.canIncrementQuantity
+                          ? () => onQuantityChanged(1)
+                          : null,
                       icon: const Icon(Icons.add_circle_outline),
                     ),
                   ],

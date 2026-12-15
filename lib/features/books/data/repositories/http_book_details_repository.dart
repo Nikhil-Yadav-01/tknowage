@@ -12,6 +12,7 @@ import '../../domain/models/book_details.dart';
 import '../../domain/models/book_review.dart';
 import '../../domain/repositories/book_details_repository.dart';
 import '../dto/book_dtos.dart';
+import '../helpers/cart_stock_guard.dart';
 
 /// Live HTTP implementation of [BookDetailsRepository] backed by
 /// `https://api.tknowage.in`.
@@ -202,7 +203,7 @@ class HttpBookDetailsRepository implements BookDetailsRepository {
   }
 
   @override
-  Future<void> addToCart(
+  Future<bool> addToCart(
     String bookId, {
     required bool isRental,
     int? listingId,
@@ -222,11 +223,22 @@ class HttpBookDetailsRepository implements BookDetailsRepository {
       throw const ValidationFailure('Book listing ID is missing.');
     }
 
+    final clampedQty = quantity.clamp(1, 99);
+    final shouldAdd = await CartStockGuard(_apiClient).prepareAddToCart(
+      listingId: targetListingId,
+      isRental: isRental,
+      additionalQuantity: clampedQty,
+      skipIfAlreadyInCart: true,
+    );
+    if (!shouldAdd) {
+      return false;
+    }
+
     final result = await _apiClient.post<void>(
       endpoint: ApiEndpoints.cartAdd,
       queryParameters: {
         'listingId': targetListingId,
-        'quantity': quantity.clamp(1, 99),
+        'quantity': clampedQty,
         'transactionTypeId': isRental ? 2 : 1,
         'rentDays': isRental ? rentDays.clamp(1, 90) : 0,
       },
@@ -237,6 +249,7 @@ class HttpBookDetailsRepository implements BookDetailsRepository {
       onSuccess: (_) {},
       onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
     );
+    return true;
   }
 
   @override

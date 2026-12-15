@@ -13,6 +13,7 @@ import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../../book_scanner/domain/models/scan_mode.dart';
+import '../../book_scanner/presentation/widgets/book_scanner_launcher.dart';
 import '../../books/domain/models/my_books_tab.dart';
 import '../../books/presentation/providers/my_books_controller.dart';
 import '../../explore/presentation/widgets/search_models.dart';
@@ -72,8 +73,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _openBookScanner() async {
-    final confirmed = await AppNavigator.toBookScanner(
+    final confirmed = await BookScannerLauncher.open(
       context,
+      ref,
       mode: BookScanMode.auto,
     );
     if (confirmed != null && mounted) {

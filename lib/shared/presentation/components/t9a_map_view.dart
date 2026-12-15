@@ -18,6 +18,7 @@ class T9AMapView extends StatefulWidget {
   final MapController? mapController;
   final List<T9AMapMarker> markers;
   final void Function(double latitude, double longitude)? onCenterChanged;
+  final ValueChanged<double>? onZoomChanged;
   final void Function(double latitude, double longitude)? onTap;
 
   const T9AMapView({
@@ -30,6 +31,7 @@ class T9AMapView extends StatefulWidget {
     this.mapController,
     this.markers = const [],
     this.onCenterChanged,
+    this.onZoomChanged,
     this.onTap,
   });
 
@@ -58,16 +60,27 @@ class _T9AMapViewState extends State<T9AMapView> {
   void didUpdateWidget(covariant T9AMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_mapReady) return;
+
+    final parentCoordsChanged =
+        (oldWidget.latitude - widget.latitude).abs() > 0.0001 ||
+            (oldWidget.longitude - widget.longitude).abs() > 0.0001;
+    final parentZoomChanged = (oldWidget.zoom - widget.zoom).abs() > 0.05;
+    if (!parentCoordsChanged && !parentZoomChanged) return;
+
     final currentCenter = _controller.camera.center;
     final currentZoom = _controller.camera.zoom;
-    final coordsChanged =
-        (currentCenter.latitude - widget.latitude).abs() > 0.0001 ||
-            (currentCenter.longitude - widget.longitude).abs() > 0.0001;
-    final zoomChanged = (currentZoom - widget.zoom).abs() > 0.05;
-    if (coordsChanged || zoomChanged) {
+    final shouldMoveCoords = parentCoordsChanged &&
+        ((currentCenter.latitude - widget.latitude).abs() > 0.0001 ||
+            (currentCenter.longitude - widget.longitude).abs() > 0.0001);
+    final shouldMoveZoom =
+        parentZoomChanged && (currentZoom - widget.zoom).abs() > 0.05;
+
+    if (shouldMoveCoords || shouldMoveZoom) {
       _controller.move(
-        LatLng(widget.latitude, widget.longitude),
-        widget.zoom,
+        shouldMoveCoords
+            ? LatLng(widget.latitude, widget.longitude)
+            : currentCenter,
+        shouldMoveZoom ? widget.zoom : currentZoom,
       );
     }
   }
@@ -107,13 +120,23 @@ class _T9AMapViewState extends State<T9AMapView> {
               ? (_, point) => widget.onTap!(point.latitude, point.longitude)
               : null,
           onMapEvent: (event) {
+            if (event.source == MapEventSource.mapController) return;
             if (widget.onCenterChanged != null &&
-                event is MapEventMoveEnd &&
-                event.source != MapEventSource.mapController) {
+                (event is MapEventMoveEnd ||
+                    event is MapEventFlingAnimationEnd ||
+                    event is MapEventDoubleTapZoomEnd ||
+                    event is MapEventScrollWheelZoom)) {
               widget.onCenterChanged!(
                 event.camera.center.latitude,
                 event.camera.center.longitude,
               );
+            }
+            if (widget.onZoomChanged != null &&
+                (event is MapEventMoveEnd ||
+                    event is MapEventDoubleTapZoomEnd ||
+                    event is MapEventScrollWheelZoom ||
+                    event is MapEventFlingAnimationEnd)) {
+              widget.onZoomChanged!(event.camera.zoom);
             }
           },
         ),

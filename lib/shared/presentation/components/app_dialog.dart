@@ -47,6 +47,11 @@ class AppDialog extends StatelessWidget {
     this.maxWidth = 400,
   });
 
+  Color _foregroundOn(Color bg) =>
+      ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+          ? Colors.white
+          : AppColors.onPrimaryDarkMode;
+
   Color _accentColor(ColorScheme colors) {
     switch (tone) {
       case AppDialogTone.info:
@@ -205,7 +210,7 @@ class AppDialog extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Icon(icon, color: Colors.white, size: 22),
+                child: Icon(icon, color: _foregroundOn(accent), size: 22),
               ),
             ),
           ),
@@ -268,7 +273,7 @@ class AppDialog extends StatelessWidget {
           onPressed: action.onPressed,
           style: FilledButton.styleFrom(
             backgroundColor: bg,
-            foregroundColor: Colors.white,
+            foregroundColor: _foregroundOn(bg),
             shape: shape,
             padding: const EdgeInsets.symmetric(horizontal: 12),
           ),

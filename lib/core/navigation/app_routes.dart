@@ -23,6 +23,7 @@ class AppRoutes {
   static const String bookDetails = '/books/details';
   static const String bookCart = '/books/cart';
   static const String bookCheckout = '/books/checkout';
+  static const String orderSuccess = '/books/order-success';
   static const String searchResults = '/explore/search';
 
   // KYC
@@ -44,7 +45,8 @@ class AppRoutes {
   static const String bankSetup = '/wallet/bank-setup';
   static const String paymentVerification = '/wallet/payment-verification';
 
-  // Rentals & Returns
+  // Rentals, Orders & Returns
+  static const String myOrders = '/orders';
   static const String rentalHistory = '/rentals/history';
   static const String activeRentalDetails = '/rentals/active';
   static const String pastRentalDetails = '/rentals/past';

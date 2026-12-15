@@ -1,7 +1,12 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import '../../../../core/utils/context_extensions.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class AuthFooter extends StatelessWidget {
+import '../../../../core/constants/app_links.dart';
+import '../../../../core/utils/context_extensions.dart';
+import '../../../../core/utils/external_link_service.dart';
+
+class AuthFooter extends ConsumerStatefulWidget {
   final String promptText;
   final String actionText;
   final VoidCallback onActionTap;
@@ -14,6 +19,37 @@ class AuthFooter extends StatelessWidget {
   });
 
   @override
+  ConsumerState<AuthFooter> createState() => _AuthFooterState();
+}
+
+class _AuthFooterState extends ConsumerState<AuthFooter> {
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsRecognizer = TapGestureRecognizer()
+      ..onTap = () => _openLink(AppLinks.termsUrl);
+    _privacyRecognizer = TapGestureRecognizer()
+      ..onTap = () => _openLink(AppLinks.privacyPolicyUrl);
+  }
+
+  @override
+  void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openLink(String url) async {
+    final launched = await ref.read(externalLinkServiceProvider).openUrl(url);
+    if (!launched && mounted) {
+      context.showWarningSnackBar('Unable to open $url');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final primary = colors.primary;
@@ -24,11 +60,14 @@ class AuthFooter extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(promptText, style: TextStyle(color: bodyText, fontSize: 16)),
+            Text(
+              widget.promptText,
+              style: TextStyle(color: bodyText, fontSize: 16),
+            ),
             GestureDetector(
-              onTap: onActionTap,
+              onTap: widget.onActionTap,
               child: Text(
-                actionText,
+                widget.actionText,
                 style: TextStyle(
                   color: primary,
                   fontSize: 16,
@@ -48,18 +87,26 @@ class AuthFooter extends StatelessWidget {
                 fontSize: 12,
                 height: 1.5,
               ),
-              children: const [
-                TextSpan(text: 'By continuing, you agree to our '),
+              children: [
+                const TextSpan(text: 'By continuing, you agree to our '),
                 TextSpan(
                   text: 'Terms of Service',
-                  style: TextStyle(decoration: TextDecoration.underline),
+                  recognizer: _termsRecognizer,
+                  style: TextStyle(
+                    color: primary,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
-                TextSpan(text: ' and '),
+                const TextSpan(text: ' and '),
                 TextSpan(
                   text: 'Privacy Policy',
-                  style: TextStyle(decoration: TextDecoration.underline),
+                  recognizer: _privacyRecognizer,
+                  style: TextStyle(
+                    color: primary,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
-                TextSpan(text: '.'),
+                const TextSpan(text: '.'),
               ],
             ),
             textAlign: TextAlign.center,

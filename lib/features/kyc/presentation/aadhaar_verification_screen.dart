@@ -203,18 +203,18 @@ class _AadhaarVerificationScreenState
               onPressed: state.isSubmitting ? null : _verifyAndContinue,
               style: ElevatedButton.styleFrom(
                 backgroundColor: colors.secondary,
-                foregroundColor: Colors.white,
+                foregroundColor: colors.onSecondary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
               icon: state.isSubmitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: colors.onSecondary,
                       ),
                     )
                   : const Icon(Icons.arrow_forward_rounded, size: 19),

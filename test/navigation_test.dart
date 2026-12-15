@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/app/app.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/app_router.dart';
 import 'package:tknowage/core/navigation/route_guards.dart';
 import 'package:tknowage/features/books/presentation/book_details_screen.dart';
 import 'package:tknowage/features/explore/data/repositories/explore_repository_provider.dart';
@@ -70,8 +71,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Expect BookDetailsScreen to be displayed
+    // Expect BookDetailsScreen to be displayed with ID-only URL query
     expect(find.byType(BookDetailsScreen), findsOneWidget);
+    final bookUri = AppRouter.router.routeInformationProvider.value.uri;
+    expect(bookUri.path, '/books/details');
+    expect(bookUri.queryParameters, {'id': '101'});
 
     // Pop back
     final BuildContext bookContext = tester.element(find.byType(BookDetailsScreen));

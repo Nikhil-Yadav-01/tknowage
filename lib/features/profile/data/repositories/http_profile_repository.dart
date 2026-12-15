@@ -1,16 +1,24 @@
+import 'package:dio/dio.dart';
+
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/storage/local_storage.dart';
 import '../../../../core/utils/app_validators.dart';
+import '../../../../core/utils/uploaded_media_parser.dart';
 import '../../../../shared/data/result.dart';
 import '../../../auth/data/dto/auth_dtos.dart';
 import '../../../auth/domain/models/auth_user.dart';
 import '../../../auth/domain/policies/verification_policy.dart';
 import '../../../home/data/dto/home_dtos.dart';
 import '../../../wallet/data/dto/order_payment_dtos.dart';
+import '../../domain/models/billing_profile.dart';
+import '../../domain/models/profile_image_upload.dart';
+import '../../domain/models/referral_summary.dart';
 import '../../domain/models/user_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
+import '../dto/membership_dtos.dart';
+import '../dto/profile_dtos.dart';
 
 /// Production HTTP implementation of [ProfileRepository] connected live to
 /// `https://api.tknowage.in`.
@@ -58,6 +66,10 @@ class HttpProfileRepository implements ProfileRepository {
       endpoint: ApiEndpoints.membershipBenefits,
       parser: _extractActiveMembershipName,
     );
+    final purchasesFuture = _apiClient.get<List<MembershipPurchaseItemDto>>(
+      endpoint: ApiEndpoints.myMembershipPurchases,
+      parser: MembershipPurchaseItemDto.listFromResponse,
+    );
     final listedFuture = _apiClient.get<int>(
       endpoint: ApiEndpoints.userListedBooks,
       parser: (data) => _extractList(
@@ -85,6 +97,12 @@ class HttpProfileRepository implements ProfileRepository {
 
     final dashboardDto = _unwrapOptional(await dashboardFuture, null);
     final benefitTier = _unwrapOptional(await benefitsFuture, null);
+    final purchases = _unwrapOptional(
+      await purchasesFuture,
+      const <MembershipPurchaseItemDto>[],
+    );
+    final purchaseTier =
+        MembershipPurchaseItemDto.resolveActivePlanName(purchases);
     final listedCount = _unwrapOptional(await listedFuture, 0);
     final ordersCount = _unwrapOptional(await ordersFuture, 0);
     final sellerRevenue = _unwrapOptional(await revenueFuture, null);
@@ -98,11 +116,11 @@ class HttpProfileRepository implements ProfileRepository {
       fallbackPhone: authUser?.phoneNumber ?? '',
     );
 
-    final tierFromDashboard = dashboardDto?.currentTier?.trim();
-    final resolvedMembership = (tierFromDashboard != null &&
-            tierFromDashboard.isNotEmpty)
-        ? tierFromDashboard
-        : (benefitTier != null && benefitTier.isNotEmpty ? benefitTier : 'Free');
+    final resolvedMembership = MembershipPurchaseItemDto.pickFirstPaidTier([
+      purchaseTier,
+      benefitTier,
+      dashboardDto?.currentTier,
+    ]);
 
     final walletBalance = _readNum(rawProfile['walletBalance']) ?? 0.0;
     final earned =
@@ -128,13 +146,28 @@ class HttpProfileRepository implements ProfileRepository {
       totalSaved: earned,
       notificationsEnabled: LocalStorage.notificationsEnabled,
       darkModeEnabled: LocalStorage.darkModeEnabled,
+      mobile: hydratedAuth.phoneNumber,
+      roleName: hydratedAuth.roleName ?? authUser?.roleName ?? '',
+      roleId: hydratedAuth.roleId ?? authUser?.roleId,
+      referralCode: authDto.referralCode ?? '',
     );
   }
 
+  static const int _maxAvatarBytes = 5 * 1024 * 1024;
+  static const List<String> _allowedImageExtensions = <String>[
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'gif',
+  ];
+
   @override
-  Future<void> updateProfile({
+  Future<String?> updateProfile({
     required String name,
     required String email,
+    ProfileImageUpload? imageUpload,
+    bool removeProfileImage = false,
   }) async {
     _requireAuthenticated();
 
@@ -148,11 +181,17 @@ class HttpProfileRepository implements ProfileRepository {
       throw ValidationFailure(emailErr);
     }
 
+    if (imageUpload != null) {
+      _validateImageUpload(imageUpload);
+    }
+
     final currentUser = _readCurrentUser?.call();
     var mobile = AppValidators.normalizeMobile10Digits(
       currentUser?.phoneNumber ?? '',
     );
-    var profileImg = currentUser?.profileImageUrl;
+    var previousImg = UploadedMediaParser.toRelativeMediaPath(
+      currentUser?.profileImageUrl,
+    );
 
     if (mobile.isEmpty || AppValidators.indianMobile(mobile) != null) {
       final profileRes = await _apiClient.get<AuthResponseDto>(
@@ -166,7 +205,9 @@ class HttpProfileRepository implements ProfileRepository {
         onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
       );
       mobile = AppValidators.normalizeMobile10Digits(dto.mobile ?? '');
-      profileImg ??= dto.profileImageUrl;
+      previousImg ??= UploadedMediaParser.toRelativeMediaPath(
+        dto.profileImageUrl,
+      );
     }
 
     if (mobile.isEmpty) {
@@ -175,11 +216,19 @@ class HttpProfileRepository implements ProfileRepository {
       );
     }
 
+    String? nextImagePath = previousImg;
+    if (removeProfileImage) {
+      nextImagePath = null;
+    } else if (imageUpload != null) {
+      nextImagePath = await _uploadProfileImage(imageUpload);
+    }
+
     final req = UpdateProfileRequestDto(
       name: trimmedName,
       mobile: mobile,
       email: trimmedEmail,
-      profileImage: profileImg,
+      profileImage: nextImagePath,
+      clearProfileImage: removeProfileImage,
     );
 
     final result = await _apiClient.put<bool>(
@@ -192,6 +241,191 @@ class HttpProfileRepository implements ProfileRepository {
     result.fold(
       onSuccess: (ok) => ok,
       onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+
+    if ((removeProfileImage || imageUpload != null) &&
+        previousImg != null &&
+        previousImg.startsWith('/images/') &&
+        previousImg != nextImagePath) {
+      await _deleteUploadedImageBestEffort(previousImg);
+    }
+
+    if (removeProfileImage) return '';
+    return nextImagePath == null || nextImagePath.isEmpty
+        ? null
+        : ApiEndpoints.resolveMediaUrl(nextImagePath);
+  }
+
+  void _validateImageUpload(ProfileImageUpload upload) {
+    if (upload.bytes.isEmpty) {
+      throw const ValidationFailure('Selected image file is empty.');
+    }
+    if (upload.bytes.length > _maxAvatarBytes) {
+      throw const ValidationFailure('Profile image must be 5 MB or smaller.');
+    }
+    final cleanName = upload.fileName.trim();
+    final dotIdx = cleanName.lastIndexOf('.');
+    if (dotIdx >= 0 && dotIdx < cleanName.length - 1) {
+      final ext = cleanName.substring(dotIdx + 1).toLowerCase();
+      if (!_allowedImageExtensions.contains(ext)) {
+        throw const ValidationFailure(
+          'Unsupported image format. Please select a JPG, PNG, or WEBP photo.',
+        );
+      }
+    }
+  }
+
+  Future<String> _uploadProfileImage(ProfileImageUpload upload) async {
+    final safeName = upload.fileName.trim().isEmpty
+        ? 'profile_avatar.jpg'
+        : upload.fileName.trim();
+    final formData = FormData.fromMap({
+      'files': MultipartFile.fromBytes(upload.bytes, filename: safeName),
+    });
+
+    final uploadRes = await _apiClient.postMultipart<String?>(
+      endpoint: ApiEndpoints.uploadImages,
+      formData: formData,
+      parser: UploadedMediaParser.extractImageUrl,
+    );
+
+    final uploadedPath = uploadRes.fold(
+      onSuccess: (url) => url,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+    if (uploadedPath == null || uploadedPath.trim().isEmpty) {
+      throw const ServerFailure(
+        'Server did not return an uploaded profile image URL. Please try again.',
+      );
+    }
+    return uploadedPath.trim();
+  }
+
+  Future<void> _deleteUploadedImageBestEffort(String relativePath) async {
+    try {
+      await _apiClient.delete<bool>(
+        endpoint: ApiEndpoints.deleteUploadedImage,
+        queryParameters: {'imageUrl': relativePath},
+        unwrapData: false,
+        parser: (_) => true,
+      );
+    } catch (_) {
+      // Old media cleanup is best-effort and must never fail profile save.
+    }
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    _requireAuthenticated();
+
+    if (currentPassword.isEmpty) {
+      throw const ValidationFailure('Please enter your current password.');
+    }
+    final passErr = AppValidators.strongPassword(newPassword);
+    if (passErr != null) {
+      throw ValidationFailure(passErr);
+    }
+    final confirmErr = AppValidators.confirmPassword(
+      confirmPassword,
+      newPassword,
+    );
+    if (confirmErr != null) {
+      throw ValidationFailure(confirmErr);
+    }
+
+    final req = ChangePasswordRequestDto(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+      confirmPassword: confirmPassword,
+    );
+
+    final result = await _apiClient.post<bool>(
+      endpoint: ApiEndpoints.changePassword,
+      data: req.toJson(),
+      unwrapData: false,
+      parser: (_) => true,
+    );
+    result.fold(
+      onSuccess: (ok) => ok,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+  }
+
+  @override
+  Future<ReferralSummary> getMyReferrals() async {
+    _requireAuthenticated();
+    final result = await _apiClient.get<ReferralSummary>(
+      endpoint: ApiEndpoints.myReferrals,
+      unwrapData: false,
+      parser: ReferralSummaryDto.fromJson,
+    );
+    return result.fold(
+      onSuccess: (summary) => summary,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+  }
+
+  @override
+  Future<BillingProfile> getBillingProfile() async {
+    _requireAuthenticated();
+    final result = await _apiClient.get<BillingProfile>(
+      endpoint: ApiEndpoints.gstBillingProfile,
+      unwrapData: false,
+      parser: BillingProfileDto.fromJson,
+    );
+    return result.fold(
+      onSuccess: (profile) => profile,
+      onFailure: (message, ex) {
+        final failure = AppFailure.fromResult(message, ex);
+        if (failure is ServerFailure && failure.statusCode == 404) {
+          return const BillingProfile();
+        }
+        if (failure is ServerFailure && failure.statusCode == 403) {
+          throw const ValidationFailure(
+            'Business & GST billing is available for Lister, Vendor, and Cafe accounts.',
+          );
+        }
+        throw failure;
+      },
+    );
+  }
+
+  @override
+  Future<void> updateBillingProfile(BillingProfile profile) async {
+    _requireAuthenticated();
+    final result = await _apiClient.put<bool>(
+      endpoint: ApiEndpoints.gstBillingProfile,
+      data: profile.toJson(),
+      unwrapData: false,
+      parser: (_) => true,
+    );
+    result.fold(
+      onSuccess: (ok) => ok,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+  }
+
+  @override
+  Future<List<GstStateOption>> getGstStates() async {
+    _requireAuthenticated();
+    final result = await _apiClient.get<List<GstStateOption>>(
+      endpoint: ApiEndpoints.gstStates,
+      unwrapData: false,
+      parser: BillingProfileDto.parseStates,
+    );
+    return result.fold(
+      onSuccess: (states) => states,
+      onFailure: (message, ex) {
+        final failure = AppFailure.fromResult(message, ex);
+        if (failure is ServerFailure && failure.statusCode == 401) {
+          throw failure;
+        }
+        return const <GstStateOption>[];
+      },
     );
   }
 

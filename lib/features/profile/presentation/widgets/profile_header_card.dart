@@ -6,6 +6,8 @@ class ProfileHeaderCard extends StatelessWidget {
   final String profileImage;
   final String name;
   final String membershipStatus;
+  final String roleName;
+  final String mobile;
   final VoidCallback onEditProfile;
 
   const ProfileHeaderCard({
@@ -13,6 +15,8 @@ class ProfileHeaderCard extends StatelessWidget {
     this.profileImage = '',
     required this.name,
     required this.membershipStatus,
+    this.roleName = '',
+    this.mobile = '',
     required this.onEditProfile,
   });
 
@@ -29,6 +33,15 @@ class ProfileHeaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+    final placeholder = ColoredBox(
+      color: isDark ? colors.surfaceContainerHigh : colors.surfaceContainer,
+      child: Icon(
+        Icons.person_rounded,
+        color: colors.primary,
+        size: 54,
+      ),
+    );
 
     return Column(
       children: [
@@ -42,39 +55,40 @@ class ProfileHeaderCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: colors.surface,
                 shape: BoxShape.circle,
-                border: Border.all(color: colors.primaryContainer, width: 4),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x22000000),
+                border: Border.all(
+                  color: isDark
+                      ? colors.primary.withValues(alpha: 0.48)
+                      : colors.primaryContainer,
+                  width: 3.5,
+                ),
+                boxShadow: [
+                  if (isDark)
+                    BoxShadow(
+                      color: colors.primary.withValues(alpha: 0.24),
+                      blurRadius: 34,
+                      spreadRadius: 2,
+                    ),
+                  const BoxShadow(
+                    color: Color(0x28000000),
                     blurRadius: 18,
                     offset: Offset(0, 8),
                   ),
                 ],
               ),
-              child: ClipOval(
-                child: profileImage.trim().isNotEmpty
-                    ? Image.network(
-                        profileImage,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return ColoredBox(
-                            color: colors.surfaceContainer,
-                            child: Icon(
-                              Icons.person_rounded,
-                              color: colors.primary,
-                              size: 52,
-                            ),
-                          );
-                        },
-                      )
-                    : ColoredBox(
-                        color: colors.surfaceContainer,
-                        child: Icon(
-                          Icons.person_rounded,
-                          color: colors.primary,
-                          size: 52,
-                        ),
-                      ),
+              child: Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onEditProfile,
+                  child: profileImage.trim().isNotEmpty
+                      ? Image.network(
+                          profileImage,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => placeholder,
+                        )
+                      : placeholder,
+                ),
               ),
             ),
             Positioned(
@@ -135,22 +149,46 @@ class ProfileHeaderCard extends StatelessWidget {
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.verified_rounded, color: colors.primary, size: 17),
-            const SizedBox(width: 5),
-            Text(
-              membershipStatus,
-              style: TextStyle(
-                color: colors.primary,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: colors.primary.withValues(alpha: isDark ? 0.14 : 0.10),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: colors.primary.withValues(alpha: isDark ? 0.28 : 0.16),
             ),
-          ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.verified_rounded, color: colors.primary, size: 16),
+              const SizedBox(width: 5),
+              Text(
+                membershipStatus,
+                style: TextStyle(
+                  color: colors.primary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
+        if (roleName.trim().isNotEmpty || mobile.trim().isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            [
+              if (roleName.trim().isNotEmpty) roleName.trim(),
+              if (mobile.trim().isNotEmpty) '+91 ${mobile.trim()}',
+            ].join(' \u2022 '),
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ],
     );
   }

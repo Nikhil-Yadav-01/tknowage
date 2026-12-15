@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/constants/app_links.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/features/explore/presentation/widgets/search_models.dart';
@@ -12,6 +13,7 @@ import 'package:tknowage/features/kyc/presentation/selfie_verification_screen.da
 import 'package:tknowage/features/kyc/presentation/widgets/selfie_camera_preview.dart';
 import 'package:tknowage/features/kyc/presentation/widgets/selfie_instructions_card.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/payout_method_tile.dart';
+import 'package:tknowage/shared/presentation/components/support_legal_sheet.dart';
 
 class TestSelfieNavigationService extends Fake implements AppNavigationService {
   String? lastPushedPath;
@@ -223,7 +225,7 @@ void main() {
       expect(find.text('Need help with verification?'), findsOneWidget);
     });
 
-    testWidgets('tapping help button displays informative feedback snackbar',
+    testWidgets('tapping help button opens SupportLegalSheet',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -235,14 +237,11 @@ void main() {
 
       await tester.tap(find.text('Need help with verification?'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 300));
 
-      expect(
-        find.text(
-          'Keep your face well-lit, remove obstructions and allow camera access.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(SupportLegalSheet), findsOneWidget);
+      expect(find.text(AppLinks.helplineDisplay), findsOneWidget);
+      expect(find.text(AppLinks.supportEmail), findsOneWidget);
     });
 
     testWidgets(

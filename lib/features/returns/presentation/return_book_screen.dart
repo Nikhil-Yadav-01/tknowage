@@ -10,6 +10,7 @@ import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../auth/presentation/widgets/header_icon_button.dart';
 import '../../book_scanner/domain/models/scan_mode.dart';
+import '../../book_scanner/presentation/widgets/book_scanner_launcher.dart';
 import 'providers/return_book_controller.dart';
 import 'widgets/cafe_details_view.dart';
 import 'widgets/community_reward_card.dart';
@@ -80,8 +81,9 @@ class _ReturnBookScreenState extends ConsumerState<ReturnBookScreen> {
   Future<void> _openReturnScanner(ReturnBookOrder order) async {
     final orderId =
         order.rentalId.isNotEmpty ? order.rentalId : widget.rentalId;
-    final confirmed = await AppNavigator.toBookScanner(
+    final confirmed = await BookScannerLauncher.open(
       context,
+      ref,
       mode: BookScanMode.returnBook,
       expectedOrderId: orderId.isNotEmpty ? orderId : null,
       bookTitleHint: order.bookTitle,

@@ -51,17 +51,26 @@ class AppColors {
   static const Color shadowNavy = Color(0x4000658E);
 
   // Neutral / Background Colors (Dark Mode)
-  static const Color backgroundDark = Color(0xFF0F172A);
-  static const Color surfaceDark = Color(0xFF1E293B);
-  static const Color surfaceContainerLowDark = Color(0xFF1E293B);
-  static const Color surfaceContainerDark = Color(0xFF243242);
-  static const Color surfaceContainerHighDark = Color(0xFF2C3C4F);
-  static const Color surfaceContainerHighestDark = Color(0xFF36475D);
-  static const Color surfaceVariantDark = Color(0xFF334155);
+  static const Color primaryDarkMode = Color(0xFF38BDF8);
+  static const Color onPrimaryDarkMode = Color(0xFF061523);
+  static const Color primaryContainerDarkMode = Color(0xFF0EA5E9);
+  static const Color onPrimaryContainerDarkMode = Color(0xFFE0F2FE);
+  static const Color backgroundDark = Color(0xFF090F1A);
+  static const Color surfaceDark = Color(0xFF121B2B);
+  static const Color surfaceContainerLowDark = Color(0xFF0F1726);
+  static const Color surfaceContainerDark = Color(0xFF192438);
+  static const Color surfaceContainerHighDark = Color(0xFF223047);
+  static const Color surfaceContainerHighestDark = Color(0xFF2B3B54);
+  static const Color surfaceVariantDark = Color(0xFF223047);
   static const Color textPrimaryDark = Color(0xFFF8FAFC);
   static const Color textSecondaryDark = Color(0xFF94A3B8);
-  static const Color outlineDark = Color(0xFF94A3B8);
-  static const Color borderDark = Color(0xFF334155);
+  static const Color outlineDark = Color(0xFF64748B);
+  static const Color outlineVariantDark = Color(0x14FFFFFF);
+  static const Color borderDark = Color(0x12FFFFFF);
+  static const Color errorDarkMode = Color(0xFFF87171);
+  static const Color onErrorDarkMode = Color(0xFF450A0A);
+  static const Color errorContainerDarkMode = Color(0xFF450A0A);
+  static const Color onErrorContainerDarkMode = Color(0xFFFECACA);
 
   // System & Feedback Colors
   static const Color success = Color(0xFF16A34A);

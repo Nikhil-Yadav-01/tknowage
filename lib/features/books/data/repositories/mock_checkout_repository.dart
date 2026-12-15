@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../domain/models/checkout_coupon.dart';
 import '../../domain/models/checkout_order.dart';
 import '../../domain/repositories/checkout_repository.dart';
 
@@ -29,7 +30,10 @@ class MockCheckoutRepository implements CheckoutRepository {
     required String fullName,
     required String mobile,
     required String deliveryAddress,
+    String? addressId,
+    int paymentModeId = 1,
     String? couponCode,
+    String? remarks,
     String paymentMethod = 'Razorpay',
     String? paymentId,
   }) async {
@@ -61,14 +65,63 @@ class MockCheckoutRepository implements CheckoutRepository {
       fullName: fullName,
       mobile: mobile,
       deliveryAddress: deliveryAddress,
+      addressId: addressId,
+      paymentModeId: paymentModeId,
+      couponCode: couponCode,
+      remarks: remarks,
       status: 'Confirmed',
       placedAt: DateTime.now(),
       paymentId: paymentId ?? 'pay_sim_${DateTime.now().millisecondsSinceEpoch}',
-      paymentMethod: paymentMethod,
+      paymentMethod: paymentModeId == 2 ? 'Cash on Delivery' : paymentMethod,
     );
 
     _lastOrder = order;
     return order;
+  }
+
+  @override
+  Future<List<CheckoutCoupon>> getAvailableCoupons() async => const [
+        CheckoutCoupon(
+          id: 1,
+          code: 'WELCOME20',
+          title: 'Welcome 20% Off',
+          description: 'Get 20% off on orders above ₹500',
+          discountType: 'PERCENTAGE',
+          discountValue: 20,
+          minOrderAmount: 500,
+          maxDiscount: 200,
+        ),
+        CheckoutCoupon(
+          id: 2,
+          code: 'KARMA100',
+          title: 'Flat ₹100 Off',
+          description: 'Flat ₹100 off above ₹150',
+          discountType: 'flat',
+          discountValue: 100,
+          minOrderAmount: 150,
+          maxDiscount: 100,
+        ),
+      ];
+
+  @override
+  Future<AppliedCouponResult> applyCoupon({
+    required String couponCode,
+    required double orderTotal,
+  }) async {
+    final normalized = couponCode.trim().toUpperCase();
+    final coupons = await getAvailableCoupons();
+    for (final c in coupons) {
+      if (c.code == normalized) {
+        final discount = c.computeDiscount(orderTotal);
+        return AppliedCouponResult(
+          couponCode: normalized,
+          discountAmount: discount,
+          finalTotal: (orderTotal - discount).clamp(0.0, double.infinity),
+          message: 'Coupon applied successfully',
+        );
+      }
+    }
+    throw const ValidationFailure('Invalid coupon code.');
   }
 
   @override

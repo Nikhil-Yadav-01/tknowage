@@ -1,4 +1,4 @@
-package com.example.tknowage
+package com.rudraksha.tknowage
 
 import io.flutter.embedding.android.FlutterActivity
 

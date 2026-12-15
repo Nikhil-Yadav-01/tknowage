@@ -210,6 +210,21 @@ class HttpAddressRepository implements AddressRepository {
     }
   }
 
+  /// Resolves real initial GPS coordinates and reverse-geocoded metadata
+  /// together (returns null if location permission/service is unavailable).
+  Future<LocationFetchResult?> resolveInitialLocation() async {
+    final service = locationService;
+    if (service == null) return null;
+
+    try {
+      final coords = await _resolveDeviceCoordinatesSafely();
+      if (coords == null) return null;
+      return await service.reverseGeocode(coords.$1, coords.$2);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Future<bool> validateAddressPayload(Map<String, String> payload) async {
     final address = payload['address']?.trim() ?? '';

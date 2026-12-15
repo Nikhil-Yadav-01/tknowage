@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/location/map_launcher.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
+import 'package:tknowage/core/permissions/camera_permission_service.dart';
 import 'package:tknowage/core/storage/app_preferences_provider.dart';
 import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
@@ -148,10 +149,15 @@ class _TestHomeNavigationService extends Fake
 
 Widget createHomeScreenTestApp({
   required HomeRepository repository,
+  CameraPermissionStatus cameraPermissionStatus =
+      CameraPermissionStatus.granted,
 }) {
   return ProviderScope(
     overrides: [
       homeRepositoryProvider.overrideWithValue(repository),
+      cameraPermissionServiceProvider.overrideWithValue(
+        _FixedCameraPermissionService(cameraPermissionStatus),
+      ),
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
@@ -634,12 +640,26 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.qr_code_scanner_rounded));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(testNav.toBookScannerCalls, 1);
       expect(testNav.lastScanMode, BookScanMode.auto);
     });
   });
+}
+
+class _FixedCameraPermissionService implements CameraPermissionService {
+  final CameraPermissionStatus status;
+  const _FixedCameraPermissionService(this.status);
+
+  @override
+  Future<CameraPermissionStatus> checkStatus() async => status;
+
+  @override
+  Future<CameraPermissionStatus> requestPermission() async => status;
+
+  @override
+  Future<bool> openAppSettings() async => true;
 }
 
 class _CompletedVoiceSearchService implements VoiceSearchService {

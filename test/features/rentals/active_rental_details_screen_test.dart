@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
+import 'package:tknowage/core/permissions/camera_permission_service.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
 import 'package:tknowage/features/book_scanner/domain/models/scan_mode.dart';
 import 'package:tknowage/features/book_scanner/domain/models/scanned_book_order.dart';
@@ -52,6 +53,9 @@ Widget createActiveRentalDetailsScreenTestApp({
   return ProviderScope(
     overrides: [
       rentalsRepositoryProvider.overrideWithValue(repository),
+      cameraPermissionServiceProvider.overrideWithValue(
+        const _GrantedCameraPermissionService(),
+      ),
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
@@ -201,13 +205,28 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Scan Book QR to Confirm Receipt'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(fakeNav.scanCalls, 1);
       expect(fakeNav.lastMode, BookScanMode.receive);
       expect(fakeNav.lastOrderId, isNotEmpty);
     });
   });
+}
+
+class _GrantedCameraPermissionService implements CameraPermissionService {
+  const _GrantedCameraPermissionService();
+
+  @override
+  Future<CameraPermissionStatus> checkStatus() async =>
+      CameraPermissionStatus.granted;
+
+  @override
+  Future<CameraPermissionStatus> requestPermission() async =>
+      CameraPermissionStatus.granted;
+
+  @override
+  Future<bool> openAppSettings() async => true;
 }
 
 class _FakeRentalScannerNav extends Fake implements AppNavigationService {

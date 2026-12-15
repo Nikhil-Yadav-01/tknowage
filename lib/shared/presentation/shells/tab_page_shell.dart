@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/design/app_sizes.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../components/ambient_top_glow.dart';
 
 /// Centralized T9A Root Tab Screen Shell.
 ///
@@ -78,21 +79,27 @@ class TabPageShell extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: effectiveBg,
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxHeight < 70) {
-              return const SizedBox.shrink();
-            }
-            return Column(
-              children: [
-                if (showHeader) _buildTopBar(context),
-                Expanded(child: content),
-              ],
-            );
-          },
-        ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const AmbientTopGlow(),
+          SafeArea(
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxHeight < 70) {
+                  return const SizedBox.shrink();
+                }
+                return Column(
+                  children: [
+                    if (showHeader) _buildTopBar(context),
+                    Expanded(child: content),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
       floatingActionButton: floatingActionButton,
       floatingActionButtonLocation: floatingActionButtonLocation,

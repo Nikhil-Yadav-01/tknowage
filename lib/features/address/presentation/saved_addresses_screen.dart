@@ -54,6 +54,8 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
                 stateName: structured.state,
                 postalCode: structured.postalCode,
                 country: structured.country,
+                latitude: structured.latitude,
+                longitude: structured.longitude,
                 isDefault: structured.isDefault,
               );
               if (!mounted) return;
@@ -74,6 +76,8 @@ class _SavedAddressesScreenState extends ConsumerState<SavedAddressesScreen> {
                 stateName: structured.state,
                 postalCode: structured.postalCode,
                 country: structured.country,
+                latitude: structured.latitude,
+                longitude: structured.longitude,
                 isDefault: structured.isDefault,
               );
               if (!mounted) return;

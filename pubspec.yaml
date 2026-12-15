@@ -54,6 +54,8 @@ dependencies:
   confetti: ^0.8.0
   intl: ^0.20.3
   material_ui: any
+  permission_handler: ^13.1.1
+  razorpay_flutter: ^1.4.7
 dev_dependencies:
   flutter_test:
     sdk: flutter

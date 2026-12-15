@@ -13,6 +13,10 @@ class UserProfile {
   final double totalSaved;
   final bool notificationsEnabled;
   final bool darkModeEnabled;
+  final String mobile;
+  final String roleName;
+  final int? roleId;
+  final String referralCode;
 
   const UserProfile({
     required this.id,
@@ -26,9 +30,23 @@ class UserProfile {
     required this.totalSaved,
     this.notificationsEnabled = true,
     this.darkModeEnabled = false,
+    this.mobile = '',
+    this.roleName = '',
+    this.roleId,
+    this.referralCode = '',
   });
 
   bool get isEmpty => id.isEmpty && name.isEmpty;
+
+  /// Business/seller accounts (Lister=2, Vendor=4, Cafes=5) can manage GST billing.
+  bool get isBusinessRole {
+    if (roleId == 2 || roleId == 4 || roleId == 5) return true;
+    final clean = roleName.trim().toLowerCase();
+    return clean == 'lister' ||
+        clean == 'vendor' ||
+        clean == 'cafes' ||
+        clean == 'cafe';
+  }
 
   UserProfile copyWith({
     String? id,
@@ -42,6 +60,10 @@ class UserProfile {
     double? totalSaved,
     bool? notificationsEnabled,
     bool? darkModeEnabled,
+    String? mobile,
+    String? roleName,
+    int? roleId,
+    String? referralCode,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -56,6 +78,10 @@ class UserProfile {
       notificationsEnabled:
           notificationsEnabled ?? this.notificationsEnabled,
       darkModeEnabled: darkModeEnabled ?? this.darkModeEnabled,
+      mobile: mobile ?? this.mobile,
+      roleName: roleName ?? this.roleName,
+      roleId: roleId ?? this.roleId,
+      referralCode: referralCode ?? this.referralCode,
     );
   }
 
@@ -71,6 +97,10 @@ class UserProfile {
     'totalSaved': totalSaved,
     'notificationsEnabled': notificationsEnabled,
     'darkModeEnabled': darkModeEnabled,
+    'mobile': mobile,
+    'roleName': roleName,
+    'roleId': roleId,
+    'referralCode': referralCode,
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -85,6 +115,10 @@ class UserProfile {
     totalSaved: (json['totalSaved'] as num?)?.toDouble() ?? 0.0,
     notificationsEnabled: json['notificationsEnabled'] as bool? ?? true,
     darkModeEnabled: json['darkModeEnabled'] as bool? ?? false,
+    mobile: json['mobile'] as String? ?? '',
+    roleName: json['roleName'] as String? ?? '',
+    roleId: json['roleId'] as int?,
+    referralCode: json['referralCode'] as String? ?? '',
   );
 
   @override
@@ -102,7 +136,11 @@ class UserProfile {
           booksListed == other.booksListed &&
           totalSaved == other.totalSaved &&
           notificationsEnabled == other.notificationsEnabled &&
-          darkModeEnabled == other.darkModeEnabled;
+          darkModeEnabled == other.darkModeEnabled &&
+          mobile == other.mobile &&
+          roleName == other.roleName &&
+          roleId == other.roleId &&
+          referralCode == other.referralCode;
 
   @override
   int get hashCode => Object.hash(
@@ -117,5 +155,9 @@ class UserProfile {
     totalSaved,
     notificationsEnabled,
     darkModeEnabled,
+    mobile,
+    roleName,
+    roleId,
+    referralCode,
   );
 }

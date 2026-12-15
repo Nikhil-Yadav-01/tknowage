@@ -7,7 +7,11 @@ import 'package:tknowage/features/auth/domain/models/verification_progress.dart'
 import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/books/data/repositories/checkout_repository_provider.dart';
 import 'package:tknowage/features/books/data/repositories/mock_checkout_repository.dart';
+import 'package:tknowage/features/books/domain/models/razorpay_payment_result.dart';
 import 'package:tknowage/features/books/presentation/providers/checkout_controller.dart';
+import 'package:tknowage/features/wallet/data/repositories/fake_razorpay_repository.dart';
+import 'package:tknowage/features/wallet/data/repositories/razorpay_repository_provider.dart';
+import 'package:tknowage/features/wallet/domain/repositories/razorpay_gateway_service.dart';
 
 class _TestVerifiedSessionNotifier extends AuthSessionNotifier {
   @override
@@ -138,7 +142,138 @@ void main() {
         throwsA(isA<ValidationFailure>()),
       );
     });
+
+    test('submitFullCheckout completes Cash on Delivery without Razorpay gateway',
+        () async {
+      final spyGateway = _SpyRazorpayGateway(
+        result: const RazorpayPaymentResult.failure('should not be called'),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
+          checkoutRepositoryProvider.overrideWithValue(MockCheckoutRepository()),
+          razorpayRepositoryProvider.overrideWithValue(
+            const FakeRazorpayRepository(simulatedDelay: Duration.zero),
+          ),
+          razorpayGatewayProvider.overrideWithValue(spyGateway),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final order = await container
+          .read(checkoutControllerProvider.notifier)
+          .submitFullCheckout(
+            bookTitle: 'Clean Code',
+            payableTotal: 299,
+            isRental: false,
+            fullName: 'Nikhil Yadav',
+            mobile: '9455366424',
+            deliveryAddress: 'Delhi, 110085',
+            addressId: '75bb88bb-0a25-42bf-b0c5-6d4dcba3e1ad',
+            paymentModeId: 2,
+          );
+
+      expect(spyGateway.openCalls, 0);
+      expect(order.paymentMethod, 'Cash on Delivery');
+      expect(order.status, 'Confirmed');
+    });
+
+    test('submitFullCheckout launches Razorpay gateway and verifies payment on mode 1',
+        () async {
+      final spyGateway = _SpyRazorpayGateway(
+        result: const RazorpayPaymentResult(
+          success: true,
+          razorpayOrderId: 'order_fake_1',
+          razorpayPaymentId: 'pay_live_987',
+          razorpaySignature: 'sig_live_abc',
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
+          checkoutRepositoryProvider.overrideWithValue(MockCheckoutRepository()),
+          razorpayRepositoryProvider.overrideWithValue(
+            const FakeRazorpayRepository(simulatedDelay: Duration.zero),
+          ),
+          razorpayGatewayProvider.overrideWithValue(spyGateway),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final order = await container
+          .read(checkoutControllerProvider.notifier)
+          .submitFullCheckout(
+            bookTitle: 'Clean Code',
+            payableTotal: 299,
+            isRental: false,
+            fullName: 'Nikhil Yadav',
+            mobile: '9455366424',
+            deliveryAddress: 'Delhi, 110085',
+            addressId: '75bb88bb-0a25-42bf-b0c5-6d4dcba3e1ad',
+            paymentModeId: 1,
+          );
+
+      expect(spyGateway.openCalls, 1);
+      expect(order.paymentId, 'pay_live_987');
+      expect(order.paymentMethod, 'Razorpay');
+      expect(order.status, 'Confirmed');
+    });
+
+    test('submitFullCheckout throws ValidationFailure on gateway cancel/error',
+        () async {
+      final spyGateway = _SpyRazorpayGateway(
+        result: const RazorpayPaymentResult.failure('Payment cancelled by user.'),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
+          checkoutRepositoryProvider.overrideWithValue(MockCheckoutRepository()),
+          razorpayRepositoryProvider.overrideWithValue(
+            const FakeRazorpayRepository(simulatedDelay: Duration.zero),
+          ),
+          razorpayGatewayProvider.overrideWithValue(spyGateway),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await expectLater(
+        container.read(checkoutControllerProvider.notifier).submitFullCheckout(
+              bookTitle: 'Clean Code',
+              payableTotal: 299,
+              isRental: false,
+              fullName: 'Nikhil Yadav',
+              mobile: '9455366424',
+              deliveryAddress: 'Delhi, 110085',
+              addressId: '75bb88bb-0a25-42bf-b0c5-6d4dcba3e1ad',
+              paymentModeId: 1,
+            ),
+        throwsA(isA<ValidationFailure>()),
+      );
+    });
   });
+}
+
+class _SpyRazorpayGateway implements RazorpayGatewayService {
+  final RazorpayPaymentResult result;
+  int openCalls = 0;
+
+  _SpyRazorpayGateway({required this.result});
+
+  @override
+  Future<RazorpayPaymentResult> openCheckout({
+    required String keyId,
+    required String orderId,
+    required int amountInSubunits,
+    required String currency,
+    required String businessName,
+    required String description,
+    String? customerName,
+    String? customerEmail,
+    String? customerPhone,
+  }) async {
+    openCalls++;
+    return result;
+  }
 }
 
 class _TestPendingSessionNotifier extends AuthSessionNotifier {

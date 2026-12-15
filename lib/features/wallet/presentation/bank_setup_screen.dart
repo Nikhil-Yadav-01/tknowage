@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_links.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../core/utils/external_link_service.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import 'providers/bank_setup_controller.dart';
@@ -97,6 +99,31 @@ class BankSetupScreen extends ConsumerWidget {
                       color: colors.onSurfaceVariant,
                       fontSize: 11,
                     ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 12,
+                    children: [
+                      TextButton(
+                        onPressed: () => ref
+                            .read(externalLinkServiceProvider)
+                            .openUrl(AppLinks.termsUrl),
+                        child: const Text(
+                          'Terms of Service',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => ref
+                            .read(externalLinkServiceProvider)
+                            .openUrl(AppLinks.privacyPolicyUrl),
+                        child: const Text(
+                          'Privacy Policy',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               );

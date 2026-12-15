@@ -17,8 +17,11 @@ abstract class BookDetailsRepository {
     BookDetails? currentBook,
   });
 
-  /// Adds the book listing to cart for purchase or rental.
-  Future<void> addToCart(
+  /// Adds the book listing to cart for purchase or rental if not already present.
+  ///
+  /// Returns `true` when the item was added to cart, or `false` if an entry
+  /// for the same listing and transaction mode already existed in cart.
+  Future<bool> addToCart(
     String bookId, {
     required bool isRental,
     int? listingId,

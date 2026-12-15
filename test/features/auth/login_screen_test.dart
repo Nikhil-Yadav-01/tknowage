@@ -1,9 +1,12 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/constants/app_links.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/route_guards.dart';
+import 'package:tknowage/core/utils/external_link_service.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
@@ -195,10 +198,13 @@ class TestAuthNavigationService extends Fake implements AppNavigationService {
 
 Widget createTestWidget({
   required MockAuthRepository repository,
+  ExternalLinkService? externalLinkService,
 }) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(repository),
+      if (externalLinkService != null)
+        externalLinkServiceProvider.overrideWithValue(externalLinkService),
     ],
     child: const MaterialApp(
       home: LoginScreen(),
@@ -432,7 +438,69 @@ void main() {
       await tester.pumpAndSettle();
       expect(spyRepo.sendOtpCount, 2);
     });
+
+    testWidgets('AuthFooter Terms and Privacy links open official legal URLs',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final spyLinks = _SpyAuthExternalLinkService();
+      await tester.pumpWidget(
+        createTestWidget(
+          repository: mockRepository,
+          externalLinkService: spyLinks,
+        ),
+      );
+      await tester.pump();
+
+      final footerRichText = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(AuthFooter),
+          matching: find.byType(RichText),
+        ).last,
+      );
+
+      TapGestureRecognizer? findRecognizerFor(InlineSpan span, String text) {
+        if (span is TextSpan) {
+          if (span.text == text && span.recognizer is TapGestureRecognizer) {
+            return span.recognizer as TapGestureRecognizer;
+          }
+          for (final child in span.children ?? const <InlineSpan>[]) {
+            final found = findRecognizerFor(child, text);
+            if (found != null) return found;
+          }
+        }
+        return null;
+      }
+
+      findRecognizerFor(footerRichText.text, 'Terms of Service')?.onTap?.call();
+      findRecognizerFor(footerRichText.text, 'Privacy Policy')?.onTap?.call();
+      await tester.pump();
+
+      expect(
+        spyLinks.openedUrls,
+        [AppLinks.termsUrl, AppLinks.privacyPolicyUrl],
+      );
+    });
   });
+}
+
+class _SpyAuthExternalLinkService implements ExternalLinkService {
+  final List<String> openedUrls = <String>[];
+
+  @override
+  Future<bool> callHelpline() async => true;
+
+  @override
+  Future<bool> emailSupport({String? subject}) async => true;
+
+  @override
+  Future<bool> openUrl(String url) async {
+    openedUrls.add(url);
+    return true;
+  }
 }
 
 class _SendOtpCountingAuthRepository extends MockAuthRepository {

@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../core/navigation/app_navigator.dart';
+import '../../../../core/permissions/camera_permission_service.dart';
 import '../../../../core/utils/context_extensions.dart';
 import '../../domain/models/scan_mode.dart';
 import '../../services/book_scanner_hardware.dart';
-import '../providers/book_scanner_controller.dart';
+import '../widgets/book_scanner_launcher.dart';
 import '../widgets/manual_code_dialog.dart';
 import '../widgets/scanner_camera_fallback.dart';
 import '../widgets/scanner_chrome_overlay.dart';
@@ -34,6 +35,8 @@ class _BookScannerScreenState extends ConsumerState<BookScannerScreen>
     with SingleTickerProviderStateMixin {
   MobileBookScannerControl? _hardwareControl;
   late final AnimationController _laserController;
+  final ValueNotifier<MobileScannerException?> _cameraErrorNotifier =
+      ValueNotifier<MobileScannerException?>(null);
 
   bool _isProcessing = false;
   bool _isTorchOn = false;
@@ -55,6 +58,7 @@ class _BookScannerScreenState extends ConsumerState<BookScannerScreen>
   void dispose() {
     _hardwareControl?.dispose();
     _laserController.dispose();
+    _cameraErrorNotifier.dispose();
     super.dispose();
   }
 
@@ -84,51 +88,31 @@ class _BookScannerScreenState extends ConsumerState<BookScannerScreen>
     });
     HapticFeedback.mediumImpact();
 
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
+    final confirmed = await BookScannerLauncher.verifyAndOpenOrder(
+      context,
+      ref,
+      rawCode: trimmed,
+      mode: widget.mode,
+      expectedOrderId: widget.expectedOrderId,
     );
 
-    try {
-      final order = await ref
-          .read(bookScannerControllerProvider.notifier)
-          .verifyCode(
-            trimmed,
-            expectedOrderId: widget.expectedOrderId,
-            mode: widget.mode,
-          );
-
-      if (!mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
-
-      final confirmed = await AppNavigator.toVerifyBookOrder(
-        context,
-        order: order,
-        mode: widget.mode,
-      );
-
-      if (!mounted) return;
-      if (confirmed != null) {
-        AppNavigator.pop(context, confirmed);
-        return;
-      }
-
-      setState(() {
-        _isProcessing = false;
-        _lastScannedCode = null;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
-      context.showErrorSnackBar(
-        error.toString().replaceFirst('Exception: ', ''),
-      );
-      setState(() {
-        _isProcessing = false;
-        _lastScannedCode = null;
-      });
+    if (!mounted) return;
+    if (confirmed != null) {
+      AppNavigator.pop(context, confirmed);
+      return;
     }
+
+    setState(() {
+      _isProcessing = false;
+      _lastScannedCode = null;
+    });
+  }
+
+  void _reportCameraError(MobileScannerException error) {
+    if (_cameraErrorNotifier.value?.errorCode == error.errorCode) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _cameraErrorNotifier.value = error;
+    });
   }
 
   void _openManualEntry() {
@@ -166,32 +150,53 @@ class _BookScannerScreenState extends ConsumerState<BookScannerScreen>
                   }
                 }
               },
-              errorBuilder: (_, _) => ScannerCameraFallback(
-                onManualEntry: _openManualEntry,
-                accentColor: accentColor,
-              ),
+              errorBuilder: (_, error) {
+                _reportCameraError(error);
+                final isDenied =
+                    error.errorCode == MobileScannerErrorCode.permissionDenied;
+                return ScannerCameraFallback(
+                  accentColor: accentColor,
+                  isPermissionDenied: isDenied,
+                  onBack: () => AppNavigator.pop(context),
+                  onManualEntry: _openManualEntry,
+                  onOpenSettings: isDenied
+                      ? () => ref
+                          .read(cameraPermissionServiceProvider)
+                          .openAppSettings()
+                      : null,
+                );
+              },
             ),
-          AnimatedBuilder(
-            animation: _laserController,
-            builder: (_, _) => CustomPaint(
-              size: screenSize,
-              painter: ScannerOverlayPainter(
-                scanWindow: scanWindow,
-                laserPosition: _laserController.value,
-                accentColor: accentColor,
-              ),
+          ValueListenableBuilder<MobileScannerException?>(
+            valueListenable: _cameraErrorNotifier,
+            builder: (_, cameraError, child) =>
+                cameraError != null ? const SizedBox.shrink() : child!,
+            child: Stack(
+              children: [
+                AnimatedBuilder(
+                  animation: _laserController,
+                  builder: (_, _) => CustomPaint(
+                    size: screenSize,
+                    painter: ScannerOverlayPainter(
+                      scanWindow: scanWindow,
+                      laserPosition: _laserController.value,
+                      accentColor: accentColor,
+                    ),
+                  ),
+                ),
+                ScannerChromeOverlay(
+                  mode: widget.mode,
+                  bookTitleHint: widget.bookTitleHint,
+                  scanWindow: scanWindow,
+                  isTorchOn: _isTorchOn,
+                  accentColor: accentColor,
+                  onBack: () => AppNavigator.pop(context),
+                  onSwitchCamera: _switchCamera,
+                  onToggleTorch: _toggleTorch,
+                  onManualEntry: _openManualEntry,
+                ),
+              ],
             ),
-          ),
-          ScannerChromeOverlay(
-            mode: widget.mode,
-            bookTitleHint: widget.bookTitleHint,
-            scanWindow: scanWindow,
-            isTorchOn: _isTorchOn,
-            accentColor: accentColor,
-            onBack: () => AppNavigator.pop(context),
-            onSwitchCamera: _switchCamera,
-            onToggleTorch: _toggleTorch,
-            onManualEntry: _openManualEntry,
           ),
         ],
       ),

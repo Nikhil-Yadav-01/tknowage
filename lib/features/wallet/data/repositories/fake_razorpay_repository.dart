@@ -1,8 +1,6 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/repositories/razorpay_repository.dart';
 
-/// Simulated mock implementation of Razorpay payments.
-/// Allows end-to-end checkout flow testing without real gateway keys.
+/// Simulated mock implementation of Razorpay payments for offline/unit tests.
 class FakeRazorpayRepository implements RazorpayRepository {
   final Duration simulatedDelay;
   final bool shouldSimulateFailure;
@@ -11,6 +9,20 @@ class FakeRazorpayRepository implements RazorpayRepository {
     this.simulatedDelay = const Duration(milliseconds: 200),
     this.shouldSimulateFailure = false,
   });
+
+  @override
+  Future<RazorpayOrderSession> createRazorpayOrderSession({
+    required String orderNo,
+    required double amount,
+  }) async {
+    final rzpId = await createRazorpayOrder(orderNo: orderNo, amount: amount);
+    return RazorpayOrderSession(
+      orderNo: orderNo,
+      razorpayOrderId: rzpId,
+      amountInSubunits: (amount * 100).round(),
+      keyId: 'rzp_test_mock_key',
+    );
+  }
 
   @override
   Future<String> createRazorpayOrder({
@@ -41,9 +53,11 @@ class FakeRazorpayRepository implements RazorpayRepository {
     }
     return true;
   }
-}
 
-/// Provider exposing [RazorpayRepository] to checkout controllers.
-final razorpayRepositoryProvider = Provider<RazorpayRepository>((ref) {
-  return const FakeRazorpayRepository();
-});
+  @override
+  Future<void> updatePaymentStatus({
+    required String orderNo,
+    required bool isSuccess,
+    String? gatewayTxnId,
+  }) async {}
+}

@@ -301,5 +301,33 @@ void main() {
       );
       expect(result, 'Koramangala, Bengaluru, Karnataka, 560034');
     });
+
+    test('preserves live UUID addressId and address field alongside numeric id',
+        () async {
+      adapter.on(
+        ApiEndpoints.addressGet,
+        body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'id': 4094,
+              'addressId': '75bb88bb-0a25-42bf-b0c5-6d4dcba3e1ad',
+              'address': 'Delhi, Delhi, 110085, india, 2',
+              'city': 'Delhi',
+              'state': 'Delhi',
+              'pincode': '110085',
+              'country': 'india',
+              'isDefault': true,
+            },
+          ],
+        },
+      );
+
+      final list = await repository.getSavedAddresses();
+
+      expect(list.single.id, '4094');
+      expect(list.single.addressUuid, '75bb88bb-0a25-42bf-b0c5-6d4dcba3e1ad');
+      expect(list.single.address, 'Delhi, Delhi, 110085, india, 2');
+    });
   });
 }

@@ -4,6 +4,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../data/repositories/book_details_repository_provider.dart';
 import '../../domain/models/book_details.dart';
+import 'cart_controller.dart';
 
 /// Immutable query parameter for loading a specific book's details.
 class BookDetailsQuery {
@@ -175,21 +176,30 @@ class BookDetailsController
     }
   }
 
-  /// Performs add to cart operation for rental or purchase with selected options.
-  Future<void> addToCart({
+  /// Adds the item to cart only if not already present for this mode.
+  ///
+  /// Returns `true` when added, or `false` when already in cart.
+  Future<bool> addToCart({
     required bool isRental,
     int quantity = 1,
     int rentDays = 7,
   }) async {
     final current = state.valueOrNull;
-    if (current == null) return;
+    if (current == null) return false;
 
-    await ref.read(bookDetailsRepositoryProvider).addToCart(
-          current.id,
-          listingId: current.listingId,
-          isRental: isRental,
-          quantity: quantity,
-          rentDays: rentDays,
-        );
+    try {
+      final added = await ref.read(bookDetailsRepositoryProvider).addToCart(
+            current.id,
+            listingId: current.listingId,
+            isRental: isRental,
+            quantity: quantity,
+            rentDays: rentDays,
+          );
+      ref.invalidate(cartControllerProvider);
+      return added;
+    } on ValidationFailure {
+      await refresh();
+      rethrow;
+    }
   }
 }

@@ -41,6 +41,7 @@ class AuthUser {
     int? roleId,
     String? roleName,
     String? profileImageUrl,
+    bool clearProfileImage = false,
     bool? isEmailVerified,
     bool? isPhoneVerified,
     bool? isKycVerified,
@@ -54,7 +55,8 @@ class AuthUser {
       token: token ?? this.token,
       roleId: roleId ?? this.roleId,
       roleName: roleName ?? this.roleName,
-      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
+      profileImageUrl:
+          clearProfileImage ? null : (profileImageUrl ?? this.profileImageUrl),
       isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       isPhoneVerified: isPhoneVerified ?? this.isPhoneVerified,
       isKycVerified: isKycVerified ?? this.isKycVerified,

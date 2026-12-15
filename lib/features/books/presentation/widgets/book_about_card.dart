@@ -108,7 +108,11 @@ class _BookAboutCardState extends State<BookAboutCard> {
     }
 
     addIfPresent(Icons.storefront_outlined, 'Seller', widget.vendor);
-    addIfPresent(Icons.apartment_outlined, 'Publisher', widget.publisher);
+    addIfPresent(
+      Icons.apartment_outlined,
+      'Publisher',
+      AppFormatters.sanitizeCorruptedText(widget.publisher),
+    );
     addIfPresent(Icons.auto_stories_outlined, 'Edition', widget.edition);
     addIfPresent(Icons.language_outlined, 'Language', widget.language);
     addIfPresent(Icons.verified_outlined, 'Condition', widget.condition);

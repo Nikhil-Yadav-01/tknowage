@@ -6,6 +6,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/app_validators.dart';
+import '../../../../core/utils/uploaded_media_parser.dart';
 import '../../domain/models/kyc_status_data.dart';
 import '../../domain/models/verification_document_item.dart';
 import '../../domain/models/verification_status_data.dart';
@@ -251,7 +252,7 @@ class HttpKycRepository implements KycRepository {
     final uploadResult = await _apiClient.postMultipart<String?>(
       endpoint: ApiEndpoints.uploadImages,
       formData: uploadForm,
-      parser: _extractUploadedImageUrl,
+      parser: UploadedMediaParser.extractImageUrl,
     );
 
     final uploadedUrl = uploadResult.fold(
@@ -273,48 +274,6 @@ class HttpKycRepository implements KycRepository {
     if (segment.isNotEmpty) return segment;
     final slug = label.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
     return '${slug}_kyc.jpg';
-  }
-
-  String? _extractUploadedImageUrl(dynamic data) {
-    if (data is String && data.trim().isNotEmpty) {
-      return data.trim();
-    }
-    if (data is List) {
-      for (final item in data) {
-        final found = _extractUploadedImageUrl(item);
-        if (found != null) return found;
-      }
-      return null;
-    }
-    if (data is Map) {
-      for (final key in const [
-        'imageUrl',
-        'url',
-        'fileUrl',
-        'filePath',
-        'path',
-        'image',
-      ]) {
-        final val = data[key];
-        if (val is String && val.trim().isNotEmpty) {
-          return val.trim();
-        }
-      }
-      for (final listKey in const [
-        'imageUrls',
-        'urls',
-        'files',
-        'paths',
-        'data',
-      ]) {
-        final nested = data[listKey];
-        if (nested != null) {
-          final found = _extractUploadedImageUrl(nested);
-          if (found != null) return found;
-        }
-      }
-    }
-    return null;
   }
 
   @override

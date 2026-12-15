@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/app_dialog.dart';
+import '../../../shared/presentation/components/support_legal_sheet.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import 'providers/selfie_verification_controller.dart';
 import 'verification_status_screen.dart' show KycReviewStatus;
@@ -294,13 +295,7 @@ class _SelfieVerificationScreenState
           ),
           const SizedBox(height: 14),
           TextButton(
-            onPressed: () {
-              context.showInfoSnackBar(
-                'Keep your face well-lit, '
-                'remove obstructions and '
-                'allow camera access.',
-              );
-            },
+            onPressed: () => showSupportLegalSheet(context, ref),
             child: Text(
               'Need help with verification?',
               style: TextStyle(

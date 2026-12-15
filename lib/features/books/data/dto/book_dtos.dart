@@ -1,6 +1,7 @@
 // Book Catalog, Listing, Cart & Wishlist DTOs
 // Matches https://api.tknowage.in/api/books/*, /api/cart/*, /api/books/wishlist/*
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/utils/app_formatters.dart';
 
 int? _readOptionalInt(Map<String, dynamic> json, List<String> keys) {
   for (final key in keys) {
@@ -197,7 +198,9 @@ class BookDetailDto {
       bookId: _readOptionalInt(json, const ['bookId', 'BookId']) ?? 0,
       title: _readOptionalString(json, const ['title', 'bookTitle']) ?? '',
       author: _readOptionalString(json, const ['author', 'authorName']) ?? '',
-      publisher: _readOptionalString(json, const ['publisher']),
+      publisher: AppFormatters.sanitizeCorruptedText(
+        _readOptionalString(json, const ['publisher']),
+      ),
       language: _readOptionalString(json, const ['language']),
       edition: _readOptionalString(json, const ['edition']),
       coverImage: resolvedCover.isNotEmpty ? resolvedCover : null,
@@ -306,6 +309,7 @@ class CartItemDto {
   final double? rentPerDay;
   final double price;
   final double? subtotal;
+  final int? stockQuantity;
 
   const CartItemDto({
     this.id,
@@ -320,7 +324,10 @@ class CartItemDto {
     this.rentPerDay,
     required this.price,
     this.subtotal,
+    this.stockQuantity,
   });
+
+  bool get isRental => transactionTypeId == 2;
 
   factory CartItemDto.fromJson(Map<String, dynamic> json) {
     final txName =
@@ -338,6 +345,12 @@ class CartItemDto {
     );
     final resolvedCover =
         rawCover != null ? ApiEndpoints.resolveMediaUrl(rawCover) : null;
+    final rawStock = _readOptionalInt(
+      json,
+      const ['stockQuantity', 'stock', 'availableStock', 'quantityAvailable'],
+    );
+    final rawInStock = json['isInStock'] as bool? ?? json['inStock'] as bool?;
+    final resolvedStock = rawInStock == false ? 0 : rawStock;
 
     return CartItemDto(
       id: _readOptionalInt(json, const ['id', 'cartId', 'cartItemId']),
@@ -357,6 +370,7 @@ class CartItemDto {
         json,
         const ['subtotal', 'totalAmount', 'totalPrice', 'itemTotal'],
       ),
+      stockQuantity: resolvedStock,
     );
   }
 }
@@ -457,6 +471,7 @@ class WishlistItemDto {
 }
 
 class CouponDto {
+  final int? id;
   final String code;
   final String? title;
   final String? description;
@@ -464,8 +479,10 @@ class CouponDto {
   final double discountValue;
   final double minOrderAmount;
   final double maxDiscount;
+  final DateTime? expiryDate;
 
   const CouponDto({
+    this.id,
     required this.code,
     this.title,
     this.description,
@@ -473,10 +490,13 @@ class CouponDto {
     required this.discountValue,
     this.minOrderAmount = 0.0,
     this.maxDiscount = 0.0,
+    this.expiryDate,
   });
 
   factory CouponDto.fromJson(Map<String, dynamic> json) {
+    final rawExpiry = json['expiryDate']?.toString();
     return CouponDto(
+      id: _readOptionalInt(json, const ['id', 'couponId']),
       code: json['code'] as String? ?? '',
       title: json['title'] as String?,
       description: json['description'] as String?,
@@ -484,6 +504,7 @@ class CouponDto {
       discountValue: (json['discountValue'] as num?)?.toDouble() ?? 0.0,
       minOrderAmount: (json['minOrderAmount'] as num?)?.toDouble() ?? 0.0,
       maxDiscount: (json['maxDiscount'] as num?)?.toDouble() ?? 0.0,
+      expiryDate: rawExpiry != null ? DateTime.tryParse(rawExpiry) : null,
     );
   }
 }
@@ -945,13 +966,13 @@ class MyBooksOrderItemDto {
     );
     final rawOrderDate = _readOptionalString(
       orderJson,
-      const ['orderDate', 'createdAt', 'date'],
+      const ['orderDate', 'createdAt', 'createdDate', 'date'],
     );
     final parentOrderDate =
         rawOrderDate != null ? DateTime.tryParse(rawOrderDate) : null;
     final parentAmount = _readOptionalDouble(
       orderJson,
-      const ['totalAmount', 'amount', 'price'],
+      const ['grandTotal', 'totalAmount', 'amount', 'price', 'subTotal'],
     );
 
     final nested = orderJson['items'] ??
@@ -970,7 +991,7 @@ class MyBooksOrderItemDto {
           fallbackOrderDate: parentOrderDate,
           fallbackAmount: parentAmount,
         );
-        if (item.title.isNotEmpty) {
+        if (item.title.isNotEmpty || item.listingId > 0) {
           results.add(item);
         }
       }
@@ -1003,7 +1024,7 @@ class MyBooksOrderItemDto {
     );
     final rawOrderDate = _readOptionalString(
       json,
-      const ['orderDate', 'createdAt', 'startDate', 'date'],
+      const ['orderDate', 'createdAt', 'createdDate', 'startDate', 'date'],
     );
     final rawDueDate = _readOptionalString(
       json,
@@ -1029,7 +1050,14 @@ class MyBooksOrderItemDto {
       coverImage: ApiEndpoints.resolveMediaUrl(rawCover),
       amount: _readOptionalDouble(
             json,
-            const ['subtotal', 'totalAmount', 'price', 'amount'],
+            const [
+              'subtotal',
+              'totalAmount',
+              'grandTotal',
+              'salePrice',
+              'price',
+              'amount',
+            ],
           ) ??
           fallbackAmount ??
           0.0,

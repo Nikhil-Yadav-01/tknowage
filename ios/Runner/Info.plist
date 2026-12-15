@@ -32,6 +32,12 @@
 	<string>T9A uses the microphone so you can search for books by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>T9A uses speech recognition to turn your spoken query into book searches.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>https</string>
+		<string>tel</string>
+		<string>mailto</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

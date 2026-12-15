@@ -418,5 +418,64 @@ void main() {
       expect(cartReq.queryParameters['transactionTypeId'], 2);
       expect(cartReq.queryParameters['rentDays'], 7);
     });
+
+    test('rentAgain skips cartAdd when rental item already exists in cart',
+        () async {
+      adapter.on(
+        ApiEndpoints.userOrders,
+        body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'orderNo': 'ORD-PAST',
+              'status': 'Completed',
+              'items': [
+                {
+                  'listingId': 103,
+                  'bookId': 503,
+                  'title': 'Deep Work',
+                  'transactionTypeId': 2,
+                },
+              ],
+            },
+          ],
+        },
+      );
+      adapter.on(
+        ApiEndpoints.bookDetails(103),
+        body: {
+          'statusCode': 200,
+          'data': {
+            'book': {'listingId': 103, 'title': 'Deep Work', 'stockQuantity': 3},
+          },
+        },
+      );
+      adapter.on(
+        ApiEndpoints.cartGet,
+        body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'id': 88,
+              'listingId': 103,
+              'title': 'Deep Work',
+              'transactionTypeId': 2,
+              'quantity': 1,
+            },
+          ],
+        },
+      );
+      adapter.on(ApiEndpoints.cartAdd, body: {'statusCode': 200, 'data': {}});
+
+      await repository.rentAgain(
+        rentalId: 'ORD-PAST',
+        bookTitle: 'Deep Work',
+      );
+
+      expect(
+        adapter.requests.any((r) => r.path.contains(ApiEndpoints.cartAdd)),
+        isFalse,
+      );
+    });
   });
 }

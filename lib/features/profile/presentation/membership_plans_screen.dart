@@ -7,6 +7,7 @@ import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
+import '../../orders/presentation/providers/orders_controller.dart';
 import '../data/dto/membership_dtos.dart';
 import '../data/repositories/membership_repository_provider.dart';
 import 'providers/profile_controller.dart';
@@ -43,14 +44,14 @@ class _MembershipPlansScreenState extends ConsumerState<MembershipPlansScreen> {
 
     setState(() => _isProcessingPayment = true);
     try {
-      // NOTE: Live backend membership subscribe/change endpoint is not implemented yet.
-      // HttpMembershipRepository propagates a clear 501 ServerFailure until deployed.
       await ref
           .read(membershipRepositoryProvider)
           .purchaseMembership(plan.planId);
       if (!mounted) return;
 
       ref.invalidate(activeMembershipTierProvider);
+      ref.invalidate(membershipPlansControllerProvider);
+      ref.invalidate(ordersControllerProvider);
       ref
           .read(profileControllerProvider.notifier)
           .updateMembership(plan.planName);

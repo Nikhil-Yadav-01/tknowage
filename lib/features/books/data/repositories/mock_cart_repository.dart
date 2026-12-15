@@ -15,12 +15,14 @@ class MockCartRepository implements CartRepository {
   final MockScenario scenario;
   final bool shouldThrow;
   final bool returnEmpty;
+  final List<CartItem>? initialItems;
 
   MockCartRepository({
     this.simulatedDelay = Duration.zero,
     this.scenario = MockScenario.normal,
     this.shouldThrow = false,
     this.returnEmpty = false,
+    this.initialItems,
   });
 
   static const List<CartItem> defaultCartItems = [
@@ -36,10 +38,11 @@ class MockCartRepository implements CartRepository {
       quantity: 1,
       rentalDays: 7,
       isRental: true,
+      stockQuantity: 5,
     ),
   ];
 
-  late final List<CartItem> _items = List.of(defaultCartItems);
+  late final List<CartItem> _items = List.of(initialItems ?? defaultCartItems);
 
   @override
   Future<CartFeedData> getCart({
@@ -126,7 +129,16 @@ class MockCartRepository implements CartRepository {
       if (quantity <= 0) {
         _items.removeAt(index);
       } else {
-        _items[index] = _items[index].copyWith(quantity: quantity);
+        final current = _items[index];
+        final stock = current.stockQuantity;
+        if (stock != null && quantity > current.quantity && quantity > stock) {
+          throw ValidationFailure(
+            stock <= 0
+                ? 'This book is currently out of stock.'
+                : 'Only $stock copy${stock == 1 ? '' : 's'} available in stock.',
+          );
+        }
+        _items[index] = current.copyWith(quantity: quantity);
       }
     }
 

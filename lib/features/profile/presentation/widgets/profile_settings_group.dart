@@ -15,22 +15,24 @@ class ProfileSettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final themeColors = context.appThemeColors;
+    final isDark = context.theme.brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.35),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 16,
-            offset: Offset(0, 5),
-          ),
-        ],
+        border: Border.all(color: themeColors.cardBorder),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x0D000000),
+                  blurRadius: 16,
+                  offset: Offset(0, 5),
+                ),
+              ],
       ),
       child: Column(
         children: [
@@ -39,15 +41,13 @@ class ProfileSettingsSection extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 13, 18, 11),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(
-                  color: colors.outlineVariant.withValues(alpha: 0.2),
-                ),
+                bottom: BorderSide(color: themeColors.hairlineDivider),
               ),
             ),
             child: Text(
               title.toUpperCase(),
               style: TextStyle(
-                color: colors.outline,
+                color: colors.onSurfaceVariant,
                 fontSize: 10,
                 letterSpacing: 1.4,
                 fontWeight: FontWeight.w800,
@@ -62,7 +62,7 @@ class ProfileSettingsSection extends StatelessWidget {
                   Divider(
                     height: 1,
                     indent: 70,
-                    color: colors.outlineVariant.withValues(alpha: 0.2),
+                    color: themeColors.hairlineDivider,
                   ),
               ],
             );
@@ -82,6 +82,7 @@ class ProfileSettingsTile extends StatelessWidget {
   final bool destructive;
   final bool neutralIcon;
   final bool showTrailing;
+  final bool highlightSubtitle;
 
   const ProfileSettingsTile({
     super.key,
@@ -93,6 +94,7 @@ class ProfileSettingsTile extends StatelessWidget {
     this.destructive = false,
     this.neutralIcon = false,
     this.showTrailing = true,
+    this.highlightSubtitle = false,
   });
 
   @override
@@ -100,18 +102,20 @@ class ProfileSettingsTile extends StatelessWidget {
     final colors = context.colors;
 
     final Color foregroundColor = destructive ? colors.error : colors.onSurface;
+    final Color subtitleFg =
+        highlightSubtitle ? colors.primary : colors.onSurfaceVariant;
 
     final Color iconColor = destructive
         ? colors.error
         : neutralIcon
-        ? colors.onSurfaceVariant
-        : colors.primary;
+            ? colors.onSurfaceVariant
+            : colors.primary;
 
     final Color iconBackground = destructive
-        ? colors.errorContainer.withValues(alpha: 0.35)
+        ? colors.error.withValues(alpha: 0.14)
         : neutralIcon
-        ? colors.surfaceContainer
-        : colors.primaryContainer.withValues(alpha: 0.2);
+            ? colors.surfaceContainerHigh
+            : colors.primary.withValues(alpha: 0.12);
 
     return Material(
       color: Colors.transparent,
@@ -150,19 +154,21 @@ class ProfileSettingsTile extends StatelessWidget {
                       Row(
                         children: [
                           if (subtitleIcon != null) ...[
-                            Icon(
-                              subtitleIcon,
-                              color: colors.secondary,
-                              size: 13,
-                            ),
+                            Icon(subtitleIcon, color: subtitleFg, size: 13),
                             const SizedBox(width: 4),
                           ],
-                          Text(
-                            subtitle!,
-                            style: TextStyle(
-                              color: colors.secondary,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
+                          Expanded(
+                            child: Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: subtitleFg,
+                                fontSize: 11,
+                                fontWeight: highlightSubtitle
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],
@@ -172,7 +178,10 @@ class ProfileSettingsTile extends StatelessWidget {
                 ),
               ),
               if (showTrailing)
-                Icon(Icons.chevron_right_rounded, color: colors.outline),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.onSurfaceVariant,
+                ),
             ],
           ),
         ),

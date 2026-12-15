@@ -3,6 +3,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../shared/data/result.dart';
 import '../../../home/data/dto/home_dtos.dart';
+import '../../../wallet/domain/repositories/razorpay_gateway_service.dart';
 import '../../domain/repositories/membership_repository.dart';
 import '../dto/membership_dtos.dart';
 
@@ -11,11 +12,17 @@ import '../dto/membership_dtos.dart';
 class HttpMembershipRepository implements MembershipRepository {
   final ApiClient _apiClient;
   final bool Function()? _readIsGuestSession;
+  final RazorpayGatewayService? razorpayGateway;
+  final ({String? name, String? email, String? phone}) Function()?
+      _readCustomerDetails;
 
   const HttpMembershipRepository(
     this._apiClient, {
     bool Function()? isGuestSession,
-  }) : _readIsGuestSession = isGuestSession;
+    this.razorpayGateway,
+    ({String? name, String? email, String? phone}) Function()? customerDetails,
+  })  : _readIsGuestSession = isGuestSession,
+        _readCustomerDetails = customerDetails;
 
   bool get _hasAuthenticatedUser =>
       !(_readIsGuestSession?.call() ?? false) &&
@@ -46,28 +53,47 @@ class HttpMembershipRepository implements MembershipRepository {
       return 'Free';
     }
 
-    final benefitsRes = await _apiClient.get<String?>(
+    final purchasesFuture = _apiClient.get<List<MembershipPurchaseItemDto>>(
+      endpoint: ApiEndpoints.myMembershipPurchases,
+      parser: MembershipPurchaseItemDto.listFromResponse,
+    );
+    final benefitsFuture = _apiClient.get<String?>(
       endpoint: ApiEndpoints.membershipBenefits,
       parser: _extractActiveTierName,
     );
-    final benefitTier = _unwrapOptional(benefitsRes, null);
-    if (benefitTier != null && benefitTier.isNotEmpty) {
-      return benefitTier;
-    }
-
-    final dashboardRes = await _apiClient.get<ReaderDashboardDto?>(
+    final dashboardFuture = _apiClient.get<ReaderDashboardDto?>(
       endpoint: ApiEndpoints.readerDashboard,
       parser: (data) => data is Map<String, dynamic>
           ? ReaderDashboardDto.fromJson(data)
           : null,
     );
-    final dashboardDto = _unwrapOptional(dashboardRes, null);
-    final tier = dashboardDto?.currentTier?.trim();
-    if (tier != null && tier.isNotEmpty) {
-      return tier;
-    }
 
-    return 'Free';
+    final purchases = _unwrapOptional(
+      await purchasesFuture,
+      const <MembershipPurchaseItemDto>[],
+    );
+    final purchaseTier =
+        MembershipPurchaseItemDto.resolveActivePlanName(purchases);
+    final benefitTier = _unwrapOptional(await benefitsFuture, null);
+    final dashboardDto = _unwrapOptional(await dashboardFuture, null);
+
+    return MembershipPurchaseItemDto.pickFirstPaidTier([
+      purchaseTier,
+      benefitTier,
+      dashboardDto?.currentTier,
+    ]);
+  }
+
+  /// Fetches pricing quote breakdown for [planId] via `GET /api/MembershipPurchase/quote/{planId}`.
+  Future<MembershipQuoteDto?> getMembershipQuote(int planId) async {
+    if (!_hasAuthenticatedUser || planId <= 0) return null;
+    final result = await _apiClient.get<MembershipQuoteDto?>(
+      endpoint: ApiEndpoints.membershipQuote(planId),
+      parser: (data) => data is Map<String, dynamic>
+          ? MembershipQuoteDto.fromJson(data)
+          : null,
+    );
+    return _unwrapOptional(result, null);
   }
 
   @override
@@ -78,14 +104,96 @@ class HttpMembershipRepository implements MembershipRepository {
         401,
       );
     }
+    if (planId <= 0) {
+      throw const ValidationFailure('Please select a valid membership plan.');
+    }
 
-    // NOTE: Live backend membership subscribe/change endpoint is not implemented yet.
-    // Verified on https://api.tknowage.in/swagger/v1/swagger.json: only admin plan
-    // definition CRUD (/api/Membership/create-membership, PUT /api/Membership/{id})
-    // and read-only user benefits (/api/ReaderDashboard/membership-benefits) exist.
-    throw const ServerFailure(
-      'Membership purchase and plan switching are not available on the server yet.',
-      501,
+    final createResult = await _apiClient.post<MembershipPurchaseOrderDto>(
+      endpoint: ApiEndpoints.membershipPurchaseCreate,
+      data: MembershipBuyRequestDto(planId: planId).toJson(),
+      parser: (data) => MembershipPurchaseOrderDto.fromJson(
+        data is Map<String, dynamic> ? data : <String, dynamic>{},
+      ),
+    );
+
+    final order = createResult.fold(
+      onSuccess: (val) => val,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+
+    if (order.isPaidOrFree) {
+      return;
+    }
+
+    if (order.razorpayOrderId.isEmpty) {
+      throw const ServerFailure(
+        'Server did not return a Razorpay order ID for membership checkout.',
+        500,
+      );
+    }
+
+    final gateway = razorpayGateway;
+    if (gateway == null) {
+      throw const ServerFailure(
+        'Razorpay payment gateway is unavailable on this device.',
+        500,
+      );
+    }
+
+    final keyId = (order.keyId != null && order.keyId!.isNotEmpty)
+        ? order.keyId!
+        : RazorpayGatewayService.envRazorpayKeyId;
+    if (keyId.isEmpty) {
+      throw const ServerFailure(
+        'Razorpay merchant key was not provided by the server.',
+        500,
+      );
+    }
+
+    int amountInSubunits = order.amountInSubunits;
+    if (amountInSubunits <= 0) {
+      final quote = await getMembershipQuote(planId);
+      if (quote != null && quote.payableAmount > 0) {
+        amountInSubunits = (quote.payableAmount * 100).round();
+      }
+    }
+
+    final customer = _readCustomerDetails?.call();
+    final payResult = await gateway.openCheckout(
+      keyId: keyId,
+      orderId: order.razorpayOrderId,
+      amountInSubunits: amountInSubunits,
+      currency: order.currency,
+      businessName: 'TKNOWAGE',
+      description: order.planName?.isNotEmpty == true
+          ? '${order.planName} Membership'
+          : 'Membership Plan #$planId',
+      customerName: customer?.name,
+      customerEmail: customer?.email,
+      customerPhone: customer?.phone,
+    );
+
+    if (!payResult.success) {
+      throw ValidationFailure(
+        payResult.errorMessage ?? 'Payment cancelled. Membership was not activated.',
+      );
+    }
+
+    final verifyResult = await _apiClient.post<void>(
+      endpoint: ApiEndpoints.membershipPurchaseVerify,
+      data: MembershipVerifyRequestDto(
+        purchaseNo: order.purchaseNo,
+        razorpayOrderId:
+            payResult.razorpayOrderId ?? order.razorpayOrderId,
+        razorpayPaymentId: payResult.razorpayPaymentId ?? '',
+        razorpaySignature: payResult.razorpaySignature ?? '',
+      ).toJson(),
+      parser: (_) {},
+    );
+
+    verifyResult.fold(
+      onSuccess: (_) {},
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
     );
   }
 

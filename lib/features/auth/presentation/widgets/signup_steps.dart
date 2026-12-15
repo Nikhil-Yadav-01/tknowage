@@ -753,14 +753,17 @@ class _SignupStep4State extends State<SignupStep4> {
   }
 
   void _changeZoom(double delta) {
-    final nextZoom = (_zoom + delta).clamp(3.0, 18.0);
-    setState(() => _zoom = nextZoom);
     LatLng center;
+    double currentZoom;
     try {
       center = _mapController.camera.center;
+      currentZoom = _mapController.camera.zoom;
     } catch (_) {
       center = LatLng(_effectiveLat, _effectiveLng);
+      currentZoom = _zoom;
     }
+    final nextZoom = (currentZoom + delta).clamp(3.0, 18.0);
+    setState(() => _zoom = nextZoom);
     _mapController.move(center, nextZoom);
   }
 
@@ -817,6 +820,7 @@ class _SignupStep4State extends State<SignupStep4> {
                       isSatellite: _isSatellite,
                       mapController: _mapController,
                       onCenterChanged: widget.onMapPositionChanged,
+                      onZoomChanged: (z) => _zoom = z,
                       onTap: widget.onMapPositionChanged,
                     ),
                   ),

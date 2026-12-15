@@ -5,6 +5,8 @@ import '../../domain/models/saved_address.dart';
 
 class AddressDto {
   final int? id;
+  final String? addressUuid;
+  final String? fullAddress;
   final String? addressLine1;
   final String? addressLine2;
   final String? city;
@@ -17,6 +19,8 @@ class AddressDto {
 
   const AddressDto({
     this.id,
+    this.addressUuid,
+    this.fullAddress,
     this.addressLine1,
     this.addressLine2,
     this.city,
@@ -29,8 +33,13 @@ class AddressDto {
   });
 
   factory AddressDto.fromJson(Map<String, dynamic> json) {
+    final rawAddressId = json['addressId']?.toString().trim();
     return AddressDto(
       id: _parseInt(json['id'] ?? json['addressId']),
+      addressUuid: (rawAddressId != null && rawAddressId.isNotEmpty)
+          ? rawAddressId
+          : null,
+      fullAddress: json['address'] as String?,
       addressLine1: json['addressLine1'] as String?,
       addressLine2: json['addressLine2'] as String?,
       city: json['city'] as String?,
@@ -61,6 +70,7 @@ class AddressDto {
         }
       }
       if (data.containsKey('addressLine1') ||
+          data.containsKey('address') ||
           data.containsKey('city') ||
           data.containsKey('id')) {
         return [AddressDto.fromJson(data)];
@@ -77,6 +87,8 @@ class AddressDto {
             : model.address.trim());
     return AddressDto(
       id: int.tryParse(model.id),
+      addressUuid: model.addressUuid,
+      fullAddress: model.address.trim().isNotEmpty ? model.address.trim() : null,
       addressLine1: line1,
       addressLine2: model.addressLine2 != null
           ? model.addressLine2!.trim()
@@ -109,14 +121,20 @@ class AddressDto {
       if ((postalCode?.trim() ?? '').isNotEmpty) postalCode!.trim(),
       if ((country?.trim() ?? '').isNotEmpty) country!.trim(),
     ];
+    final cleanFull = fullAddress?.trim() ?? '';
     final primary = (addressLine1?.trim() ?? '').isNotEmpty
         ? addressLine1!.trim()
-        : ((city?.trim() ?? '').isNotEmpty ? city!.trim() : 'Saved Address');
+        : ((city?.trim() ?? '').isNotEmpty
+            ? city!.trim()
+            : (cleanFull.isNotEmpty ? cleanFull : 'Saved Address'));
 
     return SavedAddress(
       id: id?.toString() ?? '',
+      addressUuid: addressUuid,
       title: primary,
-      address: parts.isNotEmpty ? parts.join(', ') : primary,
+      address: cleanFull.isNotEmpty
+          ? cleanFull
+          : (parts.isNotEmpty ? parts.join(', ') : primary),
       distance: distance,
       type: AddressType.other,
       isDefault: isDefault,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/design/app_colors.dart';
 import 'package:tknowage/core/utils/context_extensions.dart';
 import 'package:tknowage/shared/presentation/components/app_snackbar.dart';
 
@@ -244,6 +245,60 @@ void main() {
 
       expect(find.text('Feature coming soon'), findsOneWidget);
       expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+    });
+
+    testWidgets(
+        'error snackbar without title uses high-contrast text and theme accent',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark),
+          home: const Scaffold(
+            body: Center(
+              child: AppSnackBarWidget(
+                message: 'Membership purchase is not available yet.',
+                type: AppSnackBarType.error,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final darkMessage = tester.widget<Text>(
+        find.text('Membership purchase is not available yet.'),
+      );
+      final darkIcon = tester.widget<Icon>(
+        find.byIcon(Icons.error_outline_rounded),
+      );
+      expect(darkMessage.style?.color, AppColors.textPrimaryDark);
+      expect(darkMessage.style?.fontWeight, FontWeight.w500);
+      expect(darkIcon.color, AppColors.errorDarkMode);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          key: const ValueKey('light'),
+          theme: ThemeData(brightness: Brightness.light),
+          home: const Scaffold(
+            body: Center(
+              child: AppSnackBarWidget(
+                message: 'Membership purchase is not available yet.',
+                type: AppSnackBarType.error,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final lightMessage = tester.widget<Text>(
+        find.text('Membership purchase is not available yet.'),
+      );
+      final lightIcon = tester.widget<Icon>(
+        find.byIcon(Icons.error_outline_rounded),
+      );
+      expect(lightMessage.style?.color, AppColors.textPrimaryLight);
+      expect(lightMessage.style?.fontWeight, FontWeight.w500);
+      expect(lightIcon.color, AppColors.error);
     });
   });
 }

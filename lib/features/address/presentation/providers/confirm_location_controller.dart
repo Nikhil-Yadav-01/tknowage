@@ -4,17 +4,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/location/location_service.dart';
 import '../../data/repositories/address_repository_provider.dart';
+import '../../data/repositories/http_address_repository.dart';
 import '../../domain/models/confirm_location_state.dart';
 
 /// Riverpod family AsyncNotifier controlling the confirm location flow.
 class ConfirmLocationController
     extends AutoDisposeFamilyAsyncNotifier<ConfirmLocationState, String?> {
+  int _geocodeRequestId = 0;
+  Future<void>? _pendingGeocodeFuture;
+
   @override
   FutureOr<ConfirmLocationState> build(String? arg) async {
     final repo = ref.watch(addressRepositoryProvider);
 
     if (arg != null && arg.trim().isNotEmpty) {
       return ConfirmLocationState(selectedAddress: arg.trim());
+    }
+
+    if (repo is HttpAddressRepository) {
+      final initial = await repo.resolveInitialLocation();
+      if (initial != null && initial.hasCoordinates) {
+        final addr = (initial.addressLine?.trim().isNotEmpty ?? false)
+            ? initial.addressLine!.trim()
+            : 'Lat: ${initial.latitude!.toStringAsFixed(4)}, Lng: ${initial.longitude!.toStringAsFixed(4)}';
+        return ConfirmLocationState(
+          selectedAddress: addr,
+          latitude: initial.latitude!,
+          longitude: initial.longitude!,
+          city: initial.city ?? '',
+          stateName: initial.stateName ?? '',
+          postalCode: initial.pincode ?? '',
+        );
+      }
     }
 
     final detected = await repo.reverseGeocodeLocation();
@@ -58,6 +79,20 @@ class ConfirmLocationController
     final current = state.valueOrNull;
     if (current == null) return;
     state = AsyncData(current.copyWith(landmark: landmark));
+  }
+
+  /// Updates the city field.
+  void updateCity(String city) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(city: city));
+  }
+
+  /// Updates the postal code / pincode field.
+  void updatePostalCode(String postalCode) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(postalCode: postalCode));
   }
 
   /// Toggles whether this location should be saved as the default address.
@@ -127,18 +162,40 @@ class ConfirmLocationController
   }
 
   /// Updates map pin coordinates after user pan/tap and reverse-geocodes address.
-  Future<void> updateCoordinates(double latitude, double longitude) async {
+  Future<void> updateCoordinates(double latitude, double longitude) {
     final current = state.valueOrNull;
-    if (current == null) return;
+    if (current == null) return Future<void>.value();
+
+    final requestId = ++_geocodeRequestId;
+    final coordFallback =
+        'Selected location (${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)})';
 
     state = AsyncData(
-      current.copyWith(latitude: latitude, longitude: longitude),
+      current.copyWith(
+        latitude: latitude,
+        longitude: longitude,
+        selectedAddress: coordFallback,
+        city: '',
+        stateName: '',
+        postalCode: '',
+      ),
     );
 
+    final future = _resolveCoordinates(requestId, latitude, longitude);
+    _pendingGeocodeFuture = future;
+    return future;
+  }
+
+  Future<void> _resolveCoordinates(
+    int requestId,
+    double latitude,
+    double longitude,
+  ) async {
     try {
       final geocoded = await ref
           .read(locationServiceProvider)
           .reverseGeocode(latitude, longitude);
+      if (requestId != _geocodeRequestId) return;
       final latest = state.valueOrNull;
       if (latest == null) return;
       if ((geocoded.addressLine?.isNotEmpty ?? false) ||
@@ -157,7 +214,7 @@ class ConfirmLocationController
         );
       }
     } catch (_) {
-      // Keep coordinates updated even when reverse geocoding is offline
+      // Keep coordinates & coordinate fallback label updated even offline.
     }
   }
 
@@ -168,11 +225,20 @@ class ConfirmLocationController
 
     final current = state.valueOrNull;
     if (current == null) return;
-    state = AsyncData(current.copyWith(selectedAddress: trimmed));
+    final requestId = ++_geocodeRequestId;
+    state = AsyncData(
+      current.copyWith(
+        selectedAddress: trimmed,
+        city: '',
+        stateName: '',
+        postalCode: '',
+      ),
+    );
 
     try {
       final match =
           await ref.read(locationServiceProvider).searchAddress(trimmed);
+      if (requestId != _geocodeRequestId) return;
       final latest = state.valueOrNull;
       if (latest != null && match != null && match.hasCoordinates) {
         state = AsyncData(
@@ -195,6 +261,13 @@ class ConfirmLocationController
 
   /// Validates and prepares the structured address payload for saving.
   Future<Map<String, String>?> submitAddress() async {
+    final pending = _pendingGeocodeFuture;
+    if (pending != null) {
+      try {
+        await pending.timeout(const Duration(seconds: 2));
+      } catch (_) {}
+    }
+
     final current = state.valueOrNull;
     if (current == null) return null;
 

@@ -281,6 +281,19 @@ void main() {
       () async {
         apiClient.setAuthToken('jwt_live_token');
         adapter.on(
+          ApiEndpoints.bookDetails(15),
+          body: {
+            'statusCode': 200,
+            'data': {
+              'book': {'listingId': 15, 'title': 'Dune', 'stockQuantity': 5},
+            },
+          },
+        );
+        adapter.on(
+          ApiEndpoints.cartGet,
+          body: {'statusCode': 200, 'data': []},
+        );
+        adapter.on(
           '/api/cart/cart/add',
           body: {'statusCode': 200, 'message': 'Added to cart'},
         );
@@ -290,7 +303,7 @@ void main() {
           isGuestSession: () => false,
         );
 
-        await repo.addToCart(
+        final wasAdded = await repo.addToCart(
           'listing-15',
           listingId: 15,
           isRental: true,
@@ -298,12 +311,78 @@ void main() {
           rentDays: 14,
         );
 
-        final req = adapter.requests.single;
+        expect(wasAdded, isTrue);
+        final req = adapter.requests
+            .firstWhere((r) => r.path == ApiEndpoints.cartAdd);
         expect(req.path, ApiEndpoints.cartAdd);
         expect(req.queryParameters['listingId'], 15);
         expect(req.queryParameters['quantity'], 2);
         expect(req.queryParameters['transactionTypeId'], 2);
         expect(req.queryParameters['rentDays'], 14);
+      },
+    );
+
+    test(
+      'addToCart returns false without posting cartAdd when matching mode already exists in cart, and blocks opposite mode over stock',
+      () async {
+        apiClient.setAuthToken('jwt_live_token');
+        adapter.on(
+          ApiEndpoints.bookDetails(15),
+          body: {
+            'statusCode': 200,
+            'data': {
+              'book': {'listingId': 15, 'title': 'Dune', 'stockQuantity': 2},
+            },
+          },
+        );
+        adapter.on(
+          ApiEndpoints.cartGet,
+          body: {
+            'statusCode': 200,
+            'data': [
+              {
+                'id': 9,
+                'listingId': 15,
+                'title': 'Dune',
+                'quantity': 2,
+                'transactionTypeId': 1,
+                'price': 350,
+              },
+            ],
+          },
+        );
+        adapter.on(ApiEndpoints.cartAdd, body: {'statusCode': 200});
+
+        final repo = HttpBookDetailsRepository(
+          apiClient,
+          isGuestSession: () => false,
+        );
+
+        final purchaseAdded = await repo.addToCart(
+          'listing-15',
+          listingId: 15,
+          isRental: false,
+          quantity: 1,
+        );
+        expect(purchaseAdded, isFalse);
+        expect(
+          adapter.requests.any((r) => r.path == ApiEndpoints.cartAdd),
+          isFalse,
+        );
+
+        await expectLater(
+          repo.addToCart(
+            'listing-15',
+            listingId: 15,
+            isRental: true,
+            quantity: 1,
+          ),
+          throwsA(isA<ValidationFailure>()),
+        );
+        expect(
+          adapter.requests.any((r) => r.path == ApiEndpoints.cartAdd),
+          isFalse,
+        );
       },
     );
 

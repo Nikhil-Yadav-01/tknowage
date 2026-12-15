@@ -6,6 +6,7 @@ import '../../../../shared/data/result.dart';
 import '../../../auth/domain/models/auth_user.dart';
 import '../../../auth/domain/policies/verification_policy.dart';
 import '../../../books/data/dto/book_dtos.dart';
+import '../../../books/data/helpers/cart_stock_guard.dart';
 import '../../domain/models/active_rental_details.dart';
 import '../../domain/models/past_rental_details.dart';
 import '../../domain/models/rental_history_feed_data.dart';
@@ -418,6 +419,14 @@ class HttpRentalsRepository implements RentalsRepository {
         'This book listing is no longer available to rent again.',
       );
     }
+
+    final shouldAdd = await CartStockGuard(_apiClient).prepareAddToCart(
+      listingId: resolvedListingId,
+      isRental: true,
+      additionalQuantity: 1,
+      skipIfAlreadyInCart: true,
+    );
+    if (!shouldAdd) return;
 
     final result = await _apiClient.post<void>(
       endpoint: ApiEndpoints.cartAdd,

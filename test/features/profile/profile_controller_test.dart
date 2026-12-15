@@ -1,10 +1,17 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/storage/app_preferences_provider.dart';
 import 'package:tknowage/core/storage/local_storage.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:tknowage/features/profile/data/repositories/profile_repository_provider.dart';
+import 'package:tknowage/features/profile/domain/models/billing_profile.dart';
+import 'package:tknowage/features/profile/domain/models/profile_image_upload.dart';
+import 'package:tknowage/features/profile/domain/models/referral_summary.dart';
 import 'package:tknowage/features/profile/domain/models/user_profile.dart';
 import 'package:tknowage/features/profile/domain/repositories/profile_repository.dart';
 import 'package:tknowage/features/profile/presentation/providers/profile_controller.dart';
@@ -16,10 +23,41 @@ class FailingProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> updateProfile({
+  Future<String?> updateProfile({
     required String name,
     required String email,
+    ProfileImageUpload? imageUpload,
+    bool removeProfileImage = false,
   }) async {
+    throw const ServerFailure('Profile service unavailable', 503);
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    throw const ServerFailure('Profile service unavailable', 503);
+  }
+
+  @override
+  Future<ReferralSummary> getMyReferrals() async {
+    throw const ServerFailure('Profile service unavailable', 503);
+  }
+
+  @override
+  Future<BillingProfile> getBillingProfile() async {
+    throw const ServerFailure('Profile service unavailable', 503);
+  }
+
+  @override
+  Future<void> updateBillingProfile(BillingProfile profile) async {
+    throw const ServerFailure('Profile service unavailable', 503);
+  }
+
+  @override
+  Future<List<GstStateOption>> getGstStates() async {
     throw const ServerFailure('Profile service unavailable', 503);
   }
 
@@ -210,6 +248,77 @@ void main() {
       expect(reloaded.notificationsEnabled, false);
       expect(reloaded.darkModeEnabled, true);
       expect(secondContainer.read(appPreferencesProvider).darkModeEnabled, true);
+    });
+
+    test('updateProfile syncs uploaded and removed image with authSessionProvider',
+        () async {
+      final mockRepo = MockProfileRepository();
+      final container = ProviderContainer(
+        overrides: [
+          profileRepositoryProvider.overrideWithValue(mockRepo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authSessionProvider.notifier).signIn(
+            const AuthUser(
+              id: 'u1',
+              name: 'Alex Rivers',
+              email: 'alex.rivers@example.com',
+              phoneNumber: '9876543210',
+              isPhoneVerified: true,
+              isKycVerified: true,
+            ),
+          );
+
+      container.listen(profileControllerProvider, (_, _) {});
+      await container.read(profileControllerProvider.future);
+
+      await container.read(profileControllerProvider.notifier).updateProfile(
+            name: 'Alex Rivers',
+            email: 'alex.rivers@example.com',
+            imageUpload: ProfileImageUpload(
+              bytes: Uint8List.fromList([1, 2, 3]),
+              fileName: 'photo.png',
+            ),
+          );
+
+      expect(
+        container.read(authSessionProvider).user?.profileImageUrl,
+        'https://api.tknowage.in/images/mock/photo.png',
+      );
+      expect(
+        container.read(profileControllerProvider).value?.profileImageUrl,
+        'https://api.tknowage.in/images/mock/photo.png',
+      );
+
+      await container.read(profileControllerProvider.notifier).updateProfile(
+            name: 'Alex Rivers',
+            email: 'alex.rivers@example.com',
+            removeProfileImage: true,
+          );
+
+      expect(container.read(authSessionProvider).user?.profileImageUrl, isNull);
+      expect(container.read(profileControllerProvider).value?.profileImageUrl, '');
+    });
+
+    test('loadMyReferrals and saveBillingProfile delegate cleanly', () async {
+      final mockRepo = MockProfileRepository();
+      final container = ProviderContainer(
+        overrides: [
+          profileRepositoryProvider.overrideWithValue(mockRepo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final ctrl = container.read(profileControllerProvider.notifier);
+      final referrals = await ctrl.loadMyReferrals();
+      expect(referrals.referralCode, 'ALEX100');
+
+      const updated = BillingProfile(businessName: 'Updated Books Co.');
+      await ctrl.saveBillingProfile(updated);
+      final fetched = await ctrl.loadBillingProfile();
+      expect(fetched.businessName, 'Updated Books Co.');
     });
   });
 }

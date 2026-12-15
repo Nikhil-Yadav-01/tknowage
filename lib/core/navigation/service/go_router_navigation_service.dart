@@ -368,9 +368,7 @@ class GoRouterNavigationService implements AppNavigationService {
     String? condition,
     double? securityMoney,
   }) {
-    final qTitle = Uri.encodeQueryComponent(bookTitle);
-    final qAuthor = Uri.encodeQueryComponent(author);
-    final path = '${AppRoutes.bookDetails}?id=$listingId&title=$qTitle&author=$qAuthor';
+    final path = '${AppRoutes.bookDetails}?id=$listingId';
     push(
       context,
       path,
@@ -422,6 +420,18 @@ class GoRouterNavigationService implements AppNavigationService {
         total: total,
         isRental: isRental,
       ),
+    );
+  }
+
+  @override
+  void toOrderSuccess(
+    BuildContext context, {
+    required CheckoutOrder order,
+  }) {
+    _replaceRootWith(
+      context,
+      AppRoutes.orderSuccess,
+      extra: order,
     );
   }
 
@@ -574,7 +584,10 @@ class GoRouterNavigationService implements AppNavigationService {
     );
   }
 
-  // Rentals & Returns Routes
+  // Rentals, Orders & Returns Routes
+  @override
+  void toMyOrders(BuildContext context) => push(context, AppRoutes.myOrders);
+
   @override
   void toRentalHistory(BuildContext context) => push(context, AppRoutes.rentalHistory);
 

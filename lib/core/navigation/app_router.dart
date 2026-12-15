@@ -27,6 +27,7 @@ import '../../features/books/domain/models/checkout_order.dart';
 import '../../features/books/presentation/book_cart_screen.dart';
 import '../../features/books/presentation/book_checkout_screen.dart';
 import '../../features/books/presentation/book_details_screen.dart';
+import '../../features/books/presentation/order_success_screen.dart';
 import '../../features/books/presentation/providers/book_details_controller.dart';
 import '../../features/books/presentation/providers/cart_controller.dart';
 
@@ -52,6 +53,7 @@ import '../../features/wallet/presentation/providers/payout_methods_controller.d
 import '../../features/rentals/presentation/active_rental_details_screen.dart';
 import '../../features/rentals/presentation/past_rental_details_screen.dart';
 import '../../features/rentals/presentation/rental_history_screen.dart';
+import '../../features/orders/presentation/my_orders_screen.dart';
 
 import '../../features/returns/presentation/return_book_screen.dart';
 
@@ -290,6 +292,13 @@ class AppRouter {
           },
         ),
         GoRoute(
+          path: AppRoutes.orderSuccess,
+          builder: (context, state) {
+            final order = state.extra as CheckoutOrder?;
+            return OrderSuccessScreen(order: order);
+          },
+        ),
+        GoRoute(
           path: AppRoutes.searchResults,
           builder: (context, state) {
             final query = state.extra as SearchResultsQuery?;
@@ -378,7 +387,11 @@ class AppRouter {
           },
         ),
 
-        // Rentals Routes
+        // Rentals & Orders Routes
+        GoRoute(
+          path: AppRoutes.myOrders,
+          builder: (context, state) => const MyOrdersScreen(),
+        ),
         GoRoute(
           path: AppRoutes.rentalHistory,
           builder: (context, state) => const RentalHistoryScreen(),

@@ -16,6 +16,7 @@ import 'package:tknowage/features/books/domain/models/cart_item.dart';
 import 'package:tknowage/features/books/domain/repositories/cart_repository.dart';
 import 'package:tknowage/features/books/presentation/book_cart_screen.dart';
 import 'package:tknowage/features/books/presentation/widgets/cart_loading_skeleton.dart';
+import 'package:tknowage/shared/presentation/components/custom_button.dart';
 import 'package:tknowage/shared/presentation/components/empty_view.dart';
 
 class LoadingCartRepository implements CartRepository {
@@ -271,7 +272,213 @@ void main() {
 
       expect(find.text('View KYC Status'), findsWidgets);
     });
+
+    testWidgets(
+        'blocks checkout when any cart item is out of stock and unblocks once removed',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = MockCartRepository(
+        initialItems: const [
+          CartItem(
+            id: 'in-stock-1',
+            listingId: 101,
+            bookId: 'b-101',
+            title: 'Clean Code',
+            author: 'Robert Martin',
+            unitPrice: 350.0,
+            quantity: 1,
+            stockQuantity: 4,
+          ),
+          CartItem(
+            id: 'oos-1',
+            listingId: 102,
+            bookId: 'b-102',
+            title: 'Rare Manuscript',
+            author: 'A. Author',
+            unitPrice: 500.0,
+            quantity: 1,
+            stockQuantity: 0,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cartRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookCartScreen(
+              bookTitle: '',
+              price: 0,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Out of Stock'), findsOneWidget);
+      expect(find.text('Some items are out of stock'), findsOneWidget);
+
+      final checkoutBtnFinder = find.byWidgetPredicate(
+        (w) =>
+            w is CustomButton &&
+            w.text.startsWith('Proceed to Checkout'),
+      );
+      final blockedButton = tester.widget<CustomButton>(checkoutBtnFinder);
+      expect(blockedButton.isEnabled, false);
+      expect(blockedButton.onPressed, isNull);
+
+      // Remove the out-of-stock item (second close icon).
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Some items are out of stock'), findsNothing);
+      final enabledButton = tester.widget<CustomButton>(checkoutBtnFinder);
+      expect(enabledButton.isEnabled, true);
+      expect(enabledButton.onPressed, isNotNull);
+    });
+
+    testWidgets(
+        'blocks checkout when cart quantity exceeds available stock and unblocks when reduced',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = MockCartRepository(
+        initialItems: const [
+          CartItem(
+            id: 'low-stock-1',
+            listingId: 105,
+            bookId: 'b-105',
+            title: 'Design Patterns',
+            author: 'GoF',
+            unitPrice: 400.0,
+            quantity: 3,
+            stockQuantity: 2,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cartRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookCartScreen(
+              bookTitle: '',
+              price: 0,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Only 2 left in stock'), findsOneWidget);
+      expect(find.text('Insufficient stock available'), findsOneWidget);
+
+      final checkoutBtnFinder = find.byWidgetPredicate(
+        (w) =>
+            w is CustomButton &&
+            w.text.startsWith('Proceed to Checkout'),
+      );
+      expect(tester.widget<CustomButton>(checkoutBtnFinder).isEnabled, false);
+
+      // Decrement quantity from 3 -> 2.
+      await tester.tap(find.byIcon(Icons.remove_circle_outline));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Insufficient stock available'), findsNothing);
+      expect(tester.widget<CustomButton>(checkoutBtnFinder).isEnabled, true);
+    });
+
+    testWidgets(
+        'rapidly tapping + button ignores concurrent taps and does not optimistically over-increment when stock rejects',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final updateCompleter = Completer<CartFeedData>();
+      final repo = _DelayedUpdateCartRepository(
+        items: const [
+          CartItem(
+            id: 'item-race-1',
+            listingId: 109,
+            bookId: 'b-109',
+            title: 'Concurrency Book',
+            author: 'A. Author',
+            unitPrice: 200.0,
+            quantity: 1,
+            stockQuantity: 2,
+          ),
+        ],
+        updateCompleter: updateCompleter,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cartRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookCartScreen(bookTitle: '', price: 0),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Rapid double-tap on + while update is still in flight.
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pump();
+      // Quantity must remain '1' before server validation resolves, never '2'.
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.add_circle_outline), warnIfMissed: false);
+      await tester.pump();
+
+      // Only 1 repository update should have been fired.
+      expect(repo.updateCalls, 1);
+
+      // Simulate server stock changed to 1 in the meantime -> rejects update.
+      updateCompleter.completeError(
+        const ValidationFailure('Only 1 copy available in stock.'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Only 1 copy available in stock.'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsNothing);
+    });
   });
+}
+
+class _DelayedUpdateCartRepository extends MockCartRepository {
+  final Completer<CartFeedData> updateCompleter;
+  int updateCalls = 0;
+
+  _DelayedUpdateCartRepository({
+    required List<CartItem> items,
+    required this.updateCompleter,
+  }) : super(initialItems: items);
+
+  @override
+  Future<CartFeedData> updateQuantity(String itemId, int quantity) {
+    updateCalls++;
+    return updateCompleter.future;
+  }
 }
 
 class _PendingSessionNotifier extends AuthSessionNotifier {

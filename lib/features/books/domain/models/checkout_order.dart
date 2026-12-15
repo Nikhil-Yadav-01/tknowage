@@ -6,6 +6,11 @@ class CheckoutOrder {
   final String fullName;
   final String mobile;
   final String deliveryAddress;
+  final String? addressId;
+  final int paymentModeId;
+  final String? couponCode;
+  final double discountAmount;
+  final String? remarks;
   final String status;
   final DateTime placedAt;
   final String? paymentId;
@@ -19,6 +24,11 @@ class CheckoutOrder {
     required this.fullName,
     required this.mobile,
     required this.deliveryAddress,
+    this.addressId,
+    this.paymentModeId = 1,
+    this.couponCode,
+    this.discountAmount = 0.0,
+    this.remarks,
     this.status = 'Confirmed',
     required this.placedAt,
     this.paymentId,
@@ -36,6 +46,11 @@ class CheckoutOrder {
     String? fullName,
     String? mobile,
     String? deliveryAddress,
+    String? addressId,
+    int? paymentModeId,
+    String? couponCode,
+    double? discountAmount,
+    String? remarks,
     String? status,
     DateTime? placedAt,
     String? paymentId,
@@ -49,6 +64,11 @@ class CheckoutOrder {
       fullName: fullName ?? this.fullName,
       mobile: mobile ?? this.mobile,
       deliveryAddress: deliveryAddress ?? this.deliveryAddress,
+      addressId: addressId ?? this.addressId,
+      paymentModeId: paymentModeId ?? this.paymentModeId,
+      couponCode: couponCode ?? this.couponCode,
+      discountAmount: discountAmount ?? this.discountAmount,
+      remarks: remarks ?? this.remarks,
       status: status ?? this.status,
       placedAt: placedAt ?? this.placedAt,
       paymentId: paymentId ?? this.paymentId,
@@ -65,6 +85,11 @@ class CheckoutOrder {
       'fullName': fullName,
       'mobile': mobile,
       'deliveryAddress': deliveryAddress,
+      if (addressId != null) 'addressId': addressId,
+      'paymentModeId': paymentModeId,
+      if (couponCode != null) 'couponCode': couponCode,
+      if (discountAmount > 0) 'discountAmount': discountAmount,
+      if (remarks != null) 'remarks': remarks,
       'status': status,
       'placedAt': placedAt.toIso8601String(),
       'paymentId': paymentId,
@@ -81,6 +106,11 @@ class CheckoutOrder {
       fullName: json['fullName'] as String,
       mobile: json['mobile'] as String,
       deliveryAddress: json['deliveryAddress'] as String,
+      addressId: json['addressId'] as String?,
+      paymentModeId: (json['paymentModeId'] as num?)?.toInt() ?? 1,
+      couponCode: json['couponCode'] as String?,
+      discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0.0,
+      remarks: json['remarks'] as String?,
       status: json['status'] as String? ?? 'Confirmed',
       placedAt: DateTime.parse(json['placedAt'] as String),
       paymentId: json['paymentId'] as String?,

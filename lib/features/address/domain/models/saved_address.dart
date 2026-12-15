@@ -27,6 +27,7 @@ enum AddressType {
 /// Pure Dart entity representing a user's saved delivery/pickup address.
 class SavedAddress {
   final String id;
+  final String? addressUuid;
   final String title;
   final String address;
   final String distance;
@@ -43,6 +44,7 @@ class SavedAddress {
 
   const SavedAddress({
     required this.id,
+    this.addressUuid,
     required this.title,
     required this.address,
     required this.distance,
@@ -87,6 +89,7 @@ class SavedAddress {
 
   SavedAddress copyWith({
     String? id,
+    String? addressUuid,
     String? title,
     String? address,
     String? distance,
@@ -103,6 +106,7 @@ class SavedAddress {
   }) {
     return SavedAddress(
       id: id ?? this.id,
+      addressUuid: addressUuid ?? this.addressUuid,
       title: title ?? this.title,
       address: address ?? this.address,
       distance: distance ?? this.distance,
@@ -122,6 +126,7 @@ class SavedAddress {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      if (addressUuid != null) 'addressUuid': addressUuid,
       'title': title,
       'address': address,
       'distance': distance,
@@ -141,6 +146,7 @@ class SavedAddress {
   factory SavedAddress.fromJson(Map<String, dynamic> json) {
     return SavedAddress(
       id: json['id']?.toString() ?? '',
+      addressUuid: (json['addressUuid'] ?? json['addressId'])?.toString(),
       title: json['title'] as String? ?? '',
       address: json['address'] as String? ?? '',
       distance: json['distance'] as String? ?? 'Distance unavailable',
@@ -163,6 +169,7 @@ class SavedAddress {
       other is SavedAddress &&
           runtimeType == other.runtimeType &&
           id == other.id &&
+          addressUuid == other.addressUuid &&
           title == other.title &&
           address == other.address &&
           distance == other.distance &&
@@ -180,6 +187,7 @@ class SavedAddress {
   @override
   int get hashCode => Object.hash(
         id,
+        addressUuid,
         title,
         address,
         distance,

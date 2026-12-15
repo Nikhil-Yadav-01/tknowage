@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../features/auth/domain/models/otp_verification_state.dart';
 import '../../features/book_scanner/domain/models/scan_mode.dart';
 import '../../features/book_scanner/domain/models/scanned_book_order.dart';
+import '../../features/books/domain/models/checkout_order.dart';
 import '../../features/explore/presentation/widgets/search_models.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
 import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
@@ -145,6 +146,12 @@ class AppNavigator {
         isRental: isRental,
       );
 
+  static void toOrderSuccess(
+    BuildContext context, {
+    required CheckoutOrder order,
+  }) =>
+      service.toOrderSuccess(context, order: order);
+
   static void toSearchResults(
     BuildContext context, {
     required String initialQuery,
@@ -230,7 +237,9 @@ class AppNavigator {
         ifsc: ifsc,
       );
 
-  // Rentals & Returns Routes
+  // Rentals, Orders & Returns Routes
+  static void toMyOrders(BuildContext context) => service.toMyOrders(context);
+
   static void toRentalHistory(BuildContext context) =>
       service.toRentalHistory(context);
 

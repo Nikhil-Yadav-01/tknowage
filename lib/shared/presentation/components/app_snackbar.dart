@@ -57,16 +57,16 @@ class _AppSnackBarWidgetState extends State<AppSnackBarWidget>
     super.dispose();
   }
 
-  Color _getAccentColor() {
+  Color _getAccentColor(bool isDark) {
     switch (widget.type) {
       case AppSnackBarType.success:
-        return AppColors.success;
+        return isDark ? const Color(0xFF4ADE80) : AppColors.success;
       case AppSnackBarType.error:
-        return AppColors.error;
+        return isDark ? AppColors.errorDarkMode : AppColors.error;
       case AppSnackBarType.warning:
-        return AppColors.warning;
+        return isDark ? AppColors.warning : const Color(0xFFB45309);
       case AppSnackBarType.info:
-        return AppColors.primary;
+        return isDark ? AppColors.primaryDarkMode : AppColors.primary;
     }
   }
 
@@ -87,11 +87,14 @@ class _AppSnackBarWidgetState extends State<AppSnackBarWidget>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accentColor = _getAccentColor();
+    final accentColor = _getAccentColor(isDark);
     final iconData = _getIconData();
+    final hasTitle = widget.title != null && widget.title!.isNotEmpty;
 
-    final surfaceColor = (isDark ? const Color(0xFF1E293B) : Colors.white)
-        .withValues(alpha: 0.88);
+    final surfaceColor = (isDark
+            ? AppColors.surfaceContainerDark
+            : AppColors.surfaceLight)
+        .withValues(alpha: 0.96);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
@@ -169,12 +172,17 @@ class _AppSnackBarWidgetState extends State<AppSnackBarWidget>
                             widget.message,
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w400,
-                              color: isDark
-                                  ? AppColors.textSecondaryDark
-                                  : AppColors.textSecondaryLight,
+                              fontWeight:
+                                  hasTitle ? FontWeight.w400 : FontWeight.w500,
+                              color: hasTitle
+                                  ? (isDark
+                                      ? const Color(0xFFCBD5E1)
+                                      : AppColors.textSecondaryLight)
+                                  : (isDark
+                                      ? AppColors.textPrimaryDark
+                                      : AppColors.textPrimaryLight),
                             ),
-                            maxLines: 2,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],

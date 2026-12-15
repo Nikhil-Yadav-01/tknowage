@@ -9,6 +9,7 @@ import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../../book_scanner/domain/models/scan_mode.dart';
+import '../../book_scanner/presentation/widgets/book_scanner_launcher.dart';
 import 'providers/active_rental_controller.dart';
 import 'widgets/active_rental_book_header.dart';
 import 'widgets/active_rental_destination_card.dart';
@@ -129,8 +130,9 @@ class ActiveRentalDetailsScreen extends ConsumerWidget {
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                           onPressed: () async {
-                            final confirmed = await AppNavigator.toBookScanner(
+                            final confirmed = await BookScannerLauncher.open(
                               context,
+                              ref,
                               mode: BookScanMode.receive,
                               expectedOrderId: details.rentalId,
                               bookTitleHint: details.bookTitle,

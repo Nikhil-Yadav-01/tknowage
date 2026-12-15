@@ -71,32 +71,54 @@ class CartController
   }
 
   /// Updates quantity of an item in the cart.
+  ///
+  /// Serializes per-item updates and validates stock BEFORE mutating cart state
+  /// so rapid taps cannot push quantity past server stock.
   Future<bool> updateQuantity(String itemId, int quantity) async {
     final current = state.valueOrNull;
     if (current == null) return false;
     lastErrorMessage = null;
 
-    // Optimistic state calculation
-    final updatedItems = current.items
-        .map((item) {
-          if (item.id == itemId) {
-            return item.copyWith(quantity: quantity);
-          }
-          return item;
-        })
-        .where((item) => item.quantity > 0)
-        .toList();
+    if (current.isItemUpdating(itemId)) return false;
 
-    state = AsyncData(current.copyWith(items: updatedItems));
+    final targetIndex = current.items.indexWhere((i) => i.id == itemId);
+    if (targetIndex < 0) return false;
+    final target = current.items[targetIndex];
+    final stock = target.stockQuantity;
+    if (stock != null && quantity > target.quantity && quantity > stock) {
+      lastErrorMessage = stock <= 0
+          ? '"${target.title}" is currently out of stock.'
+          : 'Only $stock in stock for "${target.title}".';
+      return false;
+    }
+
+    // Mark item busy without optimistically exceeding confirmed server quantity.
+    state = AsyncData(
+      current.copyWith(updatingItemIds: {...current.updatingItemIds, itemId}),
+    );
 
     try {
       final updated =
           await ref.read(cartRepositoryProvider).updateQuantity(itemId, quantity);
-      state = AsyncData(updated);
+      final remainingBusy = current.updatingItemIds.difference({itemId});
+      state = AsyncData(updated.copyWith(updatingItemIds: remainingBusy));
       return true;
     } catch (e) {
       lastErrorMessage = AppFailure.from(e).message;
-      state = AsyncData(current);
+      final remainingBusy = {...current.updatingItemIds}..remove(itemId);
+      if (e is ValidationFailure) {
+        try {
+          final refreshed = await ref.read(cartRepositoryProvider).getCart(
+                initialTitle: arg.bookTitle,
+                initialPrice: arg.price > 0 ? arg.price : null,
+                isRental: arg.isRental,
+                author: arg.author,
+              );
+          state = AsyncData(refreshed.copyWith(updatingItemIds: remainingBusy));
+          return false;
+        } catch (_) {}
+      }
+      state = AsyncData(current.copyWith(updatingItemIds: remainingBusy));
       return false;
     }
   }
@@ -106,26 +128,24 @@ class CartController
     final current = state.valueOrNull;
     if (current == null) return false;
     lastErrorMessage = null;
+    if (current.isItemUpdating(itemId)) return false;
 
     final days = rentalDays > 0 ? rentalDays : 1;
-    final updatedItems = current.items.map((item) {
-      if (item.id == itemId) {
-        return item.copyWith(rentalDays: days);
-      }
-      return item;
-    }).toList();
-
-    state = AsyncData(current.copyWith(items: updatedItems));
+    state = AsyncData(
+      current.copyWith(updatingItemIds: {...current.updatingItemIds, itemId}),
+    );
 
     try {
       final updated = await ref
           .read(cartRepositoryProvider)
           .updateRentalDays(itemId, days);
-      state = AsyncData(updated);
+      final remainingBusy = {...current.updatingItemIds}..remove(itemId);
+      state = AsyncData(updated.copyWith(updatingItemIds: remainingBusy));
       return true;
     } catch (e) {
       lastErrorMessage = AppFailure.from(e).message;
-      state = AsyncData(current);
+      final remainingBusy = {...current.updatingItemIds}..remove(itemId);
+      state = AsyncData(current.copyWith(updatingItemIds: remainingBusy));
       return false;
     }
   }
@@ -135,19 +155,27 @@ class CartController
     final current = state.valueOrNull;
     if (current == null) return false;
     lastErrorMessage = null;
+    if (current.isItemUpdating(itemId)) return false;
 
     final updatedItems =
         current.items.where((item) => item.id != itemId).toList();
-    state = AsyncData(current.copyWith(items: updatedItems));
+    state = AsyncData(
+      current.copyWith(
+        items: updatedItems,
+        updatingItemIds: {...current.updatingItemIds, itemId},
+      ),
+    );
 
     try {
       final updated =
           await ref.read(cartRepositoryProvider).removeItem(itemId);
-      state = AsyncData(updated);
+      final remainingBusy = {...current.updatingItemIds}..remove(itemId);
+      state = AsyncData(updated.copyWith(updatingItemIds: remainingBusy));
       return true;
     } catch (e) {
       lastErrorMessage = AppFailure.from(e).message;
-      state = AsyncData(current);
+      final remainingBusy = {...current.updatingItemIds}..remove(itemId);
+      state = AsyncData(current.copyWith(updatingItemIds: remainingBusy));
       return false;
     }
   }

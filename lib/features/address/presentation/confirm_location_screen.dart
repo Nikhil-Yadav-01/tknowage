@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
@@ -28,20 +30,52 @@ class ConfirmLocationScreen extends ConsumerStatefulWidget {
 
 class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
   final _formKey = GlobalKey<FormState>();
+  final MapController _mapController = MapController();
+  double _zoom = 15.5;
   bool _redirectedGuest = false;
 
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _flatController = TextEditingController();
   final TextEditingController _floorController = TextEditingController();
   final TextEditingController _landmarkController = TextEditingController();
+  final TextEditingController _cityController = TextEditingController();
+  final TextEditingController _postalCodeController = TextEditingController();
 
   @override
   void dispose() {
+    _mapController.dispose();
     _searchController.dispose();
     _flatController.dispose();
     _floorController.dispose();
     _landmarkController.dispose();
+    _cityController.dispose();
+    _postalCodeController.dispose();
     super.dispose();
+  }
+
+  void _syncCityAndPostalControllers(
+    ConfirmLocationState? previous,
+    ConfirmLocationState next,
+  ) {
+    if (previous?.city != next.city) {
+      _cityController.text = next.city;
+    }
+    if (previous?.postalCode != next.postalCode) {
+      _postalCodeController.text = next.postalCode;
+    }
+  }
+
+  void _moveMapTo(double latitude, double longitude) {
+    double zoom = _zoom;
+    try {
+      zoom = _mapController.camera.zoom;
+      _mapController.move(LatLng(latitude, longitude), zoom);
+    } catch (_) {
+      // Map controller may not be attached yet in unit tests.
+    }
+    ref
+        .read(confirmLocationControllerProvider(widget.initialAddress).notifier)
+        .updateCoordinates(latitude, longitude);
   }
 
   Future<void> _saveAddress(ConfirmLocationState data) async {
@@ -50,9 +84,29 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
     final controller = ref.read(
       confirmLocationControllerProvider(widget.initialAddress).notifier,
     );
+
+    try {
+      final liveCenter = _mapController.camera.center;
+      if ((liveCenter.latitude - data.latitude).abs() > 0.00005 ||
+          (liveCenter.longitude - data.longitude).abs() > 0.00005) {
+        await controller.updateCoordinates(
+          liveCenter.latitude,
+          liveCenter.longitude,
+        );
+      }
+    } catch (_) {
+      // Map controller may not be initialized in synthetic widget tests.
+    }
+
     controller.updateFlat(_flatController.text);
     controller.updateFloor(_floorController.text);
     controller.updateLandmark(_landmarkController.text);
+    if (_cityController.text.trim().isNotEmpty) {
+      controller.updateCity(_cityController.text.trim());
+    }
+    if (_postalCodeController.text.trim().isNotEmpty) {
+      controller.updatePostalCode(_postalCodeController.text.trim());
+    }
 
     try {
       final result = await controller.submitAddress();
@@ -108,9 +162,19 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
       });
     }
 
+    ref.listen<AsyncValue<ConfirmLocationState>>(
+      confirmLocationControllerProvider(widget.initialAddress),
+      (previous, next) {
+        final data = next.valueOrNull;
+        if (data == null) return;
+        _syncCityAndPostalControllers(previous?.valueOrNull, data);
+      },
+    );
+
     final state =
         ref.watch(confirmLocationControllerProvider(widget.initialAddress));
     final screenHeight = MediaQuery.sizeOf(context).height;
+    final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
     final colors = context.colors;
 
     return Scaffold(
@@ -127,22 +191,35 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
               .refresh(),
           loading: const ConfirmLocationLoadingSkeleton(),
           builder: (data) {
-            return Stack(
-              children: [
-                ConfirmLocationMap(
-                  latitude: data.latitude,
-                  longitude: data.longitude,
-                  isSatellite: data.isSatelliteView,
-                  onCenterChanged: (lat, lng) {
-                    ref
-                        .read(
-                          confirmLocationControllerProvider(
-                            widget.initialAddress,
-                          ).notifier,
-                        )
-                        .updateCoordinates(lat, lng);
-                  },
-                ),
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final mapViewportHeight = constraints.maxHeight * 0.56;
+                return Stack(
+                  children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: mapViewportHeight,
+                      child: ConfirmLocationMap(
+                        latitude: data.latitude,
+                        longitude: data.longitude,
+                        zoom: _zoom,
+                        isSatellite: data.isSatelliteView,
+                        mapController: _mapController,
+                        onZoomChanged: (z) => _zoom = z,
+                        onTap: _moveMapTo,
+                        onCenterChanged: (lat, lng) {
+                          ref
+                              .read(
+                                confirmLocationControllerProvider(
+                                  widget.initialAddress,
+                                ).notifier,
+                              )
+                              .updateCoordinates(lat, lng);
+                        },
+                      ),
+                    ),
                 Positioned(
                   top: 0,
                   left: 0,
@@ -218,7 +295,12 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                       ),
                       child: ListView(
                         controller: scrollController,
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          12,
+                          20,
+                          32 + viewInsetsBottom,
+                        ),
                         children: [
                           Center(
                             child: Container(
@@ -255,6 +337,27 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                                         label: 'Floor (Optional)',
                                         hint: 'e.g. 4th',
                                         controller: _floorController,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: AddressFormField(
+                                        label: 'City',
+                                        hint: 'e.g. Bengaluru',
+                                        controller: _cityController,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: AddressFormField(
+                                        label: 'Postal Code',
+                                        hint: 'e.g. 560001',
+                                        controller: _postalCodeController,
                                       ),
                                     ),
                                   ],
@@ -300,6 +403,8 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                   },
                 ),
               ],
+            );
+              },
             );
           },
         ),

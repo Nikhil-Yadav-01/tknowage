@@ -17,6 +17,7 @@ import 'providers/cart_controller.dart';
 import 'widgets/cart_item_card.dart';
 import 'widgets/cart_loading_skeleton.dart';
 import 'widgets/cart_order_summary_card.dart';
+import 'widgets/cart_stock_banner.dart';
 
 class BookCartScreen extends ConsumerStatefulWidget {
   const BookCartScreen({
@@ -75,9 +76,10 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
     final notifier = ref.read(cartControllerProvider(_query).notifier);
     final ok = await notifier.updateQuantity(item.id, item.quantity + delta);
     if (!mounted || ok) return;
-    context.showErrorSnackBar(
-      notifier.lastErrorMessage ?? 'Failed to update quantity',
-    );
+    final err = notifier.lastErrorMessage;
+    if (err != null) {
+      context.showErrorSnackBar(err);
+    }
   }
 
   Future<void> _handleRentalDaysChange(CartItem item, int days) async {
@@ -159,25 +161,28 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
             ? CustomButton(
                 text:
                     '${AppStrings.proceedToCheckout} (${cart.formattedTotal})',
-                onPressed: () {
-                  if (!canCheckout) {
-                    showVerificationRequiredDialog(
-                      context,
-                      user: authUser,
-                      actionLabel: 'place an order',
-                    );
-                    return;
-                  }
-                  final summaryTitle = cart.items.length > 1
-                      ? '${cart.items.first.title} + ${cart.items.length - 1} more'
-                      : cart.items.first.title;
-                  AppNavigator.toBookCheckout(
-                    context,
-                    bookTitle: summaryTitle,
-                    total: cart.total,
-                    isRental: cart.items.any((i) => i.isRental),
-                  );
-                },
+                isEnabled: !cart.hasStockIssue,
+                onPressed: cart.hasStockIssue
+                    ? null
+                    : () {
+                        if (!canCheckout) {
+                          showVerificationRequiredDialog(
+                            context,
+                            user: authUser,
+                            actionLabel: 'place an order',
+                          );
+                          return;
+                        }
+                        final summaryTitle = cart.items.length > 1
+                            ? '${cart.items.first.title} + ${cart.items.length - 1} more'
+                            : cart.items.first.title;
+                        AppNavigator.toBookCheckout(
+                          context,
+                          bookTitle: summaryTitle,
+                          total: cart.total,
+                          isRental: cart.items.any((i) => i.isRental),
+                        );
+                      },
               )
             : null,
         orElse: () => null,
@@ -232,10 +237,15 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
                   ),
                 ],
               ),
+              if (cart.hasStockIssue) ...[
+                const SizedBox(height: 16),
+                CartStockBanner(cart: cart),
+              ],
               const SizedBox(height: 20),
               ...cart.items.map(
                 (item) => CartItemCard(
                   item: item,
+                  isUpdating: cart.isItemUpdating(item.id),
                   onQuantityChanged: (delta) =>
                       _handleQuantityChange(item, delta),
                   onRentalDaysChanged: (days) =>

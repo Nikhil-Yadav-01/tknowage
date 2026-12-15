@@ -85,4 +85,18 @@ class AppFormatters {
     if (text.isEmpty) return text;
     return text[0].toUpperCase() + text.substring(1);
   }
+
+  /// Replaces question-mark-corrupted encoding strings (e.g. `"???????"`) with [fallback].
+  static String? sanitizeCorruptedText(
+    String? raw, {
+    String fallback = 'Unavailable',
+  }) {
+    final trimmed = raw?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    if ((trimmed.contains('?') || trimmed.contains('\uFFFD')) &&
+        trimmed.replaceAll(RegExp(r'[\s?\uFFFD\-_.,:;!/\\|]+'), '').isEmpty) {
+      return fallback;
+    }
+    return trimmed;
+  }
 }

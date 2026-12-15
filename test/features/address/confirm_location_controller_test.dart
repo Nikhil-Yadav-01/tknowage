@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/errors/app_failure.dart';
@@ -17,6 +19,10 @@ class _MockLocationService implements LocationService {
     addressLine: 'MG Road, Bengaluru, Karnataka',
   );
 
+  bool failReverseGeocode = false;
+  Future<LocationFetchResult> Function(double latitude, double longitude)?
+      onReverseGeocode;
+
   @override
   Future<LocationFetchResult> fetchCurrentLocation() async => liveResult;
 
@@ -24,13 +30,24 @@ class _MockLocationService implements LocationService {
   Future<LocationFetchResult> reverseGeocode(
     double latitude,
     double longitude,
-  ) async =>
-      LocationFetchResult(
-        status: LocationFetchStatus.success,
+  ) async {
+    if (onReverseGeocode != null) {
+      return onReverseGeocode!(latitude, longitude);
+    }
+    if (failReverseGeocode) {
+      return LocationFetchResult(
+        status: LocationFetchStatus.coordinatesUnavailable,
         latitude: latitude,
         longitude: longitude,
-        addressLine: 'Indiranagar, Bengaluru ($latitude, $longitude)',
       );
+    }
+    return LocationFetchResult(
+      status: LocationFetchStatus.success,
+      latitude: latitude,
+      longitude: longitude,
+      addressLine: 'Indiranagar, Bengaluru ($latitude, $longitude)',
+    );
+  }
 
   @override
   Future<LocationFetchResult?> searchAddress(String query) async {
@@ -224,6 +241,76 @@ void main() {
         container.read(confirmLocationControllerProvider(null)).value!.selectedLabel,
         'Home',
       );
+    });
+
+    test(
+        'updateCoordinates replaces stale initial address with coordinate label when reverseGeocode fails',
+        () async {
+      await container.read(confirmLocationControllerProvider(null).future);
+      final controller =
+          container.read(confirmLocationControllerProvider(null).notifier);
+
+      controller.updateCity('Old City');
+      controller.updatePostalCode('111111');
+      locationService.failReverseGeocode = true;
+
+      await controller.updateCoordinates(26.8467, 80.9462);
+      final state = container.read(confirmLocationControllerProvider(null)).value!;
+      expect(state.latitude, 26.8467);
+      expect(state.longitude, 80.9462);
+      expect(state.selectedAddress, 'Selected location (26.8467, 80.9462)');
+      expect(state.selectedAddress, isNot(contains('452 East 57th Street')));
+      expect(state.city, isEmpty);
+      expect(state.postalCode, isEmpty);
+    });
+
+    test('updateCoordinates ignores out-of-order delayed reverseGeocode results',
+        () async {
+      await container.read(confirmLocationControllerProvider(null).future);
+      final controller =
+          container.read(confirmLocationControllerProvider(null).notifier);
+
+      final firstCompleter = Completer<LocationFetchResult>();
+      final secondCompleter = Completer<LocationFetchResult>();
+      int calls = 0;
+      locationService.onReverseGeocode = (lat, lng) {
+        calls++;
+        return calls == 1 ? firstCompleter.future : secondCompleter.future;
+      };
+
+      final f1 = controller.updateCoordinates(28.6139, 77.2090);
+      final f2 = controller.updateCoordinates(19.0760, 72.8777);
+
+      secondCompleter.complete(
+        const LocationFetchResult(
+          status: LocationFetchStatus.success,
+          latitude: 19.0760,
+          longitude: 72.8777,
+          city: 'Mumbai',
+          pincode: '400001',
+          addressLine: 'Colaba, Mumbai',
+        ),
+      );
+      await f2;
+
+      firstCompleter.complete(
+        const LocationFetchResult(
+          status: LocationFetchStatus.success,
+          latitude: 28.6139,
+          longitude: 77.2090,
+          city: 'New Delhi',
+          pincode: '110001',
+          addressLine: 'Connaught Place, New Delhi',
+        ),
+      );
+      await f1;
+
+      final state = container.read(confirmLocationControllerProvider(null)).value!;
+      expect(state.latitude, 19.0760);
+      expect(state.longitude, 72.8777);
+      expect(state.selectedAddress, 'Colaba, Mumbai');
+      expect(state.city, 'Mumbai');
+      expect(state.postalCode, '400001');
     });
   });
 }

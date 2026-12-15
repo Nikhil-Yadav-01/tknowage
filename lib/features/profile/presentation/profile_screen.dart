@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_links.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+// import '../../../core/utils/external_link_service.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
+import '../../../shared/presentation/components/support_legal_sheet.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import '../../auth/domain/models/verification_progress.dart';
 import '../../auth/domain/policies/verification_policy.dart';
@@ -42,11 +45,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       context,
       initialName: user.name,
       initialEmail: user.email,
-      onSave: (name, email) async {
+      initialProfileImageUrl: user.profileImageUrl,
+      onSave: (
+        name,
+        email, {
+        imageUpload,
+        removeProfileImage = false,
+      }) async {
         try {
-          await ref
-              .read(profileControllerProvider.notifier)
-              .updateProfile(name: name, email: email);
+          await ref.read(profileControllerProvider.notifier).updateProfile(
+                name: name,
+                email: email,
+                imageUpload: imageUpload,
+                removeProfileImage: removeProfileImage,
+              );
           if (!mounted) return;
           context.showSuccessSnackBar('Profile updated');
         } catch (e) {
@@ -54,6 +66,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           context.showErrorSnackBar(AppFailure.from(e).message);
           rethrow;
         }
+      },
+    );
+  }
+
+  void _openChangePassword() {
+    showChangePasswordSheet(
+      context,
+      onSubmit: ({
+        required String currentPassword,
+        required String newPassword,
+        required String confirmPassword,
+      }) async {
+        await ref.read(profileControllerProvider.notifier).changePassword(
+              currentPassword: currentPassword,
+              newPassword: newPassword,
+              confirmPassword: confirmPassword,
+            );
       },
     );
   }
@@ -92,6 +121,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 profileImage: user.profileImageUrl,
                 name: user.name,
                 membershipStatus: user.membershipStatus,
+                roleName: user.roleName,
+                mobile: user.mobile,
                 onEditProfile: () => _openEditProfile(user),
               ),
                   const SizedBox(height: 28),
@@ -112,6 +143,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         title: 'Personal Information',
                         onTap: () => _openEditProfile(user),
                       ),
+                      ProfileSettingsTile(
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Change Password',
+                        subtitle: 'Update your login password',
+                        onTap: _openChangePassword,
+                      ),
+                      ProfileSettingsTile(
+                        icon: Icons.card_giftcard_outlined,
+                        title: 'My Referrals & Rewards',
+                        subtitle: user.referralCode.trim().isNotEmpty
+                            ? 'Invite code: ${user.referralCode}'
+                            : 'Invite friends & earn rewards',
+                        onTap: () => showReferralSheet(context),
+                      ),
+                      if (user.isBusinessRole)
+                        ProfileSettingsTile(
+                          icon: Icons.receipt_long_outlined,
+                          title: 'Business & GST Billing',
+                          subtitle: 'Manage GSTIN, PAN & billing details',
+                          onTap: () => showBillingProfileSheet(context),
+                        ),
                       ProfileSettingsTile(
                         icon: Icons.workspace_premium_outlined,
                         title: 'Membership & Reading Perks',
@@ -141,6 +193,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             title: 'My KYC Status',
                             subtitle: subtitle,
                             subtitleIcon: subtitleIcon,
+                            highlightSubtitle: true,
                             onTap: () => AppNavigator.toKycStatus(context),
                           );
                         },
@@ -159,6 +212,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           bookTitle: '',
                           price: 0.0,
                         ),
+                      ),
+                      ProfileSettingsTile(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'My Orders',
+                        subtitle: 'Purchases, rentals & memberships',
+                        onTap: () => AppNavigator.toMyOrders(context),
                       ),
                       ProfileSettingsTile(
                         icon: Icons.menu_book_outlined,
@@ -198,10 +257,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ProfileSettingsTile(
                         icon: Icons.help_outline_rounded,
                         title: 'Help & Support',
+                        subtitle:
+                            '${AppLinks.helplineDisplay} • ${AppLinks.supportEmail}',
                         neutralIcon: true,
-                        onTap: () {
-                          _showMessage('Opening Help & Support');
-                        },
+                        onTap: () => showSupportLegalSheet(context, ref),
                       ),
                       ProfileSettingsTile(
                         icon: Icons.logout_rounded,
@@ -212,6 +271,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ],
                   ),
+                  // Hidden for now — accessible from Preferences -> Help & Support sheet.
+                  // const SizedBox(height: 20),
+                  // ProfileSettingsSection(
+                  //   title: 'About & Legal',
+                  //   children: [
+                  //     ProfileSettingsTile(
+                  //       icon: Icons.info_outline_rounded,
+                  //       title: 'About Us',
+                  //       neutralIcon: true,
+                  //       onTap: () => ref
+                  //           .read(externalLinkServiceProvider)
+                  //           .openUrl(AppLinks.aboutUsUrl),
+                  //     ),
+                  //     ProfileSettingsTile(
+                  //       icon: Icons.support_agent_outlined,
+                  //       title: 'Contact Us',
+                  //       neutralIcon: true,
+                  //       onTap: () => ref
+                  //           .read(externalLinkServiceProvider)
+                  //           .openUrl(AppLinks.contactUrl),
+                  //     ),
+                  //     ProfileSettingsTile(
+                  //       icon: Icons.privacy_tip_outlined,
+                  //       title: 'Privacy Policy',
+                  //       neutralIcon: true,
+                  //       onTap: () => ref
+                  //           .read(externalLinkServiceProvider)
+                  //           .openUrl(AppLinks.privacyPolicyUrl),
+                  //     ),
+                  //     ProfileSettingsTile(
+                  //       icon: Icons.description_outlined,
+                  //       title: 'Terms of Service',
+                  //       neutralIcon: true,
+                  //       onTap: () => ref
+                  //           .read(externalLinkServiceProvider)
+                  //           .openUrl(AppLinks.termsUrl),
+                  //     ),
+                  //   ],
+                  // ),
                   const SizedBox(height: 24),
                   Text(
                     'T9A Book Rentals \u2022 Version 1.0.2',

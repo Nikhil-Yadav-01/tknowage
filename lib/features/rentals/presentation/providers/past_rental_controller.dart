@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../books/presentation/providers/cart_controller.dart';
 import '../../data/repositories/rentals_repository_provider.dart';
 import '../../domain/models/past_rental_details.dart';
 import '../../domain/repositories/rentals_repository.dart';
@@ -76,6 +77,7 @@ class PastRentalController
       listingId: listingId,
       bookTitle: title,
     );
+    ref.invalidate(cartControllerProvider);
   }
 
   /// Submits rating and review.

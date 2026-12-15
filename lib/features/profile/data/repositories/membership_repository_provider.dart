@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../auth/presentation/providers/auth_session_provider.dart';
+import '../../../wallet/data/repositories/razorpay_repository_provider.dart';
 import '../../data/dto/membership_dtos.dart';
 import '../../domain/repositories/membership_repository.dart';
 import 'http_membership_repository.dart';
@@ -12,10 +13,17 @@ import 'http_membership_repository.dart';
 final membershipRepositoryProvider = Provider<MembershipRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   final session = ref.watch(authSessionProvider);
+  final razorpayGateway = ref.watch(razorpayGatewayProvider);
 
   return HttpMembershipRepository(
     apiClient,
     isGuestSession: () => session.isGuestSession,
+    razorpayGateway: razorpayGateway,
+    customerDetails: () => (
+      name: session.user?.name,
+      email: session.user?.email,
+      phone: session.user?.phoneNumber,
+    ),
   );
 });
 

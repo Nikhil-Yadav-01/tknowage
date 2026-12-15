@@ -202,7 +202,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
   }
 
   @override
-  Future<void> addToCart(
+  Future<bool> addToCart(
     String bookId, {
     required bool isRental,
     int? listingId,
@@ -216,6 +216,7 @@ class MockBookDetailsRepository implements BookDetailsRepository {
     if (shouldThrow) {
       throw const ServerFailure('Failed to add book to cart.');
     }
+    return true;
   }
 
   @override

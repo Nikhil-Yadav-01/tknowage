@@ -370,5 +370,78 @@ void main() {
         );
       },
     );
+
+    test(
+      'moveWishlistToCart skips cartAdd if matching mode is already in cart and blocks opposite mode at max stock',
+      () async {
+        apiClient.setAuthToken('jwt_user_123');
+        adapter.on(
+          ApiEndpoints.bookDetails(701),
+          body: {
+            'statusCode': 200,
+            'data': {
+              'book': {'listingId': 701, 'title': 'Wish Book', 'stockQuantity': 1},
+            },
+          },
+        );
+        adapter.on(
+          ApiEndpoints.cartGet,
+          body: {
+            'statusCode': 200,
+            'data': [
+              {
+                'id': 20,
+                'listingId': 701,
+                'title': 'Wish Book',
+                'quantity': 1,
+                'transactionTypeId': 2,
+                'rentDays': 7,
+                'price': 15,
+              },
+            ],
+          },
+        );
+        adapter.on(ApiEndpoints.cartAdd, body: {'statusCode': 200});
+
+        final repo = HttpMyBooksRepository(
+          apiClient,
+          isGuestSession: () => false,
+        );
+
+        await repo.moveWishlistToCart(
+          const WishlistBook(
+            listingId: 701,
+            title: 'Wish Book',
+            author: 'Author',
+            listingTypeId: 2,
+            rentPrice: '₹15/day',
+            imageUrl: '',
+          ),
+        );
+        expect(
+          adapter.requests.any((r) => r.path == ApiEndpoints.cartAdd),
+          isFalse,
+        );
+
+        await expectLater(
+          repo.moveWishlistToCart(
+            const WishlistBook(
+              listingId: 701,
+              title: 'Wish Book',
+              author: 'Author',
+              listingTypeId: 1,
+              rentPrice: '₹0/day',
+              buyPrice: 299.0,
+              imageUrl: '',
+            ),
+          ),
+          throwsA(isA<ValidationFailure>()),
+        );
+        expect(
+          adapter.requests.any((r) => r.path == ApiEndpoints.cartAdd),
+          isFalse,
+        );
+      },
+    );
   });
 }

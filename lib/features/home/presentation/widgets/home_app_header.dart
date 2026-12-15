@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 /// Leading circular avatar and optional membership tier badge for [HomeScreen].
@@ -18,7 +19,7 @@ class HomeHeaderLeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final cleanUrl = imageUrl?.trim() ?? '';
+    final cleanUrl = ApiEndpoints.resolveMediaUrl(imageUrl);
     final hasNetworkImage =
         cleanUrl.startsWith('http://') || cleanUrl.startsWith('https://');
     final cleanBadge = badgeLabel?.trim() ?? '';

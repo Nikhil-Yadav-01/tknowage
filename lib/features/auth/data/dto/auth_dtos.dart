@@ -1,3 +1,4 @@
+import '../../../../core/network/api_endpoints.dart';
 import '../../domain/models/auth_role.dart';
 import '../../domain/models/auth_user.dart';
 import '../../domain/models/referral_check_result.dart';
@@ -93,6 +94,7 @@ class AuthResponseDto {
   final ServerKycStatus serverKycStatus;
   final String? kycRemark;
   final bool? hasBankDetails;
+  final String? referralCode;
 
   const AuthResponseDto({
     this.token,
@@ -110,6 +112,7 @@ class AuthResponseDto {
     this.serverKycStatus = ServerKycStatus.notSubmitted,
     this.kycRemark,
     this.hasBankDetails,
+    this.referralCode,
   });
 
   factory AuthResponseDto.fromJson(Map<String, dynamic> json) {
@@ -190,6 +193,7 @@ class AuthResponseDto {
       serverKycStatus: kycStatus,
       kycRemark: kycRemark,
       hasBankDetails: bankUpdated,
+      referralCode: (src['ReferralCode'] ?? src['referralCode'])?.toString(),
     );
   }
 
@@ -285,6 +289,11 @@ class AuthResponseDto {
       kycRemark: kycRemark,
     );
 
+    final cleanProfileImg = profileImageUrl?.trim() ?? '';
+    final resolvedProfileImage = cleanProfileImg.isNotEmpty
+        ? ApiEndpoints.resolveMediaUrl(cleanProfileImg)
+        : null;
+
     return AuthUser(
       id: (userId != null && userId!.isNotEmpty) ? userId! : fallbackId,
       name: (name != null && name!.isNotEmpty) ? name! : fallbackName,
@@ -294,7 +303,7 @@ class AuthResponseDto {
       token: token,
       roleId: roleId,
       roleName: roleName,
-      profileImageUrl: profileImageUrl,
+      profileImageUrl: resolvedProfileImage,
       isEmailVerified: isEmailVerified,
       isPhoneVerified: isPhoneVerified,
       isKycVerified: isKycVerified,
@@ -361,19 +370,23 @@ class UpdateProfileRequestDto {
   final String mobile;
   final String email;
   final String? profileImage;
+  final bool clearProfileImage;
 
   const UpdateProfileRequestDto({
     required this.name,
     required this.mobile,
     required this.email,
     this.profileImage,
+    this.clearProfileImage = false,
   });
 
   Map<String, dynamic> toJson() => {
         'name': name,
         'mobile': mobile,
         'email': email,
-        if (profileImage != null && profileImage!.isNotEmpty)
+        if (clearProfileImage)
+          'profileImage': null
+        else if (profileImage != null && profileImage!.isNotEmpty)
           'profileImage': profileImage,
       };
 }

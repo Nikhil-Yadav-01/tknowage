@@ -22,7 +22,6 @@ class AppBottomNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final themeColors = context.appThemeColors;
     final isDark = context.theme.brightness == Brightness.dark;
 
@@ -38,9 +37,9 @@ class AppBottomNavigationBar extends StatelessWidget {
             height: AppSizes.bottomNavBarHeight,
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             decoration: BoxDecoration(
-              color: themeColors.glassSurface,
+              color: themeColors.navBarSurface,
               border: Border(
-                top: BorderSide(color: colors.outlineVariant.withAlpha(80)),
+                top: BorderSide(color: themeColors.navBarBorder),
               ),
               boxShadow: [
                 BoxShadow(
@@ -103,8 +102,9 @@ class AppBottomNavigationBar extends StatelessWidget {
     required String label,
   }) {
     final colors = context.colors;
+    final themeColors = context.appThemeColors;
     final bool isSelected = selectedItem == item;
-    final Color selectedText = colors.primary;
+    final Color selectedText = themeColors.navActiveForeground;
     final Color unselectedText = colors.onSurfaceVariant;
 
     return Expanded(
@@ -123,13 +123,8 @@ class AppBottomNavigationBar extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 2),
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
               decoration: BoxDecoration(
-                color: isSelected
-                    ? colors.primaryContainer.withAlpha(90)
-                    : Colors.transparent,
+                color: isSelected ? themeColors.navActivePill : Colors.transparent,
                 borderRadius: BorderRadius.circular(30),
-                border: isSelected
-                    ? Border.all(color: colors.primary.withAlpha(20))
-                    : null,
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

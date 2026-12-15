@@ -171,15 +171,18 @@ class BookOrderOptionsCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      isRental && canRent
-                          ? 'Rental ($rentDays days × $quantity)'
-                          : 'Purchase ($quantity copy${quantity > 1 ? 's' : ''})',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 13,
+                    Expanded(
+                      child: Text(
+                        isRental && canRent
+                            ? 'Rental ($rentDays days × $quantity)'
+                            : 'Purchase ($quantity copy${quantity > 1 ? 's' : ''})',
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       AppFormatters.rupee(baseSubtotal),
                       style: TextStyle(
@@ -195,13 +198,16 @@ class BookOrderOptionsCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Refundable Security Deposit',
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 13,
+                      Expanded(
+                        child: Text(
+                          'Refundable Security Deposit',
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         AppFormatters.rupee(depositTotal),
                         style: TextStyle(
@@ -220,14 +226,17 @@ class BookOrderOptionsCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Estimated Total',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Text(
+                        'Estimated Total',
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       AppFormatters.rupee(estimatedTotal),
                       style: TextStyle(

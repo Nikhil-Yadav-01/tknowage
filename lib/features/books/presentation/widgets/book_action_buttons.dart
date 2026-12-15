@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/app_formatters.dart';
-import '../../../../core/utils/context_extensions.dart';
+import 'book_action_button_parts.dart';
 import 'book_details_models.dart';
+
+/// Controls whether [BookActionButtons] renders full-text responsive page
+/// controls or compact icons-only controls for the scrolled bottom bar.
+enum BookActionLayoutMode { inline, compactIcons }
 
 class BookActionButtons extends StatelessWidget {
   final double buyPrice;
@@ -16,6 +20,7 @@ class BookActionButtons extends StatelessWidget {
   final bool isAddingToCart;
   final bool isBuying;
   final bool isRenting;
+  final BookActionLayoutMode layoutMode;
   final ValueChanged<BookAction> onAction;
 
   const BookActionButtons({
@@ -32,34 +37,17 @@ class BookActionButtons extends StatelessWidget {
     required this.isAddingToCart,
     required this.isBuying,
     required this.isRenting,
+    this.layoutMode = BookActionLayoutMode.inline,
     required this.onAction,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final bool busy = isAddingToCart || isBuying || isRenting;
-
     if (!isInStock || (!isRentable && !isPurchasable)) {
-      return SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: ElevatedButton.icon(
-          onPressed: null,
-          icon: const Icon(Icons.inventory_2_outlined, size: 18),
-          label: Text(
-            !isInStock ? 'Currently Out of Stock' : 'Unavailable for Order',
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          style: ElevatedButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
-      );
+      return OutOfStockBannerButton(isInStock: isInStock);
     }
 
+    final bool busy = isAddingToCart || isBuying || isRenting;
     final bool effectiveRental =
         isRentable && (!isPurchasable || selectedIsRental);
     final double activeTotal = effectiveRental
@@ -69,259 +57,142 @@ class BookActionButtons extends StatelessWidget {
         ? 'Rent $rentDays days · Qty $quantity · ${AppFormatters.rupee(activeTotal)}'
         : 'Buy Qty $quantity · ${AppFormatters.rupee(activeTotal)}';
 
+    final cartBtn = _buildTile(
+      action: BookAction.cart,
+      label: BookActionLabels.cartLabel(),
+      isPrimary: false,
+      isNeutralOutline: true,
+      isLoading: isAddingToCart,
+      busy: busy,
+    );
+    final buyBtn = isPurchasable
+        ? _buildTile(
+            action: BookAction.buy,
+            label: BookActionLabels.buyLabel(buyPrice * quantity),
+            isPrimary: !effectiveRental,
+            isLoading: isBuying,
+            busy: busy,
+          )
+        : null;
+    final rentBtn = isRentable
+        ? _buildTile(
+            action: BookAction.rent,
+            label: BookActionLabels.rentLabel(rentPrice, rentDays),
+            isPrimary: effectiveRental,
+            isLoading: isRenting,
+            busy: busy,
+          )
+        : null;
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = MediaQuery.sizeOf(context).width >= 760;
+        final double width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final bool isDesktop = width >= 760;
 
+        if (layoutMode == BookActionLayoutMode.compactIcons) {
+          return _buildCompactBar(isDesktop, summaryText, cartBtn, buyBtn, rentBtn);
+        }
+        if (width < 460) {
+          return _buildCompactPhoneInline(effectiveRental, cartBtn, buyBtn, rentBtn);
+        }
         return Row(
-          mainAxisSize: MainAxisSize.max,
           children: [
             if (isDesktop) ...[
               Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'SELECTED OPTION',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 10,
-                        letterSpacing: 1.3,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      summaryText,
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
+                flex: 4,
+                child: BookSelectedOptionSummary(summaryText: summaryText),
               ),
               const SizedBox(width: 18),
             ],
-            SizedBox(
-              width: 62,
-              height: 52,
-              child: OutlinedButton(
-                onPressed: busy ? null : () => onAction(BookAction.cart),
-                style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  side: BorderSide(
-                    color: colors.outlineVariant.withValues(alpha: 0.65),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: isAddingToCart
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: colors.primary,
-                        ),
-                      )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_shopping_cart_rounded,
-                            size: 20,
-                            color: colors.primary,
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            'ADD',
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-            if (isPurchasable) ...[
+            Expanded(flex: 3, child: cartBtn),
+            if (buyBtn != null) ...[
               const SizedBox(width: 10),
-              Expanded(
-                flex: isRentable && effectiveRental ? 1 : 2,
-                child: SizedBox(
-                  height: 52,
-                  child: effectiveRental && isRentable
-                      ? OutlinedButton(
-                          onPressed:
-                              busy ? null : () => onAction(BookAction.buy),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: colors.primary,
-                            side: BorderSide(color: colors.primary),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: _BuyButtonContent(
-                            isLoading: isBuying,
-                            price: buyPrice * quantity,
-                            loaderColor: colors.primary,
-                          ),
-                        )
-                      : ElevatedButton(
-                          onPressed:
-                              busy ? null : () => onAction(BookAction.buy),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: colors.primary,
-                            foregroundColor: colors.onPrimary,
-                            elevation: 4,
-                            shadowColor: colors.primary.withValues(alpha: 0.3),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: _BuyButtonContent(
-                            isLoading: isBuying,
-                            price: buyPrice * quantity,
-                            loaderColor: colors.onPrimary,
-                          ),
-                        ),
-                ),
-              ),
+              Expanded(flex: isDesktop ? 3 : 4, child: buyBtn),
             ],
-            if (isRentable) ...[
+            if (rentBtn != null) ...[
               const SizedBox(width: 10),
-              Expanded(
-                flex: effectiveRental || !isPurchasable ? 2 : 1,
-                child: SizedBox(
-                  height: 52,
-                  child: !effectiveRental && isPurchasable
-                      ? OutlinedButton(
-                          onPressed:
-                              busy ? null : () => onAction(BookAction.rent),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: colors.primary,
-                            side: BorderSide(color: colors.primary),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: _RentButtonContent(
-                            isLoading: isRenting,
-                            rentPrice: rentPrice,
-                            rentDays: rentDays,
-                            loaderColor: colors.primary,
-                          ),
-                        )
-                      : ElevatedButton(
-                          onPressed:
-                              busy ? null : () => onAction(BookAction.rent),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: colors.primary,
-                            foregroundColor: colors.onPrimary,
-                            disabledBackgroundColor: colors.primary.withValues(
-                              alpha: 0.6,
-                            ),
-                            elevation: 6,
-                            shadowColor: colors.primary.withValues(alpha: 0.3),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: _RentButtonContent(
-                            isLoading: isRenting,
-                            rentPrice: rentPrice,
-                            rentDays: rentDays,
-                            loaderColor: colors.onPrimary,
-                          ),
-                        ),
-                ),
-              ),
+              Expanded(flex: isDesktop ? 3 : 4, child: rentBtn),
             ],
           ],
         );
       },
     );
   }
-}
 
-class _BuyButtonContent extends StatelessWidget {
-  final bool isLoading;
-  final double price;
-  final Color loaderColor;
-
-  const _BuyButtonContent({
-    required this.isLoading,
-    required this.price,
-    required this.loaderColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (isLoading) {
-      return SizedBox(
-        width: 19,
-        height: 19,
-        child: CircularProgressIndicator(strokeWidth: 2, color: loaderColor),
-      );
-    }
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        'Buy @ ${AppFormatters.rupee(price)}',
-        maxLines: 1,
-        style: const TextStyle(fontWeight: FontWeight.w700),
-      ),
+  Widget _buildTile({
+    required BookAction action,
+    required String label,
+    required bool isPrimary,
+    bool isNeutralOutline = false,
+    required bool isLoading,
+    required bool busy,
+  }) {
+    final bool iconOnly = layoutMode == BookActionLayoutMode.compactIcons;
+    return BookActionButtonTile(
+      icon: BookActionLabels.iconFor(action, isPrimary: isPrimary),
+      label: label,
+      semanticLabel: label,
+      isPrimary: isPrimary,
+      isNeutralOutline: isNeutralOutline,
+      isLoading: isLoading,
+      busy: busy,
+      iconOnly: iconOnly,
+      height: iconOnly ? 50 : 52,
+      onPressed: () => onAction(action),
     );
   }
-}
 
-class _RentButtonContent extends StatelessWidget {
-  final bool isLoading;
-  final double rentPrice;
-  final int rentDays;
-  final Color loaderColor;
+  Widget _buildCompactPhoneInline(
+    bool effectiveRental,
+    Widget cartBtn,
+    Widget? buyBtn,
+    Widget? rentBtn,
+  ) {
+    final primaryBtn = effectiveRental ? (rentBtn ?? buyBtn!) : (buyBtn ?? rentBtn!);
+    final secondaryBtn = (buyBtn != null && rentBtn != null)
+        ? (effectiveRental ? buyBtn : rentBtn)
+        : null;
 
-  const _RentButtonContent({
-    required this.isLoading,
-    required this.rentPrice,
-    required this.rentDays,
-    required this.loaderColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (isLoading) {
-      return SizedBox(
-        width: 19,
-        height: 19,
-        child: CircularProgressIndicator(strokeWidth: 2, color: loaderColor),
-      );
-    }
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.auto_stories_rounded, size: 19),
-        const SizedBox(width: 6),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              'Rent $rentDays d @ ${AppFormatters.rupee(rentPrice)}/d',
-              maxLines: 1,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
+        primaryBtn,
+        const SizedBox(height: 10),
+        if (secondaryBtn != null)
+          Row(
+            children: [
+              Expanded(child: cartBtn),
+              const SizedBox(width: 10),
+              Expanded(child: secondaryBtn),
+            ],
+          )
+        else
+          cartBtn,
+      ],
+    );
+  }
+
+  Widget _buildCompactBar(
+    bool isDesktop,
+    String summaryText,
+    Widget cartBtn,
+    Widget? buyBtn,
+    Widget? rentBtn,
+  ) {
+    Widget slot(Widget child, double w) =>
+        isDesktop ? SizedBox(width: w, child: child) : Expanded(child: child);
+
+    return Row(
+      children: [
+        if (isDesktop) ...[
+          Expanded(child: BookSelectedOptionSummary(summaryText: summaryText)),
+          const SizedBox(width: 18),
+        ],
+        slot(cartBtn, 64),
+        if (buyBtn != null) ...[const SizedBox(width: 10), slot(buyBtn, 76)],
+        if (rentBtn != null) ...[const SizedBox(width: 10), slot(rentBtn, 76)],
       ],
     );
   }

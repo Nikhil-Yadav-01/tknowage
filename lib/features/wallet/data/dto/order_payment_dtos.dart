@@ -32,9 +32,13 @@ class CreateOrderResponseDto {
   });
 
   factory CreateOrderResponseDto.fromJson(Map<String, dynamic> json) {
+    final rawOrderNo =
+        json['orderNo'] ?? json['orderNumber'] ?? json['orderId'] ?? '';
     return CreateOrderResponseDto(
-      orderNo: json['orderNo'] as String? ?? '',
-      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
+      orderNo: rawOrderNo.toString().trim(),
+      totalAmount: _parseDouble(
+        json['totalAmount'] ?? json['payableAmount'] ?? json['amount'],
+      ),
     );
   }
 }
@@ -52,20 +56,33 @@ class RazorpayOrderResponseDto {
   final String razorpayOrderId;
   final int amountInSubunits; // amount in paise
   final String currency;
+  final String? keyId;
 
   const RazorpayOrderResponseDto({
     required this.orderNo,
     required this.razorpayOrderId,
     required this.amountInSubunits,
     this.currency = 'INR',
+    this.keyId,
   });
 
   factory RazorpayOrderResponseDto.fromJson(Map<String, dynamic> json) {
+    final rawKey = json['keyId'] ??
+        json['key'] ??
+        json['razorpayKey'] ??
+        json['razorpayKeyId'];
+    final keyStr = rawKey?.toString().trim() ?? '';
     return RazorpayOrderResponseDto(
-      orderNo: json['orderNo'] as String? ?? '',
-      razorpayOrderId: json['razorpayOrderId'] as String? ?? '',
-      amountInSubunits: json['amount'] as int? ?? 0,
-      currency: json['currency'] as String? ?? 'INR',
+      orderNo: (json['orderNo'] ?? json['orderNumber'] ?? '').toString().trim(),
+      razorpayOrderId:
+          (json['razorpayOrderId'] ?? json['id'] ?? '').toString().trim(),
+      amountInSubunits: _parseInt(
+        json['amount'] ?? json['amountInPaise'] ?? json['amountInSubunits'],
+      ),
+      currency: (json['currency'] as String?)?.trim().isNotEmpty == true
+          ? json['currency'].toString().trim()
+          : 'INR',
+      keyId: keyStr.isNotEmpty ? keyStr : null,
     );
   }
 }
@@ -109,11 +126,13 @@ class UserOrderSummaryDto {
   factory UserOrderSummaryDto.fromJson(Map<String, dynamic> json) {
     final dynamic rawOrderNo =
         json['orderNo'] ?? json['orderNumber'] ?? json['orderId'] ?? json['id'];
-    final dynamic rawDate = json['orderDate'] ?? json['createdAt'] ?? json['date'];
+    final dynamic rawDate =
+        json['orderDate'] ?? json['createdAt'] ?? json['createdDate'] ?? json['date'];
     return UserOrderSummaryDto(
       orderNo: rawOrderNo?.toString() ?? '',
       orderDate: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
-      totalAmount: _parseDouble(json['totalAmount'] ?? json['amount']),
+      totalAmount:
+          _parseDouble(json['grandTotal'] ?? json['totalAmount'] ?? json['amount']),
       status: (json['status'] ?? json['orderStatus'])?.toString(),
       totalItems: _parseInt(json['totalItems'] ?? json['itemCount'], fallback: 1),
     );

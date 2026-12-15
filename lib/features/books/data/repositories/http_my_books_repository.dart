@@ -16,6 +16,7 @@ import '../../domain/models/purchased_book.dart';
 import '../../domain/models/wishlist_book.dart';
 import '../../domain/repositories/my_books_repository.dart';
 import '../dto/book_dtos.dart';
+import '../helpers/cart_stock_guard.dart';
 
 /// Live HTTP implementation of [MyBooksRepository] backed by
 /// `https://api.tknowage.in`.
@@ -188,6 +189,14 @@ class HttpMyBooksRepository implements MyBooksRepository {
     final bool isRental =
         book.listingTypeId == 2 ||
         (book.listingTypeId != 1 && (book.numericRentPrice ?? 0) > 0);
+
+    final shouldAdd = await CartStockGuard(_apiClient).prepareAddToCart(
+      listingId: targetListingId,
+      isRental: isRental,
+      additionalQuantity: 1,
+      skipIfAlreadyInCart: true,
+    );
+    if (!shouldAdd) return;
 
     final result = await _apiClient.post<void>(
       endpoint: ApiEndpoints.cartAdd,

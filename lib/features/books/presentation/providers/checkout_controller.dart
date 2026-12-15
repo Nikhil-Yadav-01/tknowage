@@ -3,8 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../auth/domain/policies/verification_policy.dart';
 import '../../../auth/presentation/providers/auth_session_provider.dart';
+import '../../../rentals/data/repositories/rentals_repository_provider.dart';
+import '../../../wallet/data/repositories/razorpay_repository_provider.dart';
+import '../../../wallet/domain/repositories/razorpay_gateway_service.dart';
+import '../../data/repositories/cart_repository_provider.dart';
 import '../../data/repositories/checkout_repository_provider.dart';
+import '../../domain/models/checkout_coupon.dart';
 import '../../domain/models/checkout_order.dart';
+import 'cart_controller.dart';
+
+/// Fetches active promotional coupons for checkout (`GET /api/Coupon`).
+final availableCouponsProvider =
+    FutureProvider.autoDispose<List<CheckoutCoupon>>((ref) async {
+  return ref.watch(checkoutRepositoryProvider).getAvailableCoupons();
+});
 
 /// Provider for [CheckoutController] managing order placement state and submission lifecycle.
 final checkoutControllerProvider =
@@ -18,6 +30,143 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
     return null;
   }
 
+  /// Validates and applies a coupon code (`POST /api/Coupon/apply-coupon`).
+  Future<AppliedCouponResult> applyCoupon({
+    required String couponCode,
+    required double orderTotal,
+  }) {
+    return ref.read(checkoutRepositoryProvider).applyCoupon(
+          couponCode: couponCode,
+          orderTotal: orderTotal,
+        );
+  }
+
+  /// Creates the server order (`POST /api/Order/Order/Create`), runs
+  /// Razorpay SDK + verification when `paymentModeId == 1`, and refreshes state.
+  Future<CheckoutOrder> submitFullCheckout({
+    required String bookTitle,
+    required double payableTotal,
+    required bool isRental,
+    required String fullName,
+    required String mobile,
+    required String deliveryAddress,
+    required String? addressId,
+    required int paymentModeId,
+    String? couponCode,
+    double discountAmount = 0.0,
+    String? remarks,
+  }) async {
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canCheckout(authUser)) {
+      final failure = ValidationFailure(
+        VerificationPolicy.restrictionMessageFor(
+          authUser,
+          actionLabel: 'complete checkout',
+        ),
+      );
+      state = AsyncError(failure, StackTrace.current);
+      throw failure;
+    }
+
+    state = const AsyncLoading();
+    try {
+      final checkoutRepo = ref.read(checkoutRepositoryProvider);
+      final createdOrder = await checkoutRepo.placeOrder(
+        bookTitle: bookTitle,
+        total: payableTotal,
+        isRental: isRental,
+        fullName: fullName,
+        mobile: mobile,
+        deliveryAddress: deliveryAddress,
+        addressId: addressId,
+        paymentModeId: paymentModeId,
+        couponCode: couponCode,
+        remarks: remarks,
+        paymentMethod: paymentModeId == 2 ? 'Cash on Delivery' : 'Razorpay',
+      );
+
+      if (paymentModeId == 2) {
+        final codOrder = createdOrder.copyWith(
+          discountAmount: discountAmount,
+          status: 'Confirmed',
+        );
+        state = AsyncData(codOrder);
+        _invalidateAfterOrder();
+        return codOrder;
+      }
+
+      final razorpayRepo = ref.read(razorpayRepositoryProvider);
+      final gateway = ref.read(razorpayGatewayProvider);
+
+      final rzpSession = await razorpayRepo.createRazorpayOrderSession(
+        orderNo: createdOrder.orderId,
+        amount: createdOrder.total,
+      );
+
+      final keyId = (rzpSession.keyId != null && rzpSession.keyId!.isNotEmpty)
+          ? rzpSession.keyId!
+          : RazorpayGatewayService.envRazorpayKeyId;
+
+      final payResult = await gateway.openCheckout(
+        keyId: keyId,
+        orderId: rzpSession.razorpayOrderId,
+        amountInSubunits: rzpSession.amountInSubunits,
+        currency: rzpSession.currency,
+        businessName: 'TKNOWAGE',
+        description: bookTitle,
+        customerName: fullName,
+        customerEmail: authUser?.email,
+        customerPhone: mobile,
+      );
+
+      if (!payResult.success) {
+        await _bestEffortPaymentStatus(
+          orderNo: createdOrder.orderId,
+          isSuccess: false,
+          txnId: payResult.razorpayPaymentId,
+        );
+        final err = ValidationFailure(
+          payResult.errorMessage ??
+              'Payment cancelled. Order was not completed.',
+        );
+        state = AsyncError(err, StackTrace.current);
+        throw err;
+      }
+
+      final verified = await razorpayRepo.verifyRazorpayPayment(
+        orderNo: createdOrder.orderId,
+        razorpayOrderId:
+            payResult.razorpayOrderId ?? rzpSession.razorpayOrderId,
+        razorpayPaymentId: payResult.razorpayPaymentId ?? '',
+        razorpaySignature: payResult.razorpaySignature ?? '',
+      );
+
+      if (!verified) {
+        await _bestEffortPaymentStatus(
+          orderNo: createdOrder.orderId,
+          isSuccess: false,
+          txnId: payResult.razorpayPaymentId,
+        );
+        const err = ServerFailure('Payment verification failed.', 400);
+        state = AsyncError(err, StackTrace.current);
+        throw err;
+      }
+
+      final confirmedOrder = createdOrder.copyWith(
+        discountAmount: discountAmount,
+        status: 'Confirmed',
+        paymentId: payResult.razorpayPaymentId,
+        paymentMethod: 'Razorpay',
+      );
+      state = AsyncData(confirmedOrder);
+      _invalidateAfterOrder();
+      return confirmedOrder;
+    } catch (e, st) {
+      state = AsyncError(e, st);
+      rethrow;
+    }
+  }
+
   /// Submits the checkout order to the repository and updates state.
   Future<CheckoutOrder> placeOrder({
     required String bookTitle,
@@ -26,7 +175,10 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
     required String fullName,
     required String mobile,
     required String deliveryAddress,
+    String? addressId,
+    int paymentModeId = 1,
     String? couponCode,
+    String? remarks,
     String paymentMethod = 'Razorpay',
     String? paymentId,
   }) async {
@@ -52,7 +204,10 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
         fullName: fullName,
         mobile: mobile,
         deliveryAddress: deliveryAddress,
+        addressId: addressId,
+        paymentModeId: paymentModeId,
         couponCode: couponCode,
+        remarks: remarks,
         paymentMethod: paymentMethod,
         paymentId: paymentId,
       );
@@ -62,6 +217,26 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
       state = AsyncError(e, st);
       rethrow;
     }
+  }
+
+  Future<void> _bestEffortPaymentStatus({
+    required String orderNo,
+    required bool isSuccess,
+    String? txnId,
+  }) async {
+    try {
+      await ref.read(razorpayRepositoryProvider).updatePaymentStatus(
+            orderNo: orderNo,
+            isSuccess: isSuccess,
+            gatewayTxnId: txnId,
+          );
+    } catch (_) {}
+  }
+
+  void _invalidateAfterOrder() {
+    ref.invalidate(cartControllerProvider);
+    ref.invalidate(cartRepositoryProvider);
+    ref.invalidate(rentalsRepositoryProvider);
   }
 
   /// Resets the order submission state.

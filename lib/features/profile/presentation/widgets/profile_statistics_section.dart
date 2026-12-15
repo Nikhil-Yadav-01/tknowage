@@ -69,6 +69,8 @@ class ProfileStatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final themeColors = context.appThemeColors;
+    final isDark = context.theme.brightness == Brightness.dark;
+    final baseSurface = isDark ? colors.surface : themeColors.glassSurface;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
@@ -83,16 +85,30 @@ class ProfileStatCard extends StatelessWidget {
               height: 105,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
               decoration: BoxDecoration(
-                color: themeColors.glassSurface,
+                color: baseSurface,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color.alphaBlend(
+                      themeColors.statCardTopHighlight,
+                      baseSurface,
+                    ),
+                    baseSurface,
+                  ],
+                  stops: const [0.0, 0.45],
+                ),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: themeColors.cardBorder),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0D000000),
-                    blurRadius: 14,
-                    offset: Offset(0, 5),
-                  ),
-                ],
+                boxShadow: isDark
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: Color(0x0D000000),
+                          blurRadius: 14,
+                          offset: Offset(0, 5),
+                        ),
+                      ],
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -103,7 +119,7 @@ class ProfileStatCard extends StatelessWidget {
                       value,
                       style: TextStyle(
                         color: colors.primary,
-                        fontSize: 21,
+                        fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -116,7 +132,7 @@ class ProfileStatCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
-                      fontSize: 10,
+                      fontSize: 10.5,
                       height: 1.25,
                       fontWeight: FontWeight.w600,
                     ),

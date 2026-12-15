@@ -284,5 +284,108 @@ void main() {
         true,
       );
     });
+
+    test('getCart parses stockQuantity and isInStock flags for stock checks',
+        () async {
+      adapter.on(
+        ApiEndpoints.cartGet,
+        body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'id': 1,
+              'listingId': 101,
+              'title': 'Out Of Stock Book',
+              'quantity': 1,
+              'transactionTypeId': 1,
+              'price': 250.0,
+              'stockQuantity': 0,
+            },
+            {
+              'id': 2,
+              'listingId': 102,
+              'title': 'Low Stock Book',
+              'quantity': 3,
+              'transactionTypeId': 1,
+              'price': 300.0,
+              'stockQuantity': 2,
+            },
+            {
+              'id': 3,
+              'listingId': 103,
+              'title': 'Healthy Stock Book',
+              'quantity': 1,
+              'transactionTypeId': 1,
+              'price': 400.0,
+              'stockQuantity': 5,
+            },
+          ],
+        },
+      );
+
+      final cart = await repository.getCart();
+
+      expect(cart.items.length, 3);
+      expect(cart.items[0].isOutOfStock, true);
+      expect(cart.items[0].hasStockIssue, true);
+      expect(cart.items[1].isOutOfStock, false);
+      expect(cart.items[1].exceedsAvailableStock, true);
+      expect(cart.items[1].hasStockIssue, true);
+      expect(cart.items[2].hasStockIssue, false);
+      expect(cart.hasOutOfStockItems, true);
+      expect(cart.hasStockIssue, true);
+      expect(cart.stockIssueItems.length, 2);
+    });
+
+    test(
+        'updateQuantity checks server stock BEFORE calling cartRemove or cartAdd and rejects over-stock increases',
+        () async {
+      adapter.on(
+        ApiEndpoints.cartGet,
+        body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'id': 10,
+              'listingId': 55,
+              'title': 'Atomic Habits',
+              'quantity': 1,
+              'transactionTypeId': 1,
+              'price': 300.0,
+              'stockQuantity': 5,
+            },
+          ],
+        },
+      );
+      // Server stock dropped to 1 before user tapped +.
+      adapter.on(
+        ApiEndpoints.bookDetails(55),
+        body: {
+          'statusCode': 200,
+          'data': {
+            'book': {'listingId': 55, 'title': 'Atomic Habits', 'stockQuantity': 1},
+          },
+        },
+      );
+      adapter.on(ApiEndpoints.cartRemove, body: {'statusCode': 200, 'data': {}});
+      adapter.on(ApiEndpoints.cartAdd, body: {'statusCode': 200, 'data': {}});
+
+      await repository.getCart();
+      adapter.requests.clear();
+
+      await expectLater(
+        repository.updateQuantity('10', 2),
+        throwsA(isA<ValidationFailure>()),
+      );
+
+      expect(
+        adapter.requests.any(
+          (r) =>
+              r.path.contains(ApiEndpoints.cartRemove) ||
+              r.path.contains(ApiEndpoints.cartAdd),
+        ),
+        isFalse,
+      );
+    });
   });
 }

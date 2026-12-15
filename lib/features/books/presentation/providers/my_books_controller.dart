@@ -9,6 +9,7 @@ import '../../domain/models/listed_book.dart';
 import '../../domain/models/my_books_feed_data.dart';
 import '../../domain/models/my_books_tab.dart';
 import '../../domain/models/wishlist_book.dart';
+import 'cart_controller.dart';
 
 /// Shared requested sub-tab for My Books so deep links (e.g. Home stats cards)
 /// work cleanly even before the My Books branch mounts.
@@ -19,6 +20,7 @@ final myBooksSelectedTabProvider = StateProvider<MyBooksTab>(
 /// Riverpod controller managing state for the My Books screen and its 5 sub-tabs.
 class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
   MyBooksTab _selectedTab = MyBooksTab.active;
+  final Set<String> _movingWishlistKeys = {};
 
   MyBooksTab get selectedTab => _selectedTab;
 
@@ -79,12 +81,17 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
   ///
   /// Returns `null` on success or a friendly error message on failure.
   Future<String?> moveWishlistToCart(WishlistBook book) async {
+    final key = '${book.listingId ?? book.bookId ?? book.title}';
+    if (!_movingWishlistKeys.add(key)) return null;
     try {
       final repository = ref.read(myBooksRepositoryProvider);
       await repository.moveWishlistToCart(book);
+      ref.invalidate(cartControllerProvider);
       return null;
     } catch (e) {
       return AppFailure.from(e).message;
+    } finally {
+      _movingWishlistKeys.remove(key);
     }
   }
 

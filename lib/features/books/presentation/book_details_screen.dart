@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_links.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/location/map_launcher.dart';
 import '../../../core/navigation/app_navigator.dart';
-import '../../../core/navigation/app_routes.dart';
 import '../../../core/navigation/route_guards.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../core/utils/share_service.dart';
@@ -17,6 +17,7 @@ import 'providers/book_details_controller.dart';
 import 'widgets/book_about_card.dart';
 import 'widgets/book_action_buttons.dart';
 import 'widgets/book_availability_section.dart';
+import 'widgets/book_content_card.dart';
 import 'widgets/book_details_loading_skeleton.dart';
 import 'widgets/book_details_models.dart';
 import 'widgets/book_hero_section.dart';
@@ -55,6 +56,11 @@ class BookDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _inlineActionsKey = GlobalKey();
+  bool _showCompactBottomBar = false;
+  bool _visibilityCheckScheduled = false;
+
   bool _isAddingToCart = false;
   bool _isBuying = false;
   bool _isRenting = false;
@@ -68,6 +74,48 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   void initState() {
     super.initState();
     _query = _buildQuery();
+    _scrollController.addListener(_scheduleInlineVisibilityCheck);
+    _scheduleInlineVisibilityCheck();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_scheduleInlineVisibilityCheck);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scheduleInlineVisibilityCheck() {
+    if (_visibilityCheckScheduled || !mounted) return;
+    _visibilityCheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _visibilityCheckScheduled = false;
+      _updateInlineVisibility();
+    });
+  }
+
+  void _updateInlineVisibility() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final inlineCtx = _inlineActionsKey.currentContext;
+    final viewportCtx = _scrollController.position.context.notificationContext;
+    if (inlineCtx == null || viewportCtx == null) {
+      if (_showCompactBottomBar) setState(() => _showCompactBottomBar = false);
+      return;
+    }
+    final inlineBox = inlineCtx.findRenderObject() as RenderBox?;
+    final viewportBox = viewportCtx.findRenderObject() as RenderBox?;
+    if (inlineBox == null ||
+        viewportBox == null ||
+        !inlineBox.attached ||
+        !viewportBox.attached) {
+      return;
+    }
+    final top = inlineBox.localToGlobal(Offset.zero, ancestor: viewportBox).dy;
+    final bottom = top + inlineBox.size.height;
+    final bool scrolledPastInline = bottom <= 24;
+    if (scrolledPastInline != _showCompactBottomBar) {
+      setState(() => _showCompactBottomBar = scrolledPastInline);
+    }
   }
 
   BookDetailsQuery _buildQuery() => BookDetailsQuery(
@@ -100,6 +148,8 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       _userSelectedRental = null;
       _rentDays = 7;
       _quantity = 1;
+      _showCompactBottomBar = false;
+      _scheduleInlineVisibilityCheck();
     }
   }
 
@@ -159,8 +209,11 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       }
     });
 
+    late final bool added;
     try {
-      await ref.read(bookDetailsControllerProvider(_query).notifier).addToCart(
+      added = await ref
+          .read(bookDetailsControllerProvider(_query).notifier)
+          .addToCart(
             isRental: rentalMode,
             quantity: qty,
             rentDays: _rentDays,
@@ -176,10 +229,23 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     _clearActionSpinners();
 
     if (action == BookAction.cart) {
-      final modeText = rentalMode ? 'Rent ($_rentDays d)' : 'Purchase';
-      context.showSuccessSnackBar(
-        'Added "${book.title}" ($modeText × $qty) to cart',
-      );
+      if (added) {
+        final modeText = rentalMode ? 'Rent ($_rentDays d)' : 'Purchase';
+        context.showSuccessSnackBar(
+          'Added "${book.title}" ($modeText × $qty) to cart',
+        );
+      } else {
+        context.showInfoSnackBar(
+          'This item is already in your cart. Adjust quantity inside Cart.',
+          actionLabel: 'View Cart',
+          onAction: () => AppNavigator.toBookCart(
+            context,
+            bookTitle: book.title,
+            price: unitPrice,
+            isRental: rentalMode,
+          ),
+        );
+      }
       return;
     }
 
@@ -248,11 +314,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       return;
     }
 
-    final shareUri = Uri.https('tknowage.in', AppRoutes.bookDetails, {
-      'id': '$listingId',
-      'title': title,
-      if (author.isNotEmpty) 'author': author,
-    });
+    final shareUri = AppLinks.bookInfoUrl(listingId);
     final priceParts = <String>[
       if (book != null && book.isRentable && book.rentPrice > 0)
         'Rent ${book.formattedRentPrice}',
@@ -350,6 +412,8 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       title: 'Book Details',
       onBack: _handleBack,
       onRefresh: _handleRefresh,
+      scrollController: _scrollController,
+      animateBottomBar: true,
       actions: [
         if (currentBook != null && currentBook.title.isNotEmpty)
           IconButton(
@@ -372,27 +436,18 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       ],
       maxWidth: 1200,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      bottomActionBar: bookDetailsState.maybeWhen(
-        data: (book) {
-          if (book.id.isEmpty && book.title.isEmpty) return null;
-          return BookActionButtons(
-            buyPrice: book.buyPrice,
-            rentPrice: book.rentPrice,
-            securityDeposit: book.securityMoney,
-            isRentable: book.isRentable,
-            isPurchasable: book.isPurchasable,
-            isInStock: book.isInStock,
-            selectedIsRental: _effectiveIsRental(book),
-            quantity: _effectiveQuantity(book),
-            rentDays: _rentDays,
-            isAddingToCart: _isAddingToCart,
-            isBuying: _isBuying,
-            isRenting: _isRenting,
-            onAction: (action) => _handleAction(action: action, book: book),
-          );
-        },
-        orElse: () => null,
-      ),
+      bottomActionBar: _showCompactBottomBar
+          ? bookDetailsState.maybeWhen(
+              data: (book) {
+                if (book.id.isEmpty && book.title.isEmpty) return null;
+                return _buildActionButtons(
+                  book,
+                  BookActionLayoutMode.compactIcons,
+                );
+              },
+              orElse: () => null,
+            )
+          : null,
       body: AsyncStateView<BookDetails>(
         value: bookDetailsState,
         loading: const BookDetailsLoadingSkeleton(),
@@ -402,6 +457,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
           final availabilityItems = book.availabilityLocations
               .map((loc) => loc.toAvailabilityItem())
               .toList();
+          _scheduleInlineVisibilityCheck();
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -430,12 +486,44 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                 onQuantityChanged: (qty) => setState(() => _quantity = qty),
                 onRentDaysChanged: (days) => setState(() => _rentDays = days),
               ),
+              const SizedBox(height: 16),
+              KeyedSubtree(
+                key: _inlineActionsKey,
+                child: BookContentCard(
+                  child: _buildActionButtons(
+                    book,
+                    BookActionLayoutMode.inline,
+                  ),
+                ),
+              ),
               const SizedBox(height: 20),
               _buildDetailsLayout(book, availabilityItems),
             ],
           );
         },
       ),
+    );
+  }
+
+  Widget _buildActionButtons(
+    BookDetails book,
+    BookActionLayoutMode layoutMode,
+  ) {
+    return BookActionButtons(
+      buyPrice: book.buyPrice,
+      rentPrice: book.rentPrice,
+      securityDeposit: book.securityMoney,
+      isRentable: book.isRentable,
+      isPurchasable: book.isPurchasable,
+      isInStock: book.isInStock,
+      selectedIsRental: _effectiveIsRental(book),
+      quantity: _effectiveQuantity(book),
+      rentDays: _rentDays,
+      isAddingToCart: _isAddingToCart,
+      isBuying: _isBuying,
+      isRenting: _isRenting,
+      layoutMode: layoutMode,
+      onAction: (action) => _handleAction(action: action, book: book),
     );
   }
 

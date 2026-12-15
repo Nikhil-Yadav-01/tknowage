@@ -5,6 +5,7 @@ import '../../../core/constants/app_typography.dart';
 import '../../../core/design/app_sizes.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../components/ambient_top_glow.dart';
 
 /// Centralized T9A Subpage / Detail / Form Shell.
 ///
@@ -23,11 +24,13 @@ class FullPageShell extends StatelessWidget {
 
   final Widget body;
   final bool hasOwnScroll;
+  final ScrollController? scrollController;
   final double maxWidth;
   final EdgeInsetsGeometry padding;
   final Color? backgroundColor;
 
   final Widget? bottomActionBar;
+  final bool animateBottomBar;
   final Widget? bottomNavigationBar;
   final Widget? floatingActionButton;
   final FloatingActionButtonLocation? floatingActionButtonLocation;
@@ -48,10 +51,12 @@ class FullPageShell extends StatelessWidget {
     this.showHeader = true,
     required this.body,
     this.hasOwnScroll = false,
+    this.scrollController,
     this.maxWidth = 850,
     this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 32),
     this.backgroundColor,
     this.bottomActionBar,
+    this.animateBottomBar = false,
     this.bottomNavigationBar,
     this.floatingActionButton,
     this.floatingActionButtonLocation,
@@ -68,12 +73,16 @@ class FullPageShell extends StatelessWidget {
     return Scaffold(
       backgroundColor: effectiveBg,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-      body: SafeArea(
-        bottom: false,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            LayoutBuilder(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const AmbientTopGlow(),
+          SafeArea(
+            bottom: false,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                LayoutBuilder(
               builder: (context, constraints) {
                 if (constraints.maxHeight < 70) {
                   return const SizedBox.shrink();
@@ -82,6 +91,7 @@ class FullPageShell extends StatelessWidget {
                 Widget scrollableContent = hasOwnScroll
                     ? body
                     : SingleChildScrollView(
+                        controller: scrollController,
                         physics: onRefresh != null
                             ? const AlwaysScrollableScrollPhysics()
                             : null,
@@ -115,8 +125,10 @@ class FullPageShell extends StatelessWidget {
               },
             ),
             ?overlay,
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar:
           bottomNavigationBar ?? _buildBottomActionBar(context),
@@ -213,43 +225,59 @@ class FullPageShell extends StatelessWidget {
   }
 
   Widget? _buildBottomActionBar(BuildContext context) {
-    if (bottomActionBar == null) return null;
+    if (bottomActionBar == null && !animateBottomBar) return null;
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: SafeArea(
-          top: false,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            decoration: BoxDecoration(
-              color: context.colors.surface.withValues(alpha: 0.94),
-              border: Border(
-                top: BorderSide(
-                  color: context.colors.outlineVariant.withAlpha(60),
+    final Widget bar = bottomActionBar == null
+        ? const SizedBox.shrink()
+        : ClipRect(
+            key: const ValueKey('full-page-bottom-action-bar'),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: SafeArea(
+                top: false,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  decoration: BoxDecoration(
+                    color: context.colors.surface.withValues(alpha: 0.94),
+                    border: Border(
+                      top: BorderSide(
+                        color: context.colors.outlineVariant.withAlpha(60),
+                      ),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.theme.brightness == Brightness.dark
+                            ? Colors.black26
+                            : const Color(0x0D000000),
+                        blurRadius: 20,
+                        offset: const Offset(0, -4),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    heightFactor: 1.0,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxWidth),
+                      child: bottomActionBar!,
+                    ),
+                  ),
                 ),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: context.theme.brightness == Brightness.dark
-                      ? Colors.black26
-                      : const Color(0x0D000000),
-                  blurRadius: 20,
-                  offset: const Offset(0, -4),
-                ),
-              ],
             ),
-            child: Center(
-              heightFactor: 1.0,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth),
-                child: bottomActionBar!,
-              ),
-            ),
-          ),
-        ),
+          );
+
+    if (!animateBottomBar) return bar;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => SizeTransition(
+        sizeFactor: animation,
+        alignment: Alignment.topCenter,
+        child: FadeTransition(opacity: animation, child: child),
       ),
+      child: bar,
     );
   }
 }

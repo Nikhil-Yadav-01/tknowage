@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_links.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../core/utils/external_link_service.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/kyc_step_shell.dart';
 import '../../auth/domain/models/verification_progress.dart';
@@ -46,7 +48,7 @@ class KycStatusScreen extends ConsumerWidget {
     }
   }
 
-  void _showPrivacyPolicy(BuildContext context, String terms) {
+  void _showPrivacyPolicy(BuildContext context, WidgetRef ref, String terms) {
     final colors = context.colors;
 
     showModalBottomSheet<void>(
@@ -79,14 +81,34 @@ class KycStatusScreen extends ConsumerWidget {
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => ref
+                          .read(externalLinkServiceProvider)
+                          .openUrl(AppLinks.privacyPolicyUrl),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: const Text('Full Privacy Policy'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => ref
+                          .read(externalLinkServiceProvider)
+                          .openUrl(AppLinks.termsUrl),
+                      icon: const Icon(Icons.description_outlined, size: 16),
+                      label: const Text('Terms of Service'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => AppNavigator.pop(sheetContext),
                     style: FilledButton.styleFrom(
                       backgroundColor: colors.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: colors.onPrimary,
                     ),
                     child: const Text('Close'),
                   ),
@@ -246,7 +268,7 @@ class KycStatusScreen extends ConsumerWidget {
                   _startVerification(context, ref, data);
                 },
                 onShowPrivacyPolicy: () =>
-                    _showPrivacyPolicy(context, data.privacyPolicyTerms),
+                    _showPrivacyPolicy(context, ref, data.privacyPolicyTerms),
               ),
             ],
           );
