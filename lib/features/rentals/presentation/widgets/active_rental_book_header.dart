@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 
 class ActiveRentalBookHeader extends StatelessWidget {
   final String bookImage;
@@ -40,21 +41,12 @@ class ActiveRentalBookHeader extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
-                  bookImage,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) {
-                    return ColoredBox(
-                      color: colors.surfaceContainerHighest,
-                      child: Center(
-                        child: Icon(
-                          Icons.menu_book_rounded,
-                          color: colors.primary,
-                          size: 60,
-                        ),
-                      ),
-                    );
-                  },
+                AppCachedNetworkImage(
+                  imageUrl: bookImage,
+                  fallbackIconSize: 60,
+                  placeholderColor: colors.surfaceContainerHighest,
+                  indicatorColor: colors.primary,
+                  fallbackIconColor: colors.primary,
                 ),
                 Positioned(
                   top: 10,

@@ -135,6 +135,14 @@ class ConfirmLocationState {
 /// Strongly typed query parameter for navigation to ConfirmLocationScreen.
 class ConfirmLocationQuery {
   final String? initialAddress;
+  final double? initialLatitude;
+  final double? initialLongitude;
+  final bool isPickerMode;
 
-  const ConfirmLocationQuery({this.initialAddress});
+  const ConfirmLocationQuery({
+    this.initialAddress,
+    this.initialLatitude,
+    this.initialLongitude,
+    this.isPickerMode = false,
+  });
 }

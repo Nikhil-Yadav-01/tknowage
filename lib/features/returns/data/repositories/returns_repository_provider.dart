@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/network/api_client.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../domain/repositories/returns_repository.dart';
-import 'mock_returns_repository.dart';
+import 'http_returns_repository.dart';
 
-/// Provider exposing the Returns repository instance.
+/// Live HTTP [ReturnsRepository] provider backed by `https://api.tknowage.in`.
 final returnsRepositoryProvider = Provider<ReturnsRepository>((ref) {
-  return const MockReturnsRepository(
-    scenario: MockScenario.randomSimulation,
-    simulatedDelay: Duration(milliseconds: 900),
+  final apiClient = ref.watch(apiClientProvider);
+  final session = ref.watch(authSessionProvider);
+  return HttpReturnsRepository(
+    apiClient,
+    isGuestSession: () => session.isGuestSession,
   );
 });

@@ -22,21 +22,47 @@ class WalletTransaction {
 }
 
 class WalletScreenTransaction {
+  final String id;
   final String title;
   final String date;
   final String status;
   final String amount;
   final IconData icon;
   final TransactionType type;
+  final TransactionCategory category;
+  final int? invoiceOrderId;
+  final bool isSellerInvoice;
 
   const WalletScreenTransaction({
+    this.id = '',
     required this.title,
     required this.date,
     required this.status,
     required this.amount,
     required this.icon,
     required this.type,
+    this.category = TransactionCategory.other,
+    this.invoiceOrderId,
+    this.isSellerInvoice = false,
   });
+
+  bool get canDownloadInvoice {
+    if (invoiceOrderId == null || invoiceOrderId! <= 0) return false;
+    final lower = status.trim().toLowerCase();
+    return !(lower.contains('cancelled') ||
+        lower.contains('canceled') ||
+        lower.contains('pending payment') ||
+        lower.contains('payment pending') ||
+        lower.contains('failed') ||
+        lower.contains('expired'));
+  }
+
+  String get categoryLabel => switch (category) {
+        TransactionCategory.bookRental => 'Book Rental',
+        TransactionCategory.withdrawal => 'Withdrawal',
+        TransactionCategory.securityDeposit => 'Security Deposit',
+        TransactionCategory.other => 'Wallet / Order',
+      };
 }
 
 extension WalletTransactionItemX on WalletTransactionItem {
@@ -49,12 +75,16 @@ extension WalletTransactionItemX on WalletTransactionItem {
     };
 
     return WalletScreenTransaction(
+      id: id,
       title: title,
       date: date,
       status: status,
       amount: amount,
       icon: icon,
       type: type,
+      category: category,
+      invoiceOrderId: invoiceOrderId,
+      isSellerInvoice: isSellerInvoice,
     );
   }
 

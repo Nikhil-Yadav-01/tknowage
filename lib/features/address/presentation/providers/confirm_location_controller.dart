@@ -46,6 +46,26 @@ class ConfirmLocationController
     return const ConfirmLocationState();
   }
 
+  /// Seeds exact coordinates when reopening an already-selected location.
+  void seedInitialLocation({
+    required double latitude,
+    required double longitude,
+    String? address,
+  }) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final cleanAddress = address?.trim() ?? '';
+    state = AsyncData(
+      current.copyWith(
+        latitude: latitude,
+        longitude: longitude,
+        selectedAddress: cleanAddress.isNotEmpty
+            ? cleanAddress
+            : current.selectedAddress,
+      ),
+    );
+  }
+
   /// Updates the currently selected address text (e.g. from search bar).
   void updateAddress(String address) {
     final current = state.valueOrNull;

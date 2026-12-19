@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_options.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/verification_required_dialog.dart';
@@ -10,7 +11,12 @@ import '../../auth/domain/policies/verification_policy.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../data/dto/book_dtos.dart';
 import '../data/repositories/my_books_repository_provider.dart';
+import '../domain/models/listing_form_data.dart';
 import 'providers/my_books_controller.dart';
+import 'widgets/listing_form_action_bar.dart';
+import 'widgets/listing_form_sections.dart';
+import 'widgets/listing_media_section.dart';
+import 'widgets/listing_metadata_section.dart';
 
 /// Screen allowing users to list physical or digital books for peer rental or sale.
 class AddBookScreen extends ConsumerStatefulWidget {
@@ -25,6 +31,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
 
   final _titleController = TextEditingController();
   final _authorController = TextEditingController();
+  final _isbnController = TextEditingController();
+  final _translatorController = TextEditingController();
   final _publisherController = TextEditingController();
   final _languageController = TextEditingController(text: 'English');
   final _editionController = TextEditingController();
@@ -32,32 +40,85 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   final _rentPriceController = TextEditingController();
   final _descriptionController = TextEditingController();
 
-  int _selectedListingType = 3; // 1 = Sale, 2 = Rent, 3 = Sale & Rent
-  String _selectedCondition = 'Good'; // "New", "Like New", "Good", "Old"
-  String _selectedCategory = AppOptions.bookListingCategories.first;
-  List<String> _categories = AppOptions.bookListingCategories;
+  List<BookCategoryOption> _categories = const [];
+  List<ListingTypeOption> _listingTypes = const [];
+  bool _isLoadingCategories = true;
+  bool _isLoadingTypes = true;
+  String? _categoriesError;
+  String? _typesError;
+  String? _mediaError;
+
+  int? _selectedCategoryId;
+  int? _selectedListingTypeId;
+  String _selectedCondition = AppOptions.bookConditions.first;
   int _stockQuantity = 1;
+  bool _isOnlineAvailable = true;
+  bool _isPhysicalAvailable = true;
+  double _latitude = 0.0;
+  double _longitude = 0.0;
+  String _locationLabel = 'Tap to choose pickup location';
+
+  ListingImageUpload? _pickedCover;
+  final List<ListingImageUpload> _pickedGallery = [];
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
     _loadCategories();
+    _loadListingTypes();
   }
 
   Future<void> _loadCategories() async {
+    setState(() {
+      _isLoadingCategories = true;
+      _categoriesError = null;
+    });
     try {
       final fetched =
-          await ref.read(myBooksRepositoryProvider).getBookCategories();
-      if (!mounted || fetched.isEmpty) return;
+          await ref.read(myBooksRepositoryProvider).getCategories();
+      if (!mounted) return;
       setState(() {
         _categories = fetched;
-        if (!_categories.contains(_selectedCategory)) {
-          _selectedCategory = _categories.first;
-        }
+        _selectedCategoryId = fetched.any((c) => c.id == _selectedCategoryId)
+            ? _selectedCategoryId
+            : (fetched.isNotEmpty ? fetched.first.id : null);
+        _isLoadingCategories = false;
       });
-    } catch (_) {
-      // Retain default category fallback.
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingCategories = false;
+        _categoriesError = AppFailure.from(e).message;
+      });
+    }
+  }
+
+  Future<void> _loadListingTypes() async {
+    setState(() {
+      _isLoadingTypes = true;
+      _typesError = null;
+    });
+    try {
+      final fetched =
+          await ref.read(myBooksRepositoryProvider).getListingTypes();
+      if (!mounted) return;
+      setState(() {
+        _listingTypes = fetched;
+        _selectedListingTypeId =
+            fetched.any((t) => t.id == _selectedListingTypeId)
+                ? _selectedListingTypeId
+                : (fetched.any((t) => t.id == 3)
+                    ? 3
+                    : (fetched.isNotEmpty ? fetched.first.id : null));
+        _isLoadingTypes = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingTypes = false;
+        _typesError = AppFailure.from(e).message;
+      });
     }
   }
 
@@ -65,6 +126,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   void dispose() {
     _titleController.dispose();
     _authorController.dispose();
+    _isbnController.dispose();
+    _translatorController.dispose();
     _publisherController.dispose();
     _languageController.dispose();
     _editionController.dispose();
@@ -72,6 +135,41 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
     _rentPriceController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  ListingTypeOption? get _activeType {
+    for (final t in _listingTypes) {
+      if (t.id == _selectedListingTypeId) return t;
+    }
+    return null;
+  }
+
+  Future<void> _pickLocation() async {
+    final hasSavedCoords =
+        _latitude.abs() > 0.0001 || _longitude.abs() > 0.0001;
+    final result = await AppNavigator.toConfirmLocation(
+      context,
+      initialAddress:
+          hasSavedCoords && _locationLabel != 'Tap to choose pickup location'
+              ? _locationLabel
+              : null,
+      initialLatitude: hasSavedCoords ? _latitude : null,
+      initialLongitude: hasSavedCoords ? _longitude : null,
+      isPickerMode: true,
+    );
+    if (result == null || !mounted) return;
+    final lat = double.tryParse(result['latitude'] ?? '');
+    final lon = double.tryParse(result['longitude'] ?? '');
+    final address = result['address']?.trim() ?? '';
+    setState(() {
+      if (lat != null && lon != null) {
+        _latitude = lat;
+        _longitude = lon;
+      }
+      if (address.isNotEmpty) {
+        _locationLabel = address;
+      }
+    });
   }
 
   Future<void> _handleSubmit() async {
@@ -86,49 +184,89 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
     }
 
     if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isSubmitting = true);
-
-    final title = _titleController.text.trim();
-    final author = _authorController.text.trim();
-    final publisher = _publisherController.text.trim();
-    final language = _languageController.text.trim();
-    final edition = _editionController.text.trim();
-    final description = _descriptionController.text.trim();
-    final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
-    final rentPerDay = double.tryParse(_rentPriceController.text.trim()) ?? 0.0;
-
-    final request = AddBookRequestDto(
-      title: title,
-      author: author,
-      publisher: publisher.isNotEmpty ? publisher : null,
-      language: language.isNotEmpty ? language : null,
-      edition: edition.isNotEmpty ? edition : null,
-      categoryName: _selectedCategory,
-      description: description.isNotEmpty ? description : null,
-      price: _selectedListingType == 2 ? 0.0 : price,
-      rentPerDay: _selectedListingType == 1 ? null : rentPerDay,
-      listingType: _selectedListingType,
-      condition: _selectedCondition,
-      latitude: 0.0,
-      longitude: 0.0,
-      stock: _stockQuantity,
-    );
-
-    final errorMessage = await ref
-        .read(myBooksControllerProvider.notifier)
-        .createListing(request);
-
-    if (!mounted) return;
-
-    if (errorMessage != null) {
-      setState(() => _isSubmitting = false);
-      context.showErrorSnackBar(errorMessage);
+    final activeType = _activeType;
+    if (activeType == null) {
+      context.showErrorSnackBar('Please select a listing type.');
       return;
     }
 
-    context.showSuccessSnackBar('"$title" listed successfully for readers!');
-    AppNavigator.pop(context);
+    setState(() => _isSubmitting = true);
+
+    try {
+      final repo = ref.read(myBooksRepositoryProvider);
+      final uploads = <ListingImageUpload>[
+        ?_pickedCover,
+        ..._pickedGallery,
+      ];
+      final uploadedUrls = uploads.isNotEmpty
+          ? await repo.uploadBookImages(uploads)
+          : const <String>[];
+
+      final coverUrl = (_pickedCover != null && uploadedUrls.isNotEmpty)
+          ? uploadedUrls.first
+          : null;
+      final galleryUrls = _pickedCover != null
+          ? uploadedUrls.skip(1).toList()
+          : uploadedUrls;
+
+      final title = _titleController.text.trim();
+      final author = _authorController.text.trim();
+      final isbn = _isbnController.text.trim();
+      final translator = _translatorController.text.trim();
+      final publisher = _publisherController.text.trim();
+      final language = _languageController.text.trim();
+      final edition = _editionController.text.trim();
+      final description = _descriptionController.text.trim();
+      final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
+      final rentPerDay =
+          double.tryParse(_rentPriceController.text.trim()) ?? 0.0;
+      final selectedCategory = _categories
+          .where((c) => c.id == _selectedCategoryId)
+          .firstOrNull;
+
+      final request = AddBookRequestDto(
+        isbn: isbn.isNotEmpty ? isbn : null,
+        title: title,
+        author: author,
+        translatorName: translator.isNotEmpty ? translator : null,
+        publisher: publisher.isNotEmpty ? publisher : null,
+        categoryId: _selectedCategoryId,
+        categoryName: selectedCategory?.name,
+        language: language.isNotEmpty ? language : null,
+        edition: edition.isNotEmpty ? edition : null,
+        coverImage: coverUrl,
+        description: description.isNotEmpty ? description : null,
+        price: activeType.allowsSale ? price : 0.0,
+        rentPerDay: activeType.allowsRent ? rentPerDay : null,
+        listingType: activeType.id,
+        condition: _selectedCondition,
+        isOnlineAvailable: _isOnlineAvailable,
+        isPhysicalAvailable: _isPhysicalAvailable,
+        latitude: _latitude,
+        longitude: _longitude,
+        stock: _stockQuantity,
+        images: galleryUrls,
+      );
+
+      final errorMessage = await ref
+          .read(myBooksControllerProvider.notifier)
+          .createListing(request);
+
+      if (!mounted) return;
+
+      if (errorMessage != null) {
+        setState(() => _isSubmitting = false);
+        context.showErrorSnackBar(errorMessage);
+        return;
+      }
+
+      context.showSuccessSnackBar('"$title" listed successfully for readers!');
+      AppNavigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      context.showErrorSnackBar(AppFailure.from(e).message);
+    }
   }
 
   @override
@@ -141,307 +279,134 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
       onBack: () => AppNavigator.pop(context),
       maxWidth: 720,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
-      bottomActionBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: FilledButton(
-            onPressed: _isSubmitting ? null : _handleSubmit,
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: _isSubmitting
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Text(
-                    'Publish Listing',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-          ),
-        ),
+      bottomActionBar: ListingFormActionBar(
+        label: 'Publish Listing',
+        icon: Icons.publish_rounded,
+        isSubmitting: _isSubmitting,
+        enabled: _activeType != null && !_isLoadingCategories && !_isLoadingTypes,
+        onPressed: _handleSubmit,
       ),
       body: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Info Card
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: colors.primaryContainer.withAlpha(50),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: colors.primary.withAlpha(50),
-                ),
+                border: Border.all(color: colors.primary.withAlpha(50)),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.auto_stories_rounded, color: colors.primary, size: 28),
-                  const SizedBox(width: 14),
+                  Icon(
+                    Icons.auto_stories_rounded,
+                    color: colors.primary,
+                    size: 26,
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Share your book with the community and earn passive income whenever others rent or buy.',
+                      'Share your book for sale, rent, or free donation with nearby readers.',
                       style: TextStyle(
                         fontSize: 13,
                         color: colors.onSurfaceVariant,
-                        height: 1.4,
+                        height: 1.35,
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 24),
-
-            // Book Basic Details
-            Text(
-              'Book Details',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            TextFormField(
-              controller: _titleController,
-              decoration: InputDecoration(
-                labelText: 'Book Title *',
-                prefixIcon: const Icon(Icons.book_outlined),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Please enter book title' : null,
-            ),
-            const SizedBox(height: 14),
-
-            TextFormField(
-              controller: _authorController,
-              decoration: InputDecoration(
-                labelText: 'Author Name *',
-                prefixIcon: const Icon(Icons.person_outline),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Please enter author name' : null,
-            ),
-            const SizedBox(height: 14),
-
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _publisherController,
-                    decoration: InputDecoration(
-                      labelText: 'Publisher (Optional)',
-                      prefixIcon: const Icon(Icons.business_outlined),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _languageController,
-                    decoration: InputDecoration(
-                      labelText: 'Language',
-                      prefixIcon: const Icon(Icons.translate_rounded),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            DropdownButtonFormField<String>(
-              initialValue: _selectedCategory,
-              decoration: InputDecoration(
-                labelText: 'Category',
-                prefixIcon: const Icon(Icons.category_outlined),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              items: _categories
-                  .map((cat) => DropdownMenuItem(value: cat, child: Text(cat)))
-                  .toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedCategory = val);
-              },
-            ),
-            const SizedBox(height: 24),
-
-            // Listing Configuration
-            Text(
-              'Listing & Pricing',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Listing Type Chips
-            Text(
-              'Listing Type',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.outline),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  label: const Text('Rent Only'),
-                  selected: _selectedListingType == 2,
-                  onSelected: (selected) {
-                    if (selected) setState(() => _selectedListingType = 2);
-                  },
-                ),
-                ChoiceChip(
-                  label: const Text('Sale Only'),
-                  selected: _selectedListingType == 1,
-                  onSelected: (selected) {
-                    if (selected) setState(() => _selectedListingType = 1);
-                  },
-                ),
-                ChoiceChip(
-                  label: const Text('Both (Rent & Sale)'),
-                  selected: _selectedListingType == 3,
-                  onSelected: (selected) {
-                    if (selected) setState(() => _selectedListingType = 3);
-                  },
-                ),
-              ],
             ),
             const SizedBox(height: 16),
-
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _priceController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: 'Sale Price (₹) *',
-                      prefixText: '₹ ',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ListingMediaSection(
+              existingCoverUrl: null,
+              pickedCover: _pickedCover,
+              existingGalleryUrls: const [],
+              pickedGallery: _pickedGallery,
+              errorText: _mediaError,
+              enabled: !_isSubmitting,
+              onCoverPicked: (u) => setState(() => _pickedCover = u),
+              onCoverRemoved: () => setState(() => _pickedCover = null),
+              onGalleryAdded: (u) => setState(() => _pickedGallery.add(u)),
+              onExistingGalleryRemoved: (_) {},
+              onPickedGalleryRemoved: (i) =>
+                  setState(() => _pickedGallery.removeAt(i)),
+              onError: (msg) => setState(() => _mediaError = msg),
+            ),
+            const SizedBox(height: 16),
+            ListingMetadataSection(
+              titleController: _titleController,
+              authorController: _authorController,
+              isbnController: _isbnController,
+              translatorController: _translatorController,
+              publisherController: _publisherController,
+              editionController: _editionController,
+              languageController: _languageController,
+              descriptionController: _descriptionController,
+              categories: _categories,
+              selectedCategoryId: _selectedCategoryId,
+              isLoadingCategories: _isLoadingCategories,
+              categoriesError: _categoriesError,
+              onCategoryChanged: (val) =>
+                  setState(() => _selectedCategoryId = val),
+              onRetryCategories: _loadCategories,
+            ),
+            const SizedBox(height: 16),
+            if (_isLoadingTypes)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_typesError != null)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: colors.errorContainer.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _typesError!,
+                        style: TextStyle(color: colors.onErrorContainer),
+                      ),
                     ),
-                    validator: (v) {
-                      if (_selectedListingType != 2 &&
-                          (v == null || double.tryParse(v.trim()) == null)) {
-                        return 'Enter price';
-                      }
-                      return null;
-                    },
-                  ),
-                ),
-                if (_selectedListingType != 1) ...[
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _rentPriceController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(
-                        labelText: 'Rent / Day (₹) *',
-                        prefixText: '₹ ',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      validator: (v) {
-                        if (_selectedListingType != 1 &&
-                            (v == null || double.tryParse(v.trim()) == null)) {
-                          return 'Enter rent/day';
-                        }
-                        return null;
-                      },
+                    TextButton(
+                      onPressed: _loadListingTypes,
+                      child: const Text('Retry'),
                     ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 20),
-
-            // Book Condition
-            Text(
-              'Condition',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.outline),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: ['New', 'Like New', 'Good', 'Old'].map((cond) {
-                return ChoiceChip(
-                  label: Text(cond),
-                  selected: _selectedCondition == cond,
-                  onSelected: (selected) {
-                    if (selected) setState(() => _selectedCondition = cond);
-                  },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 20),
-
-            // Stock Stepper
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Copies Available (Stock)',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: colors.onSurface,
-                  ),
+                  ],
                 ),
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: colors.outlineVariant),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.remove),
-                        onPressed: _stockQuantity > 1
-                            ? () => setState(() => _stockQuantity--)
-                            : null,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          '$_stockQuantity',
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.add),
-                        onPressed: () => setState(() => _stockQuantity++),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-
-            // Description
-            TextFormField(
-              controller: _descriptionController,
-              maxLines: 3,
-              decoration: InputDecoration(
-                labelText: 'Book Description & Highlights (Optional)',
-                hintText: 'Describe physical condition, edition notes, or personal review...',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              )
+            else
+              ListingPricingSection(
+                listingTypes: _listingTypes,
+                selectedTypeId: _selectedListingTypeId,
+                onTypeSelected: (id) =>
+                    setState(() => _selectedListingTypeId = id),
+                priceController: _priceController,
+                rentController: _rentPriceController,
+                selectedCondition: _selectedCondition,
+                onConditionSelected: (c) =>
+                    setState(() => _selectedCondition = c),
+                stockQuantity: _stockQuantity,
+                minStock: 1,
+                onStockChanged: (s) => setState(() => _stockQuantity = s),
               ),
+            const SizedBox(height: 16),
+            ListingAvailabilitySection(
+              isOnlineAvailable: _isOnlineAvailable,
+              isPhysicalAvailable: _isPhysicalAvailable,
+              locationLabel: _locationLabel,
+              hasCoordinates:
+                  _latitude.abs() > 0.0001 || _longitude.abs() > 0.0001,
+              onOnlineChanged: (v) => setState(() => _isOnlineAvailable = v),
+              onPhysicalChanged: (v) =>
+                  setState(() => _isPhysicalAvailable = v),
+              onPickLocation: _pickLocation,
             ),
           ],
         ),

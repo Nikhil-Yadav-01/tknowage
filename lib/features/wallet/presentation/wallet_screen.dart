@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/shells/tab_page_shell.dart';
 import 'providers/wallet_controller.dart';
 import 'widgets/earnings_chart_section.dart';
+import 'widgets/transaction_details_sheet.dart';
 import 'widgets/wallet_loading_skeleton.dart';
 import 'widgets/wallet_models.dart';
 import 'widgets/wallet_quick_stats.dart';
@@ -21,10 +23,6 @@ class WalletScreen extends ConsumerStatefulWidget {
 }
 
 class _WalletScreenState extends ConsumerState<WalletScreen> {
-  void _showMessage(String message) {
-    context.showInfoSnackBar(message);
-  }
-
   @override
   Widget build(BuildContext context) {
     final walletState = ref.watch(walletControllerProvider);
@@ -63,8 +61,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               const SizedBox(height: 28),
               WalletTransactionHistorySection(
                 transactions: screenTransactions,
-                onViewAll: () => _showMessage('Showing all transactions'),
-                onTransactionTap: (tx) => _showMessage(tx.title),
+                previewLimit: 5,
+                onViewAll: () => AppNavigator.toWalletTransactions(context),
+                onTransactionTap: (tx) =>
+                    showTransactionDetailsSheet(context, tx),
               ),
               const SizedBox(height: 28),
               const WalletSecurityCard(),

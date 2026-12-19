@@ -447,3 +447,13 @@ flowchart TD
 - **Planned Future Work:**
   - [ ] Add editable 10-digit mobile field + change warning inside `EditProfileSheet` (`lib/features/profile/presentation/widgets/edit_profile_sheet.dart`).
   - [ ] Wire `ProfileRepository.updateProfile` / `ProfileController.updateProfile` to accept `mobile`, mark `isPhoneVerified: false`, and launch `OtpVerificationScreen` (`OtpVerificationFlow.general`, `autoSendOtpOnInit: true`) to re-verify the new number.
+
+### [ ] Explore: Preview Limits & Server-Side Pagination for Trending & Books Under ₹49
+- **Requested Feature:**
+  - Limit the number of books fetched/displayed in **Trending Near You** and **Books Under ₹49** on `ExploreScreen` (e.g., `10` trending, `6` under ₹49), letting users tap **View all** to browse the complete list in Search Results.
+- **Current Backend State (Verified Live via `swagger.json`):**
+  - `GET /api/books/nearby` currently accepts only `lat` and `lon` — no `page`, `pageSize`, `limit`, or `maxRentPerDay` parameters exist.
+  - `GET /api/books/master-search` accepts only `q`.
+- **Planned Future Work:**
+  - [ ] **Backend prerequisite (for true network-level limiting):** Add pagination/filter params (`page`, `pageSize`/`limit`, `maxRentPerDay`) to `GET /api/books/nearby`.
+  - [ ] **Client UI (`lib/features/explore/presentation/`):** Add optional `maxItems` preview caps to `ExploreTrendingSection` and `ExploreAffordableSection` (avoiding inflating all cards inside `GridView.builder(shrinkWrap: true, ...)`), while keeping **View all** wired to the full uncapped dataset in `SearchResultsScreen`.

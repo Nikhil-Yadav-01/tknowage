@@ -559,5 +559,88 @@ void main() {
       final profile = await repo.getUserProfile();
       expect(profile.membershipStatus, 'Silver');
     });
+
+    test(
+      'counts only confirmed non-cancelled rental items for booksRented when readerDashboard returns 403',
+      () async {
+        const listerUser = AuthUser(
+          id: '7',
+          name: 'Lister User',
+          email: 'lister@tknowage.in',
+          phoneNumber: '9917355708',
+          roleName: 'Lister',
+          token: 'jwt_lister',
+          roleId: 2,
+        );
+
+        adapter.onRequest = (options) async {
+          if (options.path == ApiEndpoints.profile) {
+            return _json({
+              'statusCode': 200,
+              'data': {'fullName': 'Lister User', 'mobileNo': '9917355708'},
+            });
+          }
+          if (options.path == ApiEndpoints.readerDashboard) {
+            return _json({'message': 'Forbidden'}, statusCode: 403);
+          }
+          if (options.path == ApiEndpoints.userListedBooks) {
+            return _json({
+              'statusCode': 200,
+              'data': [
+                {'listingId': 1},
+                {'listingId': 2},
+              ],
+            });
+          }
+          if (options.path == ApiEndpoints.sellerRevenue) {
+            return _json({
+              'statusCode': 200,
+              'data': {'totalAmount': 1200.0},
+            });
+          }
+          if (options.path == ApiEndpoints.userOrders) {
+            return _json({
+              'statusCode': 200,
+              'data': [
+                {
+                  'orderNo': 'ORD-CONFIRMED-RENT',
+                  'orderStatus': 'Confirmed',
+                  'paymentStatus': 'Pending',
+                  'items': [
+                    {'listingId': 101, 'transactionTypeId': 2},
+                  ],
+                },
+                {
+                  'orderNo': 'ORD-PENDING-RENT',
+                  'orderStatus': 'Pending Payment',
+                  'paymentStatus': 'Pending',
+                  'items': [
+                    {'listingId': 102, 'transactionTypeId': 2},
+                  ],
+                },
+                {
+                  'orderNo': 'ORD-BUY-ONLY',
+                  'orderStatus': 'Confirmed',
+                  'paymentStatus': 'Paid',
+                  'items': [
+                    {'listingId': 103, 'transactionTypeId': 1},
+                  ],
+                },
+              ],
+            });
+          }
+          return _json({'statusCode': 200, 'data': []});
+        };
+
+        final repo = HttpProfileRepository(
+          apiClient,
+          currentUser: () => listerUser,
+          isGuestSession: () => false,
+        );
+        final profile = await repo.getUserProfile();
+        expect(profile.booksRented, 1);
+        expect(profile.booksListed, 2);
+      },
+    );
   });
 }

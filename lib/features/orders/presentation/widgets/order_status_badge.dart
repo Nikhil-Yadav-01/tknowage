@@ -92,6 +92,7 @@ class OrderThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     if (order.category == OrderCategory.membership) {
       return Container(
         width: 52,
@@ -104,6 +105,45 @@ class OrderThumbnail extends StatelessWidget {
           Icons.workspace_premium_rounded,
           color: Color(0xFF7C3AED),
           size: 28,
+        ),
+      );
+    }
+    if (order.items.length > 1) {
+      return Container(
+        width: 52,
+        height: 68,
+        decoration: BoxDecoration(
+          color: colors.primaryContainer.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              Icons.library_books_rounded,
+              color: colors.primary,
+              size: 28,
+            ),
+            Positioned(
+              right: 4,
+              bottom: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${order.items.length}',
+                  style: TextStyle(
+                    color: colors.onPrimary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     }

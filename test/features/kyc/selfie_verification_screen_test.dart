@@ -133,6 +133,7 @@ class TestSelfieNavigationService extends Fake implements AppNavigationService {
   @override
   void toReturnBook(
     BuildContext context, {
+    String rentalId = '',
     required String bookTitle,
     required String author,
     required String dueText,
@@ -141,8 +142,13 @@ class TestSelfieNavigationService extends Fake implements AppNavigationService {
   @override
   void toSavedAddresses(BuildContext context) {}
   @override
-  Future<Map<String, String>?> toConfirmLocation(BuildContext context,
-      {String? initialAddress}) async {
+  Future<Map<String, String>?> toConfirmLocation(
+    BuildContext context, {
+    String? initialAddress,
+    double? initialLatitude,
+    double? initialLongitude,
+    bool isPickerMode = false,
+  }) async {
     return null;
   }
   @override

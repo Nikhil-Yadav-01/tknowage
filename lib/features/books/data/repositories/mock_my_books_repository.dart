@@ -8,6 +8,7 @@ import '../dto/book_dtos.dart';
 import '../../domain/models/active_book.dart';
 import '../../domain/models/history_book.dart';
 import '../../domain/models/listed_book.dart';
+import '../../domain/models/listing_form_data.dart';
 import '../../domain/models/my_books_feed_data.dart';
 import '../../domain/models/purchased_book.dart';
 import '../../domain/models/wishlist_book.dart';
@@ -284,6 +285,33 @@ class MockMyBooksRepository implements MyBooksRepository {
   }
 
   @override
+  Future<void> updateListing(
+    ListedBook book,
+    UpdateListingRequestDto request,
+  ) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to update listing.', 500);
+    }
+    final index = _listed.indexWhere(
+      (b) => (book.listingId != null && b.listingId != null)
+          ? b.listingId == book.listingId
+          : b.title == book.title,
+    );
+    if (index >= 0) {
+      _listed[index] = _listed[index].copyWith(
+        price: request.price,
+        rentPerDay: request.rentPerDay,
+        listingTypeId: request.listingTypeId,
+        condition: request.condition,
+        stockQuantity: request.stock,
+      );
+    }
+  }
+
+  @override
   Future<void> addListing(AddBookRequestDto request) async {
     if (simulatedDelay > Duration.zero) {
       await Future.delayed(simulatedDelay);
@@ -308,5 +336,98 @@ class MockMyBooksRepository implements MyBooksRepository {
   @override
   Future<List<String>> getBookCategories() async {
     return AppOptions.bookListingCategories;
+  }
+
+  @override
+  Future<List<BookCategoryOption>> getCategories() async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to load categories.', 500);
+    }
+    return [
+      for (var i = 0; i < AppOptions.bookListingCategories.length; i++)
+        BookCategoryOption(
+          id: i + 1,
+          name: AppOptions.bookListingCategories[i],
+        ),
+    ];
+  }
+
+  @override
+  Future<List<ListingTypeOption>> getListingTypes() async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to load listing types.', 500);
+    }
+    return const [
+      ListingTypeOption(
+        id: 1,
+        name: 'Sale',
+        description: 'Book can only be purchased',
+      ),
+      ListingTypeOption(
+        id: 2,
+        name: 'Rent',
+        description: 'Book can only be rented',
+      ),
+      ListingTypeOption(
+        id: 3,
+        name: 'SaleAndRent',
+        description: 'Book can be purchased as well as rented',
+      ),
+      ListingTypeOption(
+        id: 4,
+        name: 'Donation',
+        description: 'Book is given free; buyer pays only delivery',
+      ),
+    ];
+  }
+
+  @override
+  Future<ListingEditDraft> getListingForEdit(ListedBook book) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to load listing details.', 500);
+    }
+    return ListingEditDraft(
+      listingId: book.listingId ?? 1,
+      title: book.title,
+      author: 'Mock Author',
+      status: book.status,
+      rejectionReason: book.rejectionReason,
+      price: book.price ?? 299.0,
+      rentPerDay: book.rentPerDay ?? 15.0,
+      listingTypeId: book.listingTypeId ?? 3,
+      condition: book.condition ?? 'Good',
+      isOnlineAvailable: true,
+      isPhysicalAvailable: true,
+      latitude: book.latitude ?? 12.9352,
+      longitude: book.longitude ?? 77.6245,
+      stock: book.stockQuantity ?? 1,
+      coverImage: book.imageUrl.isNotEmpty ? book.imageUrl : null,
+      images: book.imageUrl.isNotEmpty ? [book.imageUrl] : const [],
+      description: 'Mock listing description.',
+    );
+  }
+
+  @override
+  Future<List<String>> uploadBookImages(
+    List<ListingImageUpload> uploads,
+  ) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future.delayed(simulatedDelay);
+    }
+    if (shouldThrow) {
+      throw const ServerFailure('Failed to upload images.', 500);
+    }
+    return [
+      for (final upload in uploads) '/images/books/${upload.fileName}',
+    ];
   }
 }

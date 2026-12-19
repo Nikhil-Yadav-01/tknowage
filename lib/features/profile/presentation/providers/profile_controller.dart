@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/storage/app_preferences_provider.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../data/repositories/profile_repository_provider.dart';
 import '../../domain/models/billing_profile.dart';
@@ -43,12 +44,17 @@ class ProfileController extends AutoDisposeAsyncNotifier<UserProfile> {
     final trimmedName = name.trim();
     final trimmedEmail = email.trim();
     final repository = ref.read(profileRepositoryProvider);
+    final previousUrl = state.valueOrNull?.profileImageUrl;
     final updatedImageUrl = await repository.updateProfile(
       name: trimmedName,
       email: trimmedEmail,
       imageUpload: imageUpload,
       removeProfileImage: removeProfileImage,
     );
+    if (imageUpload != null || removeProfileImage) {
+      await AppImageCacheConfig.evict(previousUrl);
+      await AppImageCacheConfig.evict(updatedImageUrl);
+    }
 
     final session = ref.read(authSessionProvider);
     if (session.isAuthenticated && session.user != null) {

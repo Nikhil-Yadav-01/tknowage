@@ -368,5 +368,49 @@ void main() {
       expect(payload['city'], 'Lucknow');
       expect(payload['postalCode'], '226001');
     });
+
+    testWidgets(
+        'hides Saved Addresses title, expands map full screen, and supports picker mode with initial coords',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            addressRepositoryProvider.overrideWithValue(MockAddressRepository()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const ConfirmLocationScreen(
+              initialAddress: 'Gomti Nagar, Lucknow',
+              initialLatitude: 26.85,
+              initialLongitude: 80.99,
+              isPickerMode: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Saved Addresses'), findsNothing);
+      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      expect(find.byIcon(Icons.add_location_alt_outlined), findsOneWidget);
+      expect(find.text('Use This Location'), findsOneWidget);
+      expect(find.text('Also save to my Saved Addresses'), findsOneWidget);
+
+      final mapSize = tester.getSize(find.byType(ConfirmLocationMap));
+      expect(mapSize.height, 1920);
+      expect(mapSize.width, 1080);
+
+      final mapWidget = tester.widget<ConfirmLocationMap>(
+        find.byType(ConfirmLocationMap),
+      );
+      expect(mapWidget.latitude, closeTo(26.85, 0.001));
+      expect(mapWidget.longitude, closeTo(80.99, 0.001));
+    });
   });
 }

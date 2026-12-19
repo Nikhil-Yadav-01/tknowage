@@ -1,3 +1,4 @@
+import '../../../../core/network/api_client.dart';
 import '../models/user_order.dart';
 
 /// Contract for loading combined user orders (purchases, rentals, and
@@ -9,4 +10,8 @@ abstract class OrdersRepository {
   });
 
   Future<OrderInvoiceDetails?> getOrderInvoice(int orderId);
+
+  Future<DownloadedFile> downloadOrderInvoice(int orderId);
+
+  Future<DownloadedFile> downloadMembershipInvoice(String purchaseNo);
 }

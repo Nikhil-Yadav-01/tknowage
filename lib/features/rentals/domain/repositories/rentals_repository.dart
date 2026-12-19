@@ -1,3 +1,4 @@
+import '../../../../core/network/api_client.dart';
 import '../models/active_rental_details.dart';
 import '../models/past_rental_details.dart';
 import '../models/rental_history_feed_data.dart';
@@ -36,5 +37,12 @@ abstract class RentalsRepository {
     required String rentalId,
     int? listingId,
     required String bookTitle,
+  });
+
+  /// Downloads a rental return invoice when [returnNo] is present, otherwise
+  /// falls back to the buyer order invoice for [orderId].
+  Future<DownloadedFile> downloadRentalInvoice({
+    int? orderId,
+    String? returnNo,
   });
 }

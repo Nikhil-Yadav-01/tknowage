@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,19 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   }
   return client;
 });
+
+/// Raw binary payload returned by authenticated download endpoints.
+class DownloadedFile {
+  final Uint8List bytes;
+  final String contentType;
+  final String? fileName;
+
+  const DownloadedFile({
+    required this.bytes,
+    required this.contentType,
+    this.fileName,
+  });
+}
 
 /// Production-ready Dio Network Client with automatic envelope unwrapping,
 /// ASP.NET Core validation error extraction, Bearer token injection,
@@ -136,6 +150,98 @@ class ApiClient {
       unwrapData: unwrapData,
       parser: parser,
     );
+  }
+
+  /// Authenticated binary GET download (e.g. PDF/HTML invoice files).
+  Future<Result<DownloadedFile>> getBytes({
+    required String endpoint,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        endpoint,
+        queryParameters: queryParameters,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {
+            'Accept': '*/*',
+            ...?headers,
+          },
+        ),
+      );
+
+      final statusCode = response.statusCode ?? 0;
+      final rawBytes = response.data;
+      if (statusCode < 200 || statusCode >= 300) {
+        final decodedText = rawBytes != null && rawBytes.isNotEmpty
+            ? utf8.decode(rawBytes, allowMalformed: true)
+            : null;
+        return _failureFromBody<DownloadedFile>(statusCode, decodedText);
+      }
+
+      if (rawBytes == null || rawBytes.isEmpty) {
+        return Result.failure(
+          'Invoice file is empty or unavailable.',
+          NetworkServerErrorException(
+            'Invoice file is empty or unavailable.',
+            statusCode,
+          ),
+        );
+      }
+
+      final contentType =
+          (response.headers.value('content-type') ?? 'application/pdf')
+              .split(';')
+              .first
+              .trim();
+      final disposition = response.headers.value('content-disposition');
+      final fileName = _parseContentDispositionFilename(disposition);
+
+      if (contentType.toLowerCase().contains('application/json')) {
+        final decodedText = utf8.decode(rawBytes, allowMalformed: true);
+        final decoded = _decodeIfJsonString(decodedText);
+        if (decoded is Map<String, dynamic> &&
+            decoded['success'] == false) {
+          return _failureFromBody<DownloadedFile>(statusCode, decoded);
+        }
+      }
+
+      return Result.success(
+        DownloadedFile(
+          bytes: Uint8List.fromList(rawBytes),
+          contentType: contentType.isNotEmpty ? contentType : 'application/pdf',
+          fileName: fileName,
+        ),
+      );
+    } on DioException catch (e) {
+      if (e.response?.data is List<int>) {
+        final bytes = e.response!.data as List<int>;
+        final text = bytes.isNotEmpty
+            ? utf8.decode(bytes, allowMalformed: true)
+            : null;
+        return _failureFromBody<DownloadedFile>(e.response?.statusCode, text);
+      }
+      return _handleDioException<DownloadedFile>(e);
+    } catch (e) {
+      return Result.failure(e.toString(), e);
+    }
+  }
+
+  static String? _parseContentDispositionFilename(String? header) {
+    if (header == null || header.trim().isEmpty) return null;
+    final utf8Match = RegExp(
+      r"filename\*\s*=\s*UTF-8''([^;\r\n]+)",
+      caseSensitive: false,
+    ).firstMatch(header);
+    if (utf8Match != null) {
+      return Uri.decodeComponent(utf8Match.group(1)!.trim());
+    }
+    final plainMatch = RegExp(
+      r'filename\s*=\s*"?([^";\r\n]+)"?',
+      caseSensitive: false,
+    ).firstMatch(header);
+    return plainMatch?.group(1)?.trim();
   }
 
   /// Generic POST request

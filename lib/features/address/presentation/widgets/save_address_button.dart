@@ -4,8 +4,13 @@ import '../../../../core/utils/context_extensions.dart';
 
 class SaveAddressButton extends StatelessWidget {
   final VoidCallback onTap;
+  final String label;
 
-  const SaveAddressButton({super.key, required this.onTap});
+  const SaveAddressButton({
+    super.key,
+    required this.onTap,
+    this.label = 'Save Address',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +38,7 @@ class SaveAddressButton extends StatelessWidget {
             onTap: onTap,
             child: Center(
               child: Text(
-                'Save Address',
+                label,
                 style: TextStyle(
                   color: colors.onPrimary,
                   fontSize: 18,

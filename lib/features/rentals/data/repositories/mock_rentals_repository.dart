@@ -1,4 +1,7 @@
 import 'dart:math';
+import 'dart:typed_data';
+
+import '../../../../core/network/api_client.dart';
 
 import '../../../../core/constants/app_network_images.dart';
 import '../../../../core/constants/mock_scenario.dart';
@@ -308,5 +311,20 @@ class MockRentalsRepository implements RentalsRepository {
     if (shouldThrow || scenario == MockScenario.forceError) {
       throw const ServerFailure('Failed to process rent again request.');
     }
+  }
+
+  @override
+  Future<DownloadedFile> downloadRentalInvoice({
+    int? orderId,
+    String? returnNo,
+  }) async {
+    final label = (returnNo?.trim().isNotEmpty ?? false)
+        ? 'return_$returnNo'
+        : 'invoice_${orderId ?? 0}';
+    return DownloadedFile(
+      bytes: Uint8List.fromList('%PDF-1.4 Mock $label'.codeUnits),
+      contentType: 'application/pdf',
+      fileName: '$label.pdf',
+    );
   }
 }

@@ -227,6 +227,52 @@ void main() {
       expect(fakeNav.lastMode, BookScanMode.returnBook);
       expect(fakeNav.lastTitleHint, isNotEmpty);
     });
+
+    testWidgets(
+        'locks Home Pickup for free user, shows View Plans CTA, and navigates to Membership',
+        (tester) async {
+      tester.view.physicalSize = const Size(850, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final fakeNav = _FakeReturnScannerNav();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = fakeNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      const repo = MockReturnsRepository(hasActivePaidMembership: false);
+
+      await tester.pumpWidget(
+        createReturnBookScreenTestApp(repository: repo),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+      expect(
+        find.text('Active paid membership required to unlock'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Home Pickup'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('Membership Required'), findsOneWidget);
+      expect(find.text('VIEW PLANS'), findsOneWidget);
+
+      await tester.tap(find.text('VIEW PLANS'));
+      await tester.pumpAndSettle();
+      expect(fakeNav.membershipCalls, 1);
+
+      await tester.tap(find.text('Confirm Return'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        find.text('Return confirmed using Drop at Café'),
+        findsOneWidget,
+      );
+    });
   });
 }
 
@@ -247,8 +293,14 @@ class _GrantedReturnCameraPermissionService implements CameraPermissionService {
 
 class _FakeReturnScannerNav extends Fake implements AppNavigationService {
   int scanCalls = 0;
+  int membershipCalls = 0;
   BookScanMode? lastMode;
   String? lastTitleHint;
+
+  @override
+  void toMembershipPlans(BuildContext context) {
+    membershipCalls++;
+  }
 
   @override
   Future<ScannedBookOrder?> toBookScanner(

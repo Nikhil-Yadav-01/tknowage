@@ -53,6 +53,49 @@ class UploadedMediaParser {
     return null;
   }
 
+  /// Recursively extracts all non-empty uploaded image paths/URLs from
+  /// dynamic backend upload responses (`String`, `List`, or envelope `Map`).
+  static List<String> extractImageUrls(dynamic data) {
+    final results = <String>[];
+    final seen = <String>{};
+
+    void collect(dynamic node) {
+      if (node is String) {
+        final trimmed = node.trim();
+        if (trimmed.isNotEmpty && seen.add(trimmed)) {
+          results.add(trimmed);
+        }
+        return;
+      }
+      if (node is List) {
+        for (final item in node) {
+          collect(item);
+        }
+        return;
+      }
+      if (node is Map) {
+        for (final key in _stringKeys) {
+          final val = node[key];
+          if (val is String) {
+            final trimmed = val.trim();
+            if (trimmed.isNotEmpty && seen.add(trimmed)) {
+              results.add(trimmed);
+            }
+          }
+        }
+        for (final listKey in _nestedKeys) {
+          final nested = node[listKey];
+          if (nested != null) {
+            collect(nested);
+          }
+        }
+      }
+    }
+
+    collect(data);
+    return results;
+  }
+
   /// Strips [ApiEndpoints.baseUrl] when [rawUrl] points to our hosted `/images/`
   /// directory so `PUT`/`DELETE` calls pass the clean relative `/images/...` path.
   static String? toRelativeMediaPath(String? rawUrl) {

@@ -3,15 +3,17 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 
-/// Interactive avatar preview with gallery pick and remove actions.
+/// Interactive avatar preview with camera capture, gallery pick, and remove actions.
 class ProfileAvatarPicker extends StatelessWidget {
   final Uint8List? pickedBytes;
   final String initialImageUrl;
   final bool removed;
   final bool busy;
   final String? errorText;
-  final VoidCallback onPickPhoto;
+  final VoidCallback onTakePhoto;
+  final VoidCallback onPickFromGallery;
   final VoidCallback onRemovePhoto;
 
   const ProfileAvatarPicker({
@@ -21,7 +23,8 @@ class ProfileAvatarPicker extends StatelessWidget {
     required this.removed,
     required this.busy,
     required this.errorText,
-    required this.onPickPhoto,
+    required this.onTakePhoto,
+    required this.onPickFromGallery,
     required this.onRemovePhoto,
   });
 
@@ -35,10 +38,10 @@ class ProfileAvatarPicker extends StatelessWidget {
     if (pickedBytes != null) {
       preview = Image.memory(pickedBytes!, fit: BoxFit.cover);
     } else if (!removed && initialImageUrl.trim().isNotEmpty) {
-      preview = Image.network(
-        initialImageUrl,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) =>
+      preview = AppCachedNetworkImage(
+        imageUrl: initialImageUrl,
+        placeholderColor: colors.surfaceContainer,
+        fallbackBuilder: (_) =>
             Icon(Icons.person_rounded, color: colors.primary, size: 42),
       );
     } else {
@@ -48,7 +51,7 @@ class ProfileAvatarPicker extends StatelessWidget {
     return Column(
       children: [
         GestureDetector(
-          onTap: busy ? null : onPickPhoto,
+          onTap: busy ? null : onPickFromGallery,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -70,7 +73,7 @@ class ProfileAvatarPicker extends StatelessWidget {
                     border: Border.all(color: colors.surface, width: 2),
                   ),
                   child: Icon(
-                    Icons.photo_library_outlined,
+                    Icons.add_a_photo_outlined,
                     size: 15,
                     color: colors.onPrimary,
                   ),
@@ -79,14 +82,36 @@ class ProfileAvatarPicker extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        const SizedBox(height: 10),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            TextButton.icon(
-              onPressed: busy ? null : onPickPhoto,
-              icon: const Icon(Icons.upload_outlined, size: 17),
-              label: Text(_hasActivePhoto ? 'Change Photo' : 'Upload Photo'),
+            OutlinedButton.icon(
+              onPressed: busy ? null : onTakePhoto,
+              icon: const Icon(Icons.camera_alt_outlined, size: 17),
+              label: const Text('Take Photo'),
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: busy ? null : onPickFromGallery,
+              icon: const Icon(Icons.photo_library_outlined, size: 17),
+              label: const Text('From Gallery'),
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
             ),
             if (_hasActivePhoto)
               TextButton(

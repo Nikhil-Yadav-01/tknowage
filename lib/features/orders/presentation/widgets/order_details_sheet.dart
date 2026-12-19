@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../core/utils/invoice_downloader.dart';
 import '../../data/repositories/orders_repository_provider.dart';
 import '../../domain/models/user_order.dart';
 import 'order_status_badge.dart';
@@ -34,6 +35,7 @@ class OrderDetailsSheet extends ConsumerStatefulWidget {
 
 class _OrderDetailsSheetState extends ConsumerState<OrderDetailsSheet> {
   Future<OrderInvoiceDetails?>? _invoiceFuture;
+  bool _isDownloadingInvoice = false;
 
   @override
   void initState() {
@@ -41,9 +43,32 @@ class _OrderDetailsSheetState extends ConsumerState<OrderDetailsSheet> {
     final id = widget.order.orderId;
     if (id != null &&
         id > 0 &&
-        widget.order.category != OrderCategory.membership) {
+        widget.order.category != OrderCategory.membership &&
+        widget.order.canDownloadInvoice) {
       _invoiceFuture = ref.read(ordersRepositoryProvider).getOrderInvoice(id);
     }
+  }
+
+  Future<void> _downloadInvoice() async {
+    if (_isDownloadingInvoice) return;
+    final order = widget.order;
+    final repo = ref.read(ordersRepositoryProvider);
+    final parentCtx = widget.parentContext;
+    final isMembership = order.category == OrderCategory.membership;
+    final fallbackName = isMembership
+        ? 'invoice_${order.orderNo}'
+        : 'invoice_${order.orderNo.isNotEmpty ? order.orderNo : order.orderId}';
+
+    _isDownloadingInvoice = true;
+    AppNavigator.pop(context);
+    if (!parentCtx.mounted) return;
+    await InvoiceDownloader.runInvoiceDownload(
+      parentCtx,
+      fallbackFileName: fallbackName,
+      fetcher: () => isMembership
+          ? repo.downloadMembershipInvoice(order.orderNo)
+          : repo.downloadOrderInvoice(order.orderId!),
+    );
   }
 
   void _openItemTarget(UserOrderLineItem item) {
@@ -188,6 +213,27 @@ class _OrderDetailsSheetState extends ConsumerState<OrderDetailsSheet> {
                     );
                   },
                 ),
+              if (order.canDownloadInvoice) ...[
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _isDownloadingInvoice ? null : _downloadInvoice,
+                    icon: _isDownloadingInvoice
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.download_rounded, size: 18),
+                    label: Text(
+                      _isDownloadingInvoice
+                          ? 'Downloading...'
+                          : 'Download Invoice',
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

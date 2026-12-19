@@ -11,6 +11,7 @@ import '../../../features/book_scanner/domain/models/scan_mode.dart';
 import '../../../features/book_scanner/domain/models/scanned_book_order.dart';
 import '../../../features/book_scanner/presentation/providers/book_scanner_controller.dart';
 import '../../../features/books/domain/models/checkout_order.dart';
+import '../../../features/books/domain/models/listed_book.dart';
 import '../../../features/books/presentation/providers/book_details_controller.dart';
 import '../../../features/books/presentation/providers/cart_controller.dart';
 import '../../../features/explore/presentation/providers/search_results_controller.dart';
@@ -350,6 +351,14 @@ class GoRouterNavigationService implements AppNavigationService {
   }
 
   @override
+  Future<bool?> toEditListing(
+    BuildContext context, {
+    required ListedBook book,
+  }) {
+    return push<bool>(context, AppRoutes.editListing, extra: book);
+  }
+
+  @override
   void toMembershipPlans(BuildContext context) {
     push(context, AppRoutes.membershipPlans);
   }
@@ -557,6 +566,10 @@ class GoRouterNavigationService implements AppNavigationService {
   }
 
   @override
+  void toWalletTransactions(BuildContext context) =>
+      push(context, AppRoutes.walletTransactions);
+
+  @override
   void toBankDetails(BuildContext context) => push(context, AppRoutes.bankDetails);
 
   @override
@@ -621,6 +634,7 @@ class GoRouterNavigationService implements AppNavigationService {
   @override
   void toReturnBook(
     BuildContext context, {
+    String rentalId = '',
     required String bookTitle,
     required String author,
     required String dueText,
@@ -630,6 +644,7 @@ class GoRouterNavigationService implements AppNavigationService {
       context,
       AppRoutes.returnBook,
       extra: ReturnBookQuery(
+        rentalId: rentalId,
         bookTitle: bookTitle,
         author: author,
         dueText: dueText,
@@ -643,11 +658,22 @@ class GoRouterNavigationService implements AppNavigationService {
   void toSavedAddresses(BuildContext context) => push(context, AppRoutes.savedAddresses);
 
   @override
-  Future<Map<String, String>?> toConfirmLocation(BuildContext context, {String? initialAddress}) {
+  Future<Map<String, String>?> toConfirmLocation(
+    BuildContext context, {
+    String? initialAddress,
+    double? initialLatitude,
+    double? initialLongitude,
+    bool isPickerMode = false,
+  }) {
     return push<Map<String, String>>(
       context,
       AppRoutes.confirmLocation,
-      extra: ConfirmLocationQuery(initialAddress: initialAddress),
+      extra: ConfirmLocationQuery(
+        initialAddress: initialAddress,
+        initialLatitude: initialLatitude,
+        initialLongitude: initialLongitude,
+        isPickerMode: isPickerMode,
+      ),
     );
   }
 

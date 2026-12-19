@@ -7,17 +7,23 @@ class WalletTransactionHistorySection extends StatelessWidget {
   final List<WalletScreenTransaction> transactions;
   final VoidCallback onViewAll;
   final ValueChanged<WalletScreenTransaction> onTransactionTap;
+  final int? previewLimit;
 
   const WalletTransactionHistorySection({
     super.key,
     required this.transactions,
     required this.onViewAll,
     required this.onTransactionTap,
+    this.previewLimit,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final visibleTransactions = (previewLimit != null &&
+            transactions.length > previewLimit!)
+        ? transactions.take(previewLimit!).toList()
+        : transactions;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,20 +40,21 @@ class WalletTransactionHistorySection extends StatelessWidget {
                 ),
               ),
             ),
-            TextButton(
-              onPressed: onViewAll,
-              child: Text(
-                'View All',
-                style: TextStyle(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w700,
+            if (transactions.isNotEmpty)
+              TextButton(
+                onPressed: onViewAll,
+                child: Text(
+                  'View All',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 14),
-        if (transactions.isEmpty)
+        if (visibleTransactions.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 20),
             child: Center(
@@ -62,19 +69,20 @@ class WalletTransactionHistorySection extends StatelessWidget {
             ),
           )
         else
-          ...List<Widget>.generate(transactions.length, (index) {
-          final WalletScreenTransaction transaction = transactions[index];
+          ...List<Widget>.generate(visibleTransactions.length, (index) {
+            final WalletScreenTransaction transaction =
+                visibleTransactions[index];
 
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: index == transactions.length - 1 ? 0 : 12,
-            ),
-            child: WalletTransactionHistoryCard(
-              transaction: transaction,
-              onTap: () => onTransactionTap(transaction),
-            ),
-          );
-        }),
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: index == visibleTransactions.length - 1 ? 0 : 12,
+              ),
+              child: WalletTransactionHistoryCard(
+                transaction: transaction,
+                onTap: () => onTransactionTap(transaction),
+              ),
+            );
+          }),
       ],
     );
   }

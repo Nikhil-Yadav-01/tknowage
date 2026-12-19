@@ -13,6 +13,8 @@ class WalletTransactionItem {
   final String amount;
   final TransactionType type;
   final TransactionCategory category;
+  final int? invoiceOrderId;
+  final bool isSellerInvoice;
 
   const WalletTransactionItem({
     required this.id,
@@ -22,6 +24,8 @@ class WalletTransactionItem {
     required this.amount,
     required this.type,
     this.category = TransactionCategory.other,
+    this.invoiceOrderId,
+    this.isSellerInvoice = false,
   });
 
   WalletTransactionItem copyWith({
@@ -32,6 +36,8 @@ class WalletTransactionItem {
     String? amount,
     TransactionType? type,
     TransactionCategory? category,
+    int? invoiceOrderId,
+    bool? isSellerInvoice,
   }) {
     return WalletTransactionItem(
       id: id ?? this.id,
@@ -41,6 +47,8 @@ class WalletTransactionItem {
       amount: amount ?? this.amount,
       type: type ?? this.type,
       category: category ?? this.category,
+      invoiceOrderId: invoiceOrderId ?? this.invoiceOrderId,
+      isSellerInvoice: isSellerInvoice ?? this.isSellerInvoice,
     );
   }
 
@@ -52,6 +60,8 @@ class WalletTransactionItem {
     'amount': amount,
     'type': type.name,
     'category': category.name,
+    if (invoiceOrderId != null) 'invoiceOrderId': invoiceOrderId,
+    'isSellerInvoice': isSellerInvoice,
   };
 
   factory WalletTransactionItem.fromJson(Map<String, dynamic> json) =>
@@ -67,6 +77,8 @@ class WalletTransactionItem {
         category: TransactionCategory.values.byName(
           json['category'] as String? ?? 'other',
         ),
+        invoiceOrderId: json['invoiceOrderId'] as int?,
+        isSellerInvoice: json['isSellerInvoice'] as bool? ?? false,
       );
 
   @override
@@ -80,7 +92,9 @@ class WalletTransactionItem {
           status == other.status &&
           amount == other.amount &&
           type == other.type &&
-          category == other.category;
+          category == other.category &&
+          invoiceOrderId == other.invoiceOrderId &&
+          isSellerInvoice == other.isSellerInvoice;
 
   @override
   int get hashCode => Object.hash(
@@ -91,5 +105,7 @@ class WalletTransactionItem {
     amount,
     type,
     category,
+    invoiceOrderId,
+    isSellerInvoice,
   );
 }

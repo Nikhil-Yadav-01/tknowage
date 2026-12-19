@@ -7,12 +7,14 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/location/map_launcher.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../core/utils/invoice_downloader.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
 import '../../../shared/presentation/components/empty_view.dart';
 import '../../../shared/presentation/components/verification_required_dialog.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
 import '../../auth/domain/policies/verification_policy.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
+import '../data/repositories/rentals_repository_provider.dart';
 import 'providers/past_rental_controller.dart';
 import 'widgets/past_rental_book_hero.dart';
 import 'widgets/past_rental_bottom_actions.dart';
@@ -42,7 +44,30 @@ class PastRentalDetailsScreen extends ConsumerStatefulWidget {
 class _PastRentalDetailsScreenState
     extends ConsumerState<PastRentalDetailsScreen> {
   bool _isRentingAgain = false;
+  bool _isDownloadingInvoice = false;
   bool _redirectedGuest = false;
+
+  Future<void> _downloadInvoice(PastRentalDetails details) async {
+    if (_isDownloadingInvoice || !details.canDownloadInvoice) return;
+    final repo = ref.read(rentalsRepositoryProvider);
+    final label = (details.returnNo?.trim().isNotEmpty ?? false)
+        ? 'return_${details.returnNo!.trim()}'
+        : 'invoice_${details.rentalId.isNotEmpty ? details.rentalId : details.orderId}';
+
+    setState(() => _isDownloadingInvoice = true);
+    try {
+      await InvoiceDownloader.runInvoiceDownload(
+        context,
+        fallbackFileName: label,
+        fetcher: () => repo.downloadRentalInvoice(
+          orderId: details.orderId,
+          returnNo: details.returnNo,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isDownloadingInvoice = false);
+    }
+  }
 
   PastRentalQuery get _query => PastRentalQuery(
         rentalId: widget.rentalId,
@@ -215,6 +240,28 @@ class _PastRentalDetailsScreenState
                       refundedDeposit: details.refundedDeposit,
                       totalPaid: details.totalPaid,
                     ),
+                    if (details.canDownloadInvoice) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _isDownloadingInvoice
+                            ? null
+                            : () => _downloadInvoice(details),
+                        icon: _isDownloadingInvoice
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.download_rounded, size: 18),
+                        label: Text(
+                          _isDownloadingInvoice
+                              ? 'Downloading...'
+                              : 'Download Invoice',
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     PastRentalCafeDetails(
                       cafeName: details.cafeName,

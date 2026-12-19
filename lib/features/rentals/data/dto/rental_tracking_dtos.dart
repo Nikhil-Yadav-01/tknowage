@@ -142,11 +142,13 @@ class RentalOrderItemDto {
   final double? rentPerDay;
   final int? rentDays;
   final String? status;
+  final String? paymentStatus;
   final String? transactionType;
   final DateTime? orderDate;
   final DateTime? pickupDate;
   final DateTime? dueDate;
   final DateTime? returnedDate;
+  final bool awaitingDelivery;
   final String? cafeName;
   final String? cafeAddress;
   final String? cafeCity;
@@ -171,11 +173,13 @@ class RentalOrderItemDto {
     this.rentPerDay,
     this.rentDays,
     this.status,
+    this.paymentStatus,
     this.transactionType,
     this.orderDate,
     this.pickupDate,
     this.dueDate,
     this.returnedDate,
+    this.awaitingDelivery = false,
     this.cafeName,
     this.cafeAddress,
     this.cafeCity,
@@ -184,12 +188,70 @@ class RentalOrderItemDto {
     this.cafeLongitude,
   });
 
+  RentalOrderItemDto copyWith({
+    int? bookId,
+    String? title,
+    String? author,
+    String? coverImage,
+    double? securityDeposit,
+    String? status,
+    DateTime? pickupDate,
+    DateTime? dueDate,
+    DateTime? returnedDate,
+    bool? awaitingDelivery,
+    double? refundedDeposit,
+    String? cafeName,
+    String? cafeAddress,
+  }) {
+    return RentalOrderItemDto(
+      orderNo: orderNo,
+      orderId: orderId,
+      orderItemId: orderItemId,
+      listingId: listingId,
+      bookId: bookId ?? this.bookId,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      coverImage: coverImage ?? this.coverImage,
+      amount: amount,
+      rentalFee: rentalFee,
+      securityDeposit: securityDeposit ?? this.securityDeposit,
+      serviceCharge: serviceCharge,
+      refundedDeposit: refundedDeposit ?? this.refundedDeposit,
+      rentPerDay: rentPerDay,
+      rentDays: rentDays,
+      status: status ?? this.status,
+      paymentStatus: paymentStatus,
+      transactionType: transactionType,
+      orderDate: orderDate,
+      pickupDate: pickupDate ?? this.pickupDate,
+      dueDate: dueDate ?? this.dueDate,
+      returnedDate: returnedDate ?? this.returnedDate,
+      awaitingDelivery: awaitingDelivery ?? this.awaitingDelivery,
+      cafeName: cafeName ?? this.cafeName,
+      cafeAddress: cafeAddress ?? this.cafeAddress,
+      cafeCity: cafeCity,
+      cafeImage: cafeImage,
+      cafeLatitude: cafeLatitude,
+      cafeLongitude: cafeLongitude,
+    );
+  }
+
   bool get isCancelledOrFailed {
     final s = status?.toLowerCase().trim() ?? '';
-    return s.contains('cancel') || s.contains('refund') || s.contains('fail');
+    final p = paymentStatus?.toLowerCase().trim() ?? '';
+    if (s.contains('cancel') ||
+        s.contains('refund') ||
+        s.contains('fail') ||
+        s.contains('reject') ||
+        s.contains('expir') ||
+        s.contains('pending payment')) {
+      return true;
+    }
+    return p == 'failed' || p == 'cancelled' || p == 'refunded';
   }
 
   bool get isCompleted {
+    if (returnedDate != null) return true;
     final s = status?.toLowerCase().trim() ?? '';
     return s.contains('return') || s.contains('complete');
   }
@@ -207,8 +269,10 @@ class RentalOrderItemDto {
 
   DateTime? get effectiveDueDate {
     if (dueDate != null) return dueDate;
-    if (orderDate != null && (rentDays ?? 0) > 0) {
-      return orderDate!.add(Duration(days: rentDays!));
+    if (awaitingDelivery) return null;
+    final anchor = pickupDate ?? orderDate;
+    if (anchor != null && (rentDays ?? 0) > 0) {
+      return anchor.add(Duration(days: rentDays!));
     }
     return null;
   }
@@ -249,15 +313,16 @@ class RentalOrderItemDto {
     final orderId = _readInt(orderJson, const ['orderId', 'id']);
     final parentStatus = _readString(
       orderJson,
-      const ['status', 'orderStatus', 'paymentStatus'],
+      const ['orderStatus', 'status', 'paymentStatus'],
     );
+    final parentPaymentStatus = _readString(orderJson, const ['paymentStatus']);
     final parentOrderDate = _readDate(
       orderJson,
-      const ['orderDate', 'createdAt', 'date'],
+      const ['createdDate', 'orderDate', 'createdAt', 'date'],
     );
     final parentPickupDate = _readDate(
       orderJson,
-      const ['pickupDate', 'pickedUpAt'],
+      const ['pickupDate', 'pickedUpAt', 'deliveredDate'],
     );
     final parentDueDate = _readDate(
       orderJson,
@@ -269,7 +334,7 @@ class RentalOrderItemDto {
     );
     final parentAmount = _readDouble(
       orderJson,
-      const ['totalAmount', 'amount', 'price'],
+      const ['grandTotal', 'totalAmount', 'amount', 'price', 'subTotal'],
     );
     final parentAddress = _readString(
       orderJson,
@@ -294,6 +359,7 @@ class RentalOrderItemDto {
           orderNo: orderNo,
           orderId: orderId,
           fallbackStatus: parentStatus,
+          fallbackPaymentStatus: parentPaymentStatus,
           fallbackOrderDate: parentOrderDate,
           fallbackPickupDate: parentPickupDate,
           fallbackDueDate: parentDueDate,
@@ -302,7 +368,7 @@ class RentalOrderItemDto {
           fallbackCafeName: parentCafeName,
           fallbackCafeAddress: parentAddress,
         );
-        if (item.title.isNotEmpty) {
+        if (item.title.isNotEmpty || item.listingId > 0 || (item.bookId ?? 0) > 0) {
           results.add(item);
         }
       }
@@ -314,6 +380,7 @@ class RentalOrderItemDto {
       orderNo: orderNo,
       orderId: orderId,
       fallbackStatus: parentStatus,
+      fallbackPaymentStatus: parentPaymentStatus,
       fallbackOrderDate: parentOrderDate,
       fallbackPickupDate: parentPickupDate,
       fallbackDueDate: parentDueDate,
@@ -322,7 +389,7 @@ class RentalOrderItemDto {
       fallbackCafeName: parentCafeName,
       fallbackCafeAddress: parentAddress,
     );
-    if (single.title.isNotEmpty) {
+    if (single.title.isNotEmpty || single.listingId > 0) {
       return [single];
     }
     return const [];
@@ -333,6 +400,7 @@ class RentalOrderItemDto {
     required String orderNo,
     int? orderId,
     String? fallbackStatus,
+    String? fallbackPaymentStatus,
     DateTime? fallbackOrderDate,
     DateTime? fallbackPickupDate,
     DateTime? fallbackDueDate,
@@ -369,7 +437,7 @@ class RentalOrderItemDto {
       coverImage: ApiEndpoints.resolveMediaUrl(rawCover),
       amount: _readDouble(
             json,
-            const ['subtotal', 'totalAmount', 'price', 'amount'],
+            const ['subtotal', 'totalAmount', 'salePrice', 'price', 'amount'],
           ) ??
           fallbackAmount ??
           0.0,
@@ -383,10 +451,14 @@ class RentalOrderItemDto {
       rentPerDay: _readDouble(json, const ['rentPerDay', 'rentPrice']),
       rentDays: _readInt(json, const ['rentDays', 'durationDays']),
       status: _readString(json, const ['status', 'itemStatus']) ?? fallbackStatus,
+      paymentStatus:
+          _readString(json, const ['paymentStatus']) ?? fallbackPaymentStatus,
       transactionType: txName,
-      orderDate:
-          _readDate(json, const ['orderDate', 'createdAt', 'startDate', 'date']) ??
-              fallbackOrderDate,
+      orderDate: _readDate(
+            json,
+            const ['createdDate', 'orderDate', 'createdAt', 'startDate', 'date'],
+          ) ??
+          fallbackOrderDate,
       pickupDate:
           _readDate(json, const ['pickupDate', 'pickedUpAt']) ??
               fallbackPickupDate,

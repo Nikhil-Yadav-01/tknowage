@@ -23,10 +23,12 @@ class CreateOrderRequestDto {
 }
 
 class CreateOrderResponseDto {
+  final int? numericOrderId;
   final String orderNo;
   final double totalAmount;
 
   const CreateOrderResponseDto({
+    this.numericOrderId,
     required this.orderNo,
     required this.totalAmount,
   });
@@ -34,7 +36,10 @@ class CreateOrderResponseDto {
   factory CreateOrderResponseDto.fromJson(Map<String, dynamic> json) {
     final rawOrderNo =
         json['orderNo'] ?? json['orderNumber'] ?? json['orderId'] ?? '';
+    final rawId = json['orderId'] ?? json['id'];
+    final parsedId = _parseInt(rawId, fallback: 0);
     return CreateOrderResponseDto(
+      numericOrderId: parsedId > 0 ? parsedId : null,
       orderNo: rawOrderNo.toString().trim(),
       totalAmount: _parseDouble(
         json['totalAmount'] ?? json['payableAmount'] ?? json['amount'],
@@ -109,6 +114,7 @@ class VerifyRazorpayPaymentDto {
 }
 
 class UserOrderSummaryDto {
+  final int? orderId;
   final String orderNo;
   final DateTime? orderDate;
   final double totalAmount;
@@ -116,6 +122,7 @@ class UserOrderSummaryDto {
   final int totalItems;
 
   const UserOrderSummaryDto({
+    this.orderId,
     required this.orderNo,
     this.orderDate,
     required this.totalAmount,
@@ -126,9 +133,11 @@ class UserOrderSummaryDto {
   factory UserOrderSummaryDto.fromJson(Map<String, dynamic> json) {
     final dynamic rawOrderNo =
         json['orderNo'] ?? json['orderNumber'] ?? json['orderId'] ?? json['id'];
+    final parsedId = _parseInt(json['orderId'] ?? json['id'], fallback: 0);
     final dynamic rawDate =
         json['orderDate'] ?? json['createdAt'] ?? json['createdDate'] ?? json['date'];
     return UserOrderSummaryDto(
+      orderId: parsedId > 0 ? parsedId : null,
       orderNo: rawOrderNo?.toString() ?? '',
       orderDate: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
       totalAmount:
@@ -227,6 +236,20 @@ class SellerReportSummaryDto {
   static SellerReportSummaryDto fromResponse(dynamic data) {
     if (data is SellerReportSummaryDto) return data;
     if (data is num) return SellerReportSummaryDto(totalAmount: data.toDouble());
+    if (data is List) {
+      double sum = 0.0;
+      for (final row in data) {
+        if (row is Map<String, dynamic>) {
+          sum += _parseDouble(
+            row['totalAmount'] ??
+                row['sellerTotalAmount'] ??
+                row['amount'] ??
+                row['revenue'],
+          );
+        }
+      }
+      return SellerReportSummaryDto(totalAmount: sum, totalCount: data.length);
+    }
     if (data is Map<String, dynamic>) {
       final inner = data['summary'] ?? data['report'];
       if (inner is Map<String, dynamic>) {

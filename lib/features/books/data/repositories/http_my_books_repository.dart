@@ -1,22 +1,27 @@
-import '../../../../core/constants/app_options.dart';
+import 'package:dio/dio.dart';
+
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/location/location_service.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/utils/app_formatters.dart';
-import '../../../../core/utils/app_logger.dart';
+import '../../../../core/utils/rental_progress_calculator.dart';
+import '../../../../core/utils/uploaded_media_parser.dart';
 import '../../../address/data/dto/address_dtos.dart';
 import '../../../home/data/dto/home_dtos.dart';
 import '../../domain/models/active_book.dart';
 import '../../domain/models/history_book.dart';
 import '../../domain/models/listed_book.dart';
+import '../../domain/models/listing_form_data.dart';
 import '../../domain/models/my_books_feed_data.dart';
 import '../../domain/models/purchased_book.dart';
 import '../../domain/models/wishlist_book.dart';
 import '../../domain/repositories/my_books_repository.dart';
 import '../dto/book_dtos.dart';
 import '../helpers/cart_stock_guard.dart';
+import '../helpers/listing_metadata_enricher.dart';
+import '../helpers/rent_request_order_helper.dart';
 
 /// Live HTTP implementation of [MyBooksRepository] backed by
 /// `https://api.tknowage.in`.
@@ -83,12 +88,47 @@ class HttpMyBooksRepository implements MyBooksRepository {
     }
 
     final ordersFuture = _fetchOrderItems();
+    final rentTrackingFuture =
+        RentRequestOrderHelper(_apiClient).fetchByOrderNoOptional();
     final listedFuture = _fetchListedDtos();
     final wishlistFuture = _fetchWishlistDtos();
 
-    final orderItems = await ordersFuture;
+    final rawOrderItems = await ordersFuture;
+    final rentTrackingByOrderNo = await rentTrackingFuture;
     final listedDtos = await listedFuture;
-    final wishlistDtos = await wishlistFuture;
+    final rawWishlistDtos = await wishlistFuture;
+
+    final mergedOrderItems = _mergeRentTracking(
+      rawOrderItems,
+      rentTrackingByOrderNo,
+    );
+
+    final idsNeedingMeta = <int>{};
+    for (final item in mergedOrderItems) {
+      if (!item.isCancelledOrFailed &&
+          item.listingId > 0 &&
+          (item.title.trim().isEmpty || item.coverImage.trim().isEmpty)) {
+        idsNeedingMeta.add(item.listingId);
+      }
+    }
+    for (final w in rawWishlistDtos) {
+      final targetId = w.listingId ?? w.bookId ?? 0;
+      if (targetId > 0 &&
+          ((w.price ?? 0) <= 0 && (w.rentPerDay ?? 0) <= 0 ||
+              (w.title?.trim().isEmpty ?? true) ||
+              (w.coverImage?.trim().isEmpty ?? true))) {
+        idsNeedingMeta.add(targetId);
+      }
+    }
+
+    final metadataByListingId = idsNeedingMeta.isNotEmpty
+        ? await ListingMetadataEnricher(_apiClient)
+            .fetchByListingIds(idsNeedingMeta)
+        : const <int, BookListingMetadata>{};
+
+    final orderItems = _enrichOrderItems(mergedOrderItems, metadataByListingId);
+    final wishlistDtos =
+        _enrichWishlistItems(rawWishlistDtos, metadataByListingId);
 
     final activeBooks = <ActiveBook>[];
     final purchasedBooks = <PurchasedBook>[];
@@ -106,16 +146,7 @@ class HttpMyBooksRepository implements MyBooksRepository {
       }
     }
 
-    final listedBooks = listedDtos
-        .where((dto) {
-          final statusLower = dto.status?.trim().toLowerCase() ?? '';
-          final isDeactivated = dto.stockQuantity <= 0 &&
-              !statusLower.contains('rent') &&
-              !statusLower.contains('pending');
-          return !isDeactivated;
-        })
-        .map(_mapToListedBook)
-        .toList();
+    final listedBooks = listedDtos.map(_mapToListedBook).toList();
 
     final wishlistBooks = wishlistDtos.map(_mapToWishlistBook).toList();
 
@@ -215,6 +246,14 @@ class HttpMyBooksRepository implements MyBooksRepository {
     );
   }
 
+  static const int _maxUploadImageBytes = 5 * 1024 * 1024;
+  static const Set<String> _allowedImageExtensions = {
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+  };
+
   @override
   Future<void> removeListing(ListedBook book) async {
     _requireAuth();
@@ -223,20 +262,48 @@ class HttpMyBooksRepository implements MyBooksRepository {
       throw const ValidationFailure('Listing ID is unavailable.');
     }
 
+    final draft = await getListingForEdit(book);
     final updateDto = UpdateListingRequestDto(
-      price: book.price ?? 0.0,
-      rentPerDay: book.rentPerDay,
-      listingTypeId: book.listingTypeId ?? 1,
-      condition: book.condition,
-      latitude: book.latitude ?? 0.0,
-      longitude: book.longitude ?? 0.0,
+      price: draft.price,
+      rentPerDay: draft.rentPerDay,
+      listingTypeId: draft.listingTypeId,
+      condition: draft.condition,
+      isOnlineAvailable: draft.isOnlineAvailable,
+      isPhysicalAvailable: draft.isPhysicalAvailable,
+      latitude: draft.latitude,
+      longitude: draft.longitude,
       stock: 0,
-      coverImage: book.imageUrl.isNotEmpty ? book.imageUrl : null,
+      coverImage: draft.coverImage,
+      images: draft.images,
+      description: draft.description,
     );
 
     final result = await _apiClient.put<void>(
       endpoint: ApiEndpoints.updateListing(listingId),
       data: updateDto.toJson(),
+      parser: (_) {},
+    );
+
+    result.fold(
+      onSuccess: (_) {},
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+  }
+
+  @override
+  Future<void> updateListing(
+    ListedBook book,
+    UpdateListingRequestDto request,
+  ) async {
+    _requireAuth();
+    final int? listingId = book.listingId;
+    if (listingId == null || listingId <= 0) {
+      throw const ValidationFailure('Missing listing ID for this book.');
+    }
+
+    final result = await _apiClient.put<void>(
+      endpoint: ApiEndpoints.updateListing(listingId),
+      data: request.toJson(),
       parser: (_) {},
     );
 
@@ -287,21 +354,182 @@ class HttpMyBooksRepository implements MyBooksRepository {
 
   @override
   Future<List<String>> getBookCategories() async {
-    try {
-      final categories = await _fetchCategories();
-      if (categories.isNotEmpty) {
-        return categories
-            .map((c) => c.categoryName.trim())
-            .where((name) => name.isNotEmpty)
-            .toList();
-      }
-    } catch (e) {
-      AppLogger.warning(
-        'Book categories fetch skipped: $e',
-        tag: 'MY_BOOKS',
+    final categories = await getCategories();
+    return categories.map((c) => c.name).toList();
+  }
+
+  @override
+  Future<List<BookCategoryOption>> getCategories() async {
+    final categories = await _fetchCategories();
+    return categories
+        .where((c) => c.id > 0 && c.categoryName.trim().isNotEmpty)
+        .map(
+          (c) => BookCategoryOption(
+            id: c.id,
+            name: c.categoryName.trim(),
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<ListingTypeOption>> getListingTypes() async {
+    final result = await _apiClient.get<List<ListingTypeDto>>(
+      endpoint: ApiEndpoints.listingTypes,
+      parser: (data) => _extractList(
+        data,
+        keys: const ['listingTypes', 'items', 'data'],
+      ).map(ListingTypeDto.fromJson).toList(),
+    );
+
+    final items = result.fold(
+      onSuccess: (list) => list,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+
+    return items
+        .where(
+          (t) => t.listingTypeId > 0 && t.listingTypeName.trim().isNotEmpty,
+        )
+        .map(
+          (t) => ListingTypeOption(
+            id: t.listingTypeId,
+            name: t.listingTypeName.trim(),
+            description: t.description?.trim() ?? '',
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<ListingEditDraft> getListingForEdit(ListedBook book) async {
+    _requireAuth();
+    final int? listingId = book.listingId;
+    if (listingId == null || listingId <= 0) {
+      throw const ValidationFailure('Missing listing ID for this book.');
+    }
+
+    final result = await _apiClient.get<BookDetailsResponseDto>(
+      endpoint: ApiEndpoints.bookDetails(listingId),
+      parser: (data) => data is Map<String, dynamic>
+          ? BookDetailsResponseDto.fromJson(data)
+          : const BookDetailsResponseDto(
+              book: BookDetailDto(
+                bookId: 0,
+                title: '',
+                author: '',
+                listingId: 0,
+                price: 0,
+                rentPerDay: 0,
+              ),
+              images: [],
+            ),
+    );
+
+    final response = result.fold(
+      onSuccess: (dto) => dto,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+
+    final detail = response.book;
+    final resolvedCover =
+        UploadedMediaParser.toRelativeMediaPath(detail.coverImage) ??
+            UploadedMediaParser.toRelativeMediaPath(book.imageUrl);
+    final gallery = response.images
+        .map((img) => UploadedMediaParser.toRelativeMediaPath(img.imageUrl))
+        .whereType<String>()
+        .where((url) => url.isNotEmpty)
+        .toList();
+
+    final rawTypeId = detail.listingTypeId ?? book.listingTypeId;
+    final int resolvedTypeId;
+    if (rawTypeId != null && rawTypeId >= 1 && rawTypeId <= 4) {
+      resolvedTypeId = rawTypeId;
+    } else if (detail.rentPerDay > 0 && detail.price > 0) {
+      resolvedTypeId = 3;
+    } else if (detail.rentPerDay > 0) {
+      resolvedTypeId = 2;
+    } else {
+      resolvedTypeId = 1;
+    }
+
+    return ListingEditDraft(
+      listingId: listingId,
+      title: detail.title.trim().isNotEmpty ? detail.title.trim() : book.title,
+      author: detail.author.trim(),
+      status: book.status,
+      rejectionReason: book.rejectionReason,
+      price: detail.price,
+      rentPerDay: detail.rentPerDay > 0 ? detail.rentPerDay : null,
+      listingTypeId: resolvedTypeId,
+      condition: detail.condition ?? book.condition,
+      isOnlineAvailable: detail.isOnlineAvailable,
+      isPhysicalAvailable: detail.isPhysicalAvailable,
+      latitude: detail.latitude ?? book.latitude ?? 0.0,
+      longitude: detail.longitude ?? book.longitude ?? 0.0,
+      stock: detail.stockQuantity,
+      coverImage: (resolvedCover != null && resolvedCover.isNotEmpty)
+          ? resolvedCover
+          : null,
+      images: gallery,
+      description: detail.description,
+    );
+  }
+
+  @override
+  Future<List<String>> uploadBookImages(
+    List<ListingImageUpload> uploads,
+  ) async {
+    _requireAuth();
+    if (uploads.isEmpty) return const [];
+
+    final files = <MultipartFile>[];
+    for (final upload in uploads) {
+      _validateImageUpload(upload);
+      final safeName = upload.fileName.trim().isEmpty
+          ? 'book_image.jpg'
+          : upload.fileName.trim();
+      files.add(MultipartFile.fromBytes(upload.bytes, filename: safeName));
+    }
+
+    final formData = FormData.fromMap({'files': files});
+    final uploadRes = await _apiClient.postMultipart<List<String>>(
+      endpoint: ApiEndpoints.uploadImages,
+      formData: formData,
+      parser: UploadedMediaParser.extractImageUrls,
+    );
+
+    final urls = uploadRes.fold(
+      onSuccess: (list) => list,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+    if (urls.isEmpty) {
+      throw const ServerFailure(
+        'Server did not return uploaded image URLs. Please try again.',
       );
     }
-    return AppOptions.bookListingCategories;
+    return urls;
+  }
+
+  void _validateImageUpload(ListingImageUpload upload) {
+    if (upload.bytes.isEmpty) {
+      throw const ValidationFailure('Selected image file is empty.');
+    }
+    if (upload.bytes.length > _maxUploadImageBytes) {
+      throw const ValidationFailure(
+        'Each image must be 5 MB or smaller.',
+      );
+    }
+    final cleanName = upload.fileName.trim();
+    final dotIdx = cleanName.lastIndexOf('.');
+    if (dotIdx >= 0 && dotIdx < cleanName.length - 1) {
+      final ext = cleanName.substring(dotIdx + 1).toLowerCase();
+      if (!_allowedImageExtensions.contains(ext)) {
+        throw const ValidationFailure(
+          'Unsupported image format. Please choose JPG, PNG, or WEBP.',
+        );
+      }
+    }
   }
 
   void _requireAuth() {
@@ -480,76 +708,155 @@ class HttpMyBooksRepository implements MyBooksRepository {
     return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
   }
 
+  List<MyBooksOrderItemDto> _mergeRentTracking(
+    List<MyBooksOrderItemDto> items,
+    Map<String, RentRequestOrderTracking> trackingByOrderNo,
+  ) {
+    if (trackingByOrderNo.isEmpty) return items;
+    return items.map((item) {
+      if (!item.isRental) return item;
+      final track = trackingByOrderNo[item.orderNo.trim().toLowerCase()];
+      if (track == null) return item;
+
+      final mergedStatus = track.readableStatus ?? item.status;
+      final effectiveDue = item.dueDate ??
+          (track.deliveredDate != null && (item.rentDays ?? 0) > 0
+              ? track.deliveredDate!.add(Duration(days: item.rentDays!))
+              : null);
+
+      return item.copyWith(
+        status: track.isCancelledOrClosed
+            ? (mergedStatus ?? 'Cancelled')
+            : mergedStatus,
+        dueDate: effectiveDue,
+        deliveredDate: track.deliveredDate,
+        returnedDate: track.returnedDate,
+      );
+    }).toList();
+  }
+
+  List<MyBooksOrderItemDto> _enrichOrderItems(
+    List<MyBooksOrderItemDto> items,
+    Map<int, BookListingMetadata> metadataByListingId,
+  ) {
+    if (metadataByListingId.isEmpty) return items;
+    return items.map((item) {
+      final meta = metadataByListingId[item.listingId];
+      if (meta == null) return item;
+      return item.copyWith(
+        bookId: item.bookId ?? meta.bookId,
+        title: item.title.trim().isNotEmpty
+            ? item.title
+            : (meta.title ?? 'Book Listing #${item.listingId}'),
+        author: item.author.trim().isNotEmpty ? item.author : (meta.author ?? ''),
+        coverImage: item.coverImage.trim().isNotEmpty
+            ? item.coverImage
+            : (meta.coverImage ?? ''),
+      );
+    }).toList();
+  }
+
+  List<WishlistItemDto> _enrichWishlistItems(
+    List<WishlistItemDto> items,
+    Map<int, BookListingMetadata> metadataByListingId,
+  ) {
+    if (metadataByListingId.isEmpty) return items;
+    return items.map((w) {
+      final targetId = w.listingId ?? w.bookId ?? 0;
+      final meta = metadataByListingId[targetId];
+      if (meta == null) return w;
+      return WishlistItemDto(
+        bookId: w.bookId ?? meta.bookId,
+        listingId: w.listingId ?? meta.listingId,
+        title: (w.title?.trim().isNotEmpty ?? false) ? w.title : meta.title,
+        author: (w.author?.trim().isNotEmpty ?? false) ? w.author : meta.author,
+        coverImage: (w.coverImage?.trim().isNotEmpty ?? false)
+            ? w.coverImage
+            : meta.coverImage,
+        price: (w.price ?? 0) > 0
+            ? w.price
+            : (meta.price > 0 ? meta.price : null),
+        rentPerDay: (w.rentPerDay ?? 0) > 0
+            ? w.rentPerDay
+            : (meta.rentPerDay > 0 ? meta.rentPerDay : null),
+        listingTypeId: w.listingTypeId,
+      );
+    }).toList();
+  }
+
   ActiveBook _mapToActiveBook(MyBooksOrderItemDto item) {
     final now = DateTime.now();
+    final DateTime? startAnchor = item.deliveredDate ?? item.orderDate;
     final DateTime? effectiveDue = item.dueDate ??
-        (item.orderDate != null && (item.rentDays ?? 0) > 0
-            ? item.orderDate!.add(Duration(days: item.rentDays!))
+        (item.deliveredDate != null && (item.rentDays ?? 0) > 0
+            ? item.deliveredDate!.add(Duration(days: item.rentDays!))
             : null);
 
-    String remainingText = item.status?.trim().isNotEmpty == true
-        ? item.status!.trim()
-        : 'Active Rental';
-    bool urgent = false;
-    double progress = 0.5;
-
-    if (effectiveDue != null) {
-      final diffDays = effectiveDue.difference(now).inDays;
-      if (diffDays < 0) {
-        remainingText = 'Overdue by ${diffDays.abs()} day(s)';
-        urgent = true;
-        progress = 1.0;
-      } else if (diffDays == 0) {
-        remainingText = 'Due today';
-        urgent = true;
-        progress = 0.95;
-      } else if (diffDays == 1) {
-        remainingText = '1 day remaining';
-        urgent = true;
-        progress = 0.85;
-      } else {
-        remainingText = '$diffDays days remaining';
-        if (item.orderDate != null) {
-          final totalDays = effectiveDue.difference(item.orderDate!).inDays;
-          if (totalDays > 0) {
-            final elapsed = now.difference(item.orderDate!).inDays;
-            progress = (elapsed / totalDays).clamp(0.1, 0.95);
-          }
-        }
-      }
-    }
+    final timing = RentalProgressCalculator.compute(
+      now: now,
+      start: startAnchor,
+      due: effectiveDue,
+      status: item.status,
+    );
+    final String remainingText = timing.hasDueDate
+        ? timing.dueInText
+        : (item.status?.trim().isNotEmpty == true
+            ? item.status!.trim()
+            : timing.dueInText);
 
     return ActiveBook(
       rentalId: item.orderNo,
       listingId: item.listingId,
-      title: item.title,
+      title: item.title.trim().isNotEmpty
+          ? item.title.trim()
+          : (item.listingId > 0
+              ? 'Book Listing #${item.listingId}'
+              : 'Rented Book'),
       author: item.author.isNotEmpty ? item.author : 'Active Rental',
       remainingText: remainingText,
-      progress: progress,
+      progress: timing.progress,
       imageUrl: item.coverImage,
-      urgent: urgent,
+      urgent: timing.urgent,
     );
   }
 
   ListedBook _mapToListedBook(UserListedBookDto dto) {
+    final approvalLower = dto.approvalStatusName?.trim().toLowerCase() ?? '';
     final statusLower = dto.status?.trim().toLowerCase() ?? '';
     final ListingStatus statusType;
     final String statusLabel;
 
-    if (statusLower.contains('pending')) {
+    final isRejected =
+        dto.approvalStatus == 2 || approvalLower.contains('reject');
+    final isPendingApproval = dto.approvalStatus == 0 ||
+        approvalLower.contains('pending') ||
+        statusLower.contains('pending');
+
+    if (isRejected) {
+      statusType = ListingStatus.rejected;
+      statusLabel = 'Rejected';
+    } else if (isPendingApproval) {
       statusType = ListingStatus.pending;
-      statusLabel = 'Pending';
-    } else if (statusLower.contains('rent') || dto.stockQuantity <= 0) {
+      statusLabel = 'Pending Approval';
+    } else if (statusLower.contains('rent')) {
       statusType = ListingStatus.rentedOut;
-      statusLabel = statusLower.contains('rent') ? 'Rented out' : 'Out of stock';
+      statusLabel = 'Rented out';
+    } else if (dto.stockQuantity <= 0) {
+      statusType = ListingStatus.rentedOut;
+      statusLabel = 'Out of stock';
     } else {
       statusType = ListingStatus.available;
       statusLabel = 'Available';
     }
 
-    final locationLabel = (dto.location != null && dto.location!.isNotEmpty)
-        ? dto.location!
-        : (dto.author.isNotEmpty ? 'By ${dto.author}' : 'My Bookshelf');
+    final cleanReason = dto.rejectionReason?.trim();
+    final locationLabel = (isRejected &&
+            cleanReason != null &&
+            cleanReason.isNotEmpty)
+        ? 'Reason: $cleanReason'
+        : ((dto.location != null && dto.location!.isNotEmpty)
+            ? dto.location!
+            : (dto.author.isNotEmpty ? 'By ${dto.author}' : ''));
 
     return ListedBook(
       listingId: dto.listingId,
@@ -567,6 +874,7 @@ class HttpMyBooksRepository implements MyBooksRepository {
       stockQuantity: dto.stockQuantity,
       latitude: dto.latitude,
       longitude: dto.longitude,
+      rejectionReason: dto.rejectionReason,
     );
   }
 
@@ -578,8 +886,12 @@ class HttpMyBooksRepository implements MyBooksRepository {
     return PurchasedBook(
       listingId: item.listingId > 0 ? item.listingId : null,
       bookId: item.bookId,
-      title: item.title,
-      author: item.author.isNotEmpty ? item.author : 'Verified Seller',
+      title: item.title.trim().isNotEmpty
+          ? item.title.trim()
+          : (item.listingId > 0
+              ? 'Book Listing #${item.listingId}'
+              : 'Purchased Book'),
+      author: item.author.trim(),
       purchasedOn: dateText,
       imageUrl: item.coverImage,
     );
@@ -620,8 +932,8 @@ class HttpMyBooksRepository implements MyBooksRepository {
     return WishlistBook(
       listingId: dto.listingId,
       bookId: dto.bookId,
-      title: dto.title?.trim().isNotEmpty == true ? dto.title!.trim() : 'Saved Book',
-      author: dto.author?.trim().isNotEmpty == true ? dto.author!.trim() : 'Reader Pick',
+      title: dto.title?.trim() ?? '',
+      author: dto.author?.trim() ?? '',
       rentPrice: priceLabel,
       imageUrl: dto.coverImage ?? '',
       buyPrice: buy > 0 ? buy : null,

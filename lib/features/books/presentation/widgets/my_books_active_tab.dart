@@ -166,7 +166,7 @@ class MyBooksActiveBookCard extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'Reading Progress',
+                                'Rental Period',
                                 style: TextStyle(
                                   color: colors.outline,
                                   fontSize: 10,
@@ -205,23 +205,24 @@ class MyBooksActiveBookCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: onExtend,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                  ),
-                  child: const Text(
-                    'Extend Rental',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 9),
+              // Hidden until server exposes an extend/renew rental endpoint.
+              // Expanded(
+              //   child: ElevatedButton(
+              //     onPressed: onExtend,
+              //     style: ElevatedButton.styleFrom(
+              //       backgroundColor: colors.primary,
+              //       foregroundColor: colors.onPrimary,
+              //       shape: RoundedRectangleBorder(
+              //         borderRadius: BorderRadius.circular(11),
+              //       ),
+              //     ),
+              //     child: const Text(
+              //       'Extend Rental',
+              //       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              //     ),
+              //   ),
+              // ),
+              // const SizedBox(width: 9),
               Expanded(
                 child: OutlinedButton(
                   onPressed: onReturn,

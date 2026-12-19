@@ -1,3 +1,4 @@
+import '../../../../core/network/api_client.dart';
 import '../models/bank_account_details.dart';
 import '../models/bank_setup_content.dart';
 import '../models/payment_verification_data.dart';
@@ -66,5 +67,10 @@ abstract class WalletRepository {
     required String ifsc,
     String? upiId,
     bool preferUpi = false,
+  });
+  /// Downloads a seller or buyer invoice PDF/file for [orderId].
+  Future<DownloadedFile> downloadInvoice({
+    required int orderId,
+    bool isSellerInvoice = true,
   });
 }

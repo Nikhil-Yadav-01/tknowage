@@ -9,6 +9,8 @@ import '../../../../shared/data/result.dart';
 import '../../../address/data/dto/address_dtos.dart';
 import '../../../auth/domain/models/auth_user.dart';
 import '../../../books/data/dto/book_dtos.dart';
+import '../../../books/data/helpers/listing_metadata_enricher.dart';
+import '../../../books/data/helpers/rent_request_order_helper.dart';
 import '../../../profile/data/dto/membership_dtos.dart';
 import '../../../wallet/data/dto/order_payment_dtos.dart';
 import '../../domain/models/affordable_book.dart';
@@ -41,6 +43,7 @@ class HttpHomeRepository implements HomeRepository {
 
   List<BookItem> _cachedTrendingBooks = const [];
   Set<int> _cachedFavoriteIndices = const {};
+  Map<int, int?> _cachedWishlistBookIdsByListingId = const {};
 
   HttpHomeRepository(
     this._apiClient, {
@@ -74,22 +77,39 @@ class HttpHomeRepository implements HomeRepository {
     final membershipFuture = _fetchLowestMembershipBannerSubtitle();
 
     if (isAuthenticated) {
-      final dashboardFuture = _fetchDashboard();
-      final wishlistFuture = _fetchWishlistIdentifiers();
-      final continueFuture = _fetchContinueReadingRental();
+      final wishlistFuture = _fetchWishlistSnapshot();
+      final userOrdersFuture = _fetchUserOrderItems();
+      final rentTrackingFuture =
+          RentRequestOrderHelper(_apiClient).fetchByOrderNoOptional();
+      final membershipTierFuture = _fetchActiveMembershipTier();
 
       final nearbyDtos = await nearbyFuture;
       final bannerSubtitle = await membershipFuture;
-      final dashboardResult = await dashboardFuture;
-      final wishlistIds = await wishlistFuture;
-      final continueReadingBook = await continueFuture;
+      final wishlist = await wishlistFuture;
+      final userOrderItems = await userOrdersFuture;
+      final rentTrackingByOrderNo = await rentTrackingFuture;
+      final activeTier = await membershipTierFuture;
+
+      final rentalSummary = _summarizeRentals(
+        userOrderItems,
+        rentTrackingByOrderNo,
+      );
+      final dashboardResult = await _fetchDashboard(
+        wishlistCount: wishlist.itemCount,
+        hasLiveWishlistCount: wishlist.hasLiveCount,
+        activeRentalsCount: rentalSummary.activeItems.length,
+        totalRentalsCount: rentalSummary.totalRentalsCount,
+        activeMembershipTier: activeTier,
+      );
+      final continueReadingBook =
+          await _resolveContinueReadingBook(rentalSummary.activeItems);
 
       return _assembleFeed(
         nearbyDtos: nearbyDtos,
         heroBannerSubtitle: bannerSubtitle,
         dashboardItems: dashboardResult.items,
         membershipTierLabel: dashboardResult.tierLabel,
-        wishlistIdentifiers: wishlistIds,
+        wishlist: wishlist,
         continueReadingBook: continueReadingBook,
         activeLocationLabel: location.label,
       );
@@ -103,7 +123,7 @@ class HttpHomeRepository implements HomeRepository {
       heroBannerSubtitle: bannerSubtitle,
       dashboardItems: const [],
       membershipTierLabel: null,
-      wishlistIdentifiers: const {},
+      wishlist: const _WishlistSnapshot(),
       continueReadingBook: null,
       activeLocationLabel: location.label,
     );
@@ -114,7 +134,7 @@ class HttpHomeRepository implements HomeRepository {
     required String? heroBannerSubtitle,
     required List<DashboardItem> dashboardItems,
     required String? membershipTierLabel,
-    required Set<int> wishlistIdentifiers,
+    required _WishlistSnapshot wishlist,
     required BookItem? continueReadingBook,
     required String? activeLocationLabel,
   }) {
@@ -128,14 +148,17 @@ class HttpHomeRepository implements HomeRepository {
     final favoriteIndices = <int>{};
     for (int i = 0; i < trendingBooks.length; i++) {
       final book = trendingBooks[i];
-      if (wishlistIdentifiers.contains(book.listingId) ||
-          (book.bookId != null && wishlistIdentifiers.contains(book.bookId))) {
+      if (wishlist.containsBook(
+        listingId: book.listingId,
+        bookId: book.bookId,
+      )) {
         favoriteIndices.add(i);
       }
     }
 
     _cachedTrendingBooks = List.unmodifiable(trendingBooks);
     _cachedFavoriteIndices = Set<int>.from(favoriteIndices);
+    _cachedWishlistBookIdsByListingId = wishlist.bookIdByListingId;
 
     return HomeFeedData(
       dashboardItems: dashboardItems,
@@ -169,7 +192,9 @@ class HttpHomeRepository implements HomeRepository {
     final bool isCurrentlyFavorite = _cachedFavoriteIndices.contains(index);
 
     if (isCurrentlyFavorite) {
-      final int targetBookId = book.bookId ?? book.listingId;
+      final int targetBookId = book.bookId ??
+          _cachedWishlistBookIdsByListingId[book.listingId] ??
+          book.listingId;
       final result = await _apiClient.delete<void>(
         endpoint: ApiEndpoints.wishlistRemove,
         queryParameters: {'bookId': targetBookId},
@@ -327,15 +352,37 @@ class HttpHomeRepository implements HomeRepository {
     }
   }
 
-  Future<_DashboardResult> _fetchDashboard() async {
+  Future<_DashboardResult> _fetchDashboard({
+    required int wishlistCount,
+    required bool hasLiveWishlistCount,
+    required int activeRentalsCount,
+    required int totalRentalsCount,
+    String? activeMembershipTier,
+  }) async {
     final roleId = _readCurrentUser?.call()?.roleId;
     if (roleId != null && _sellerRoleIds.contains(roleId)) {
-      return _fetchSellerDashboard();
+      return _fetchSellerDashboard(
+        wishlistCount: wishlistCount,
+        activeRentalsCount: activeRentalsCount,
+        activeMembershipTier: activeMembershipTier,
+      );
     }
-    return _fetchReaderDashboard();
+    return _fetchReaderDashboard(
+      wishlistCount: wishlistCount,
+      hasLiveWishlistCount: hasLiveWishlistCount,
+      activeRentalsCount: activeRentalsCount,
+      totalRentalsCount: totalRentalsCount,
+      activeMembershipTier: activeMembershipTier,
+    );
   }
 
-  Future<_DashboardResult> _fetchReaderDashboard() async {
+  Future<_DashboardResult> _fetchReaderDashboard({
+    required int wishlistCount,
+    required bool hasLiveWishlistCount,
+    required int activeRentalsCount,
+    required int totalRentalsCount,
+    String? activeMembershipTier,
+  }) async {
     final result = await _apiClient.get<ReaderDashboardDto?>(
       endpoint: ApiEndpoints.readerDashboard,
       parser: (data) {
@@ -347,40 +394,54 @@ class HttpHomeRepository implements HomeRepository {
     );
 
     final dto = _unwrapOptional(result, null);
-
-    if (dto == null) return const _DashboardResult(items: []);
+    final resolvedRead = (dto != null && dto.totalBooksRead > 0)
+        ? dto.totalBooksRead
+        : totalRentalsCount;
+    final resolvedActive = (dto != null && dto.activeRentals > 0)
+        ? dto.activeRentals
+        : activeRentalsCount;
+    final resolvedWishlist =
+        hasLiveWishlistCount ? wishlistCount : (dto?.wishlistCount ?? wishlistCount);
+    final resolvedQuota = dto?.remainingRentalQuota ?? 0;
 
     final items = <DashboardItem>[
       DashboardItem(
-        title: 'Books Read',
-        value: '${dto.totalBooksRead}',
+        title: 'Books Rented',
+        value: '$resolvedRead',
         type: DashboardItemType.rented,
       ),
       DashboardItem(
         title: 'Active Rentals',
-        value: '${dto.activeRentals}',
+        value: '$resolvedActive',
         type: DashboardItemType.active,
       ),
       DashboardItem(
         title: 'Wishlist',
-        value: '${dto.wishlistCount}',
+        value: '$resolvedWishlist',
         type: DashboardItemType.wishlist,
       ),
       DashboardItem(
         title: 'Rental Quota',
-        value: '${dto.remainingRentalQuota}',
+        value: '$resolvedQuota',
         type: DashboardItemType.quota,
       ),
     ];
 
-    final tier = dto.currentTier?.trim();
+    final tier = MembershipPurchaseItemDto.pickFirstPaidTier([
+      activeMembershipTier,
+      dto?.currentTier,
+    ]);
     return _DashboardResult(
       items: items,
-      tierLabel: (tier != null && tier.isNotEmpty) ? tier.toUpperCase() : null,
+      tierLabel: tier.toLowerCase() == 'free' ? null : tier.toUpperCase(),
     );
   }
 
-  Future<_DashboardResult> _fetchSellerDashboard() async {
+  Future<_DashboardResult> _fetchSellerDashboard({
+    required int wishlistCount,
+    required int activeRentalsCount,
+    String? activeMembershipTier,
+  }) async {
     final listedFuture = _apiClient.get<int>(
       endpoint: ApiEndpoints.userListedBooks,
       parser: (data) => _extractList(
@@ -388,25 +449,15 @@ class HttpHomeRepository implements HomeRepository {
         keys: const ['books', 'listings', 'items', 'data'],
       ).length,
     );
-    final rentalsFuture = _apiClient.get<SellerReportSummaryDto?>(
-      endpoint: ApiEndpoints.sellerRentals,
-      parser: (data) => data is Map<String, dynamic>
-          ? SellerReportSummaryDto.fromJson(data)
-          : null,
-    );
     final revenueFuture = _apiClient.get<SellerReportSummaryDto?>(
       endpoint: ApiEndpoints.sellerRevenue,
-      parser: (data) => data is Map<String, dynamic>
-          ? SellerReportSummaryDto.fromJson(data)
-          : null,
+      parser: (data) => SellerReportSummaryDto.fromResponse(data),
     );
 
     final listedResult = await listedFuture;
-    final rentalsResult = await rentalsFuture;
     final revenueResult = await revenueFuture;
 
     final listedCount = _unwrapOptional(listedResult, 0);
-    final rentalSummary = _unwrapOptional(rentalsResult, null);
     final revenueSummary = _unwrapOptional(revenueResult, null);
 
     final items = <DashboardItem>[
@@ -416,9 +467,14 @@ class HttpHomeRepository implements HomeRepository {
         type: DashboardItemType.listed,
       ),
       DashboardItem(
-        title: 'Active Rental',
-        value: '${rentalSummary?.totalCount ?? 0}',
+        title: 'Active Rentals',
+        value: '$activeRentalsCount',
         type: DashboardItemType.active,
+      ),
+      DashboardItem(
+        title: 'Wishlist',
+        value: '$wishlistCount',
+        type: DashboardItemType.wishlist,
       ),
       DashboardItem(
         title: 'Earnings',
@@ -428,10 +484,28 @@ class HttpHomeRepository implements HomeRepository {
       ),
     ];
 
-    return _DashboardResult(items: items);
+    final tier = MembershipPurchaseItemDto.pickFirstPaidTier([
+      activeMembershipTier,
+    ]);
+    return _DashboardResult(
+      items: items,
+      tierLabel: tier.toLowerCase() == 'free' ? null : tier.toUpperCase(),
+    );
   }
 
-  Future<Set<int>> _fetchWishlistIdentifiers() async {
+  Future<String?> _fetchActiveMembershipTier() async {
+    final result = await _apiClient.get<List<MembershipPurchaseItemDto>>(
+      endpoint: ApiEndpoints.myMembershipPurchases,
+      parser: MembershipPurchaseItemDto.listFromResponse,
+    );
+    final purchases = _unwrapOptional(
+      result,
+      const <MembershipPurchaseItemDto>[],
+    );
+    return MembershipPurchaseItemDto.resolveActivePlanName(purchases);
+  }
+
+  Future<_WishlistSnapshot> _fetchWishlistSnapshot() async {
     final result = await _apiClient.get<List<WishlistItemDto>>(
       endpoint: ApiEndpoints.wishlistGet,
       parser: (data) => _extractList(
@@ -441,20 +515,36 @@ class HttpHomeRepository implements HomeRepository {
     );
 
     final items = _unwrapOptional(result, const <WishlistItemDto>[]);
+    final hasLiveCount = result.fold(
+      onSuccess: (_) => true,
+      onFailure: (_, _) => false,
+    );
 
-    final ids = <int>{};
+    final bookIdByListingId = <int, int?>{};
+    final listingIdByBookId = <int, int?>{};
     for (final item in items) {
-      if (item.listingId != null && item.listingId! > 0) {
-        ids.add(item.listingId!);
+      final int? listingId =
+          (item.listingId != null && item.listingId! > 0) ? item.listingId : null;
+      final int? bookId =
+          (item.bookId != null && item.bookId! > 0) ? item.bookId : null;
+
+      if (listingId != null) {
+        bookIdByListingId[listingId] = bookId ?? bookIdByListingId[listingId];
       }
-      if (item.bookId != null && item.bookId! > 0) {
-        ids.add(item.bookId!);
+      if (bookId != null) {
+        listingIdByBookId[bookId] = listingId ?? listingIdByBookId[bookId];
       }
     }
-    return ids;
+
+    return _WishlistSnapshot(
+      itemCount: items.length,
+      hasLiveCount: hasLiveCount,
+      bookIdByListingId: Map.unmodifiable(bookIdByListingId),
+      listingIdByBookId: Map.unmodifiable(listingIdByBookId),
+    );
   }
 
-  Future<BookItem?> _fetchContinueReadingRental() async {
+  Future<List<HomeOrderItemDto>> _fetchUserOrderItems() async {
     final result = await _apiClient.get<List<Map<String, dynamic>>>(
       endpoint: ApiEndpoints.userOrders,
       parser: (data) => _extractList(
@@ -464,24 +554,73 @@ class HttpHomeRepository implements HomeRepository {
     );
 
     final orders = _unwrapOptional(result, const <Map<String, dynamic>>[]);
-
+    final items = <HomeOrderItemDto>[];
     for (final orderMap in orders) {
-      final orderItems = HomeOrderItemDto.listFromOrderJson(orderMap);
-      for (final item in orderItems) {
-        if (item.isOngoingRental) {
-          return BookItem(
-            listingId: item.listingId,
-            bookId: item.bookId,
-            title: item.title,
-            author: item.author.isNotEmpty ? item.author : 'Active Rental',
-            imageUrl: item.coverImage ?? '',
-            buyPrice: (item.price ?? 0) > 0 ? item.price : null,
-            rentPrice: (item.rentPerDay ?? 0) > 0 ? item.rentPerDay : null,
-          );
-        }
+      items.addAll(HomeOrderItemDto.listFromOrderJson(orderMap));
+    }
+    return items;
+  }
+
+  ({List<HomeOrderItemDto> activeItems, int totalRentalsCount}) _summarizeRentals(
+    List<HomeOrderItemDto> items,
+    Map<String, RentRequestOrderTracking> trackingByOrderNo,
+  ) {
+    final activeItems = <HomeOrderItemDto>[];
+    int totalRentals = 0;
+
+    for (final item in items) {
+      if (!item.isRental && !item.isOngoingRental) continue;
+      final track = trackingByOrderNo[item.orderNo.trim().toLowerCase()];
+      if (track != null && track.isCancelledOrClosed) continue;
+      if (item.isCancelledOrFailed) continue;
+
+      totalRentals++;
+      if (track != null && track.isReturnedOrCompleted) continue;
+      if (item.isOngoingRental) {
+        activeItems.add(item);
       }
     }
-    return null;
+
+    return (activeItems: activeItems, totalRentalsCount: totalRentals);
+  }
+
+  Future<BookItem?> _resolveContinueReadingBook(
+    List<HomeOrderItemDto> activeRentals,
+  ) async {
+    if (activeRentals.isEmpty) return null;
+    final first = activeRentals.first;
+    var title = first.title.trim();
+    var author = first.author.trim();
+    var cover = ApiEndpoints.resolveMediaUrl(first.coverImage);
+    double? buyPrice = (first.price ?? 0) > 0 ? first.price : null;
+    double? rentPrice = (first.rentPerDay ?? 0) > 0 ? first.rentPerDay : null;
+
+    if ((title.isEmpty || cover.isEmpty) && first.listingId > 0) {
+      final metaMap = await ListingMetadataEnricher(_apiClient)
+          .fetchByListingIds([first.listingId]);
+      final meta = metaMap[first.listingId];
+      if (meta != null) {
+        if (title.isEmpty) title = meta.title ?? '';
+        if (author.isEmpty) author = meta.author ?? '';
+        if (cover.isEmpty) cover = meta.coverImage ?? '';
+        buyPrice ??= meta.price > 0 ? meta.price : null;
+        rentPrice ??= meta.rentPerDay > 0 ? meta.rentPerDay : null;
+      }
+    }
+
+    return BookItem(
+      listingId: first.listingId,
+      bookId: first.bookId,
+      title: title.isNotEmpty
+          ? title
+          : (first.listingId > 0
+              ? 'Book Listing #${first.listingId}'
+              : 'Active Rental'),
+      author: author.isNotEmpty ? author : 'Active Rental',
+      imageUrl: cover,
+      buyPrice: buyPrice,
+      rentPrice: rentPrice,
+    );
   }
 
   List<Map<String, dynamic>> _extractList(
@@ -586,4 +725,28 @@ class _DashboardResult {
     required this.items,
     this.tierLabel,
   });
+}
+
+class _WishlistSnapshot {
+  final int itemCount;
+  final bool hasLiveCount;
+  final Map<int, int?> bookIdByListingId;
+  final Map<int, int?> listingIdByBookId;
+
+  const _WishlistSnapshot({
+    this.itemCount = 0,
+    this.hasLiveCount = false,
+    this.bookIdByListingId = const {},
+    this.listingIdByBookId = const {},
+  });
+
+  bool containsBook({required int listingId, int? bookId}) {
+    if (listingId > 0 && bookIdByListingId.containsKey(listingId)) {
+      return true;
+    }
+    if (bookId != null && bookId > 0 && listingIdByBookId.containsKey(bookId)) {
+      return true;
+    }
+    return false;
+  }
 }

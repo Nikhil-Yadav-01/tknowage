@@ -1,5 +1,6 @@
 class CheckoutOrder {
   final String orderId;
+  final int? numericOrderId;
   final String bookTitle;
   final double total;
   final bool isRental;
@@ -18,6 +19,7 @@ class CheckoutOrder {
 
   const CheckoutOrder({
     required this.orderId,
+    this.numericOrderId,
     required this.bookTitle,
     required this.total,
     this.isRental = false,
@@ -38,8 +40,20 @@ class CheckoutOrder {
   String get formattedTotal => '₹${total.toInt()}';
   String get orderTypeLabel => isRental ? 'Book Rental' : 'Book Purchase';
 
+  bool get canDownloadInvoice {
+    if (numericOrderId == null || numericOrderId! <= 0) return false;
+    final lower = status.trim().toLowerCase();
+    return !(lower.contains('cancelled') ||
+        lower.contains('canceled') ||
+        lower.contains('pending payment') ||
+        lower.contains('payment pending') ||
+        lower.contains('failed') ||
+        lower.contains('expired'));
+  }
+
   CheckoutOrder copyWith({
     String? orderId,
+    int? numericOrderId,
     String? bookTitle,
     double? total,
     bool? isRental,
@@ -58,6 +72,7 @@ class CheckoutOrder {
   }) {
     return CheckoutOrder(
       orderId: orderId ?? this.orderId,
+      numericOrderId: numericOrderId ?? this.numericOrderId,
       bookTitle: bookTitle ?? this.bookTitle,
       total: total ?? this.total,
       isRental: isRental ?? this.isRental,
@@ -79,6 +94,7 @@ class CheckoutOrder {
   Map<String, dynamic> toJson() {
     return {
       'orderId': orderId,
+      if (numericOrderId != null) 'numericOrderId': numericOrderId,
       'bookTitle': bookTitle,
       'total': total,
       'isRental': isRental,
@@ -100,6 +116,7 @@ class CheckoutOrder {
   factory CheckoutOrder.fromJson(Map<String, dynamic> json) {
     return CheckoutOrder(
       orderId: json['orderId'] as String,
+      numericOrderId: (json['numericOrderId'] as num?)?.toInt(),
       bookTitle: json['bookTitle'] as String,
       total: (json['total'] as num).toDouble(),
       isRental: json['isRental'] as bool? ?? false,

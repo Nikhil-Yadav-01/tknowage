@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>T9A needs camera access to scan book QR codes and barcodes for receive and return verification.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>T9A needs photo library access so you can select a profile picture.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>T9A needs your location to accurately detect your city, pincode, and nearby book-sharing cafes.</string>
 	<key>NSMicrophoneUsageDescription</key>

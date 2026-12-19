@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 import 'search_models.dart';
 
 class SearchBookCard extends StatelessWidget {
@@ -74,7 +74,6 @@ class SearchBookCard extends StatelessWidget {
 
   Widget _buildBookImage(BuildContext context) {
     final colors = context.colors;
-    final resolvedUrl = ApiEndpoints.resolveMediaUrl(book.imageUrl);
 
     return Stack(
       children: [
@@ -83,46 +82,13 @@ class SearchBookCard extends StatelessWidget {
           child: SizedBox(
             width: 96,
             height: 142,
-            child: resolvedUrl.isEmpty
-                ? ColoredBox(
-                    color: colors.surfaceContainer,
-                    child: Center(
-                      child: Icon(
-                        Icons.menu_book_rounded,
-                        color: colors.primary,
-                        size: 36,
-                      ),
-                    ),
-                  )
-                : Image.network(
-                    resolvedUrl,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-
-                      return ColoredBox(
-                        color: colors.surfaceContainer,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colors.primary,
-                          ),
-                        ),
-                      );
-                    },
-                    errorBuilder: (context, error, stackTrace) {
-                      return ColoredBox(
-                        color: colors.surfaceContainer,
-                        child: Center(
-                          child: Icon(
-                            Icons.menu_book_rounded,
-                            color: colors.primary,
-                            size: 36,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+            child: AppCachedNetworkImage(
+              imageUrl: book.imageUrl,
+              placeholderColor: colors.surfaceContainer,
+              indicatorColor: colors.primary,
+              fallbackIconColor: colors.primary,
+              fallbackIconSize: 36,
+            ),
           ),
         ),
         if (!book.isAvailable)

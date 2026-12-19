@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 import 'rental_history_models.dart';
 
 class RentalHistoryCard extends StatelessWidget {
@@ -61,22 +62,15 @@ class RentalHistoryCard extends StatelessWidget {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          rental.image,
+                        child: AppCachedNetworkImage(
+                          imageUrl: rental.image,
                           width: 88,
                           height: 124,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) {
-                            return Container(
-                              width: 88,
-                              height: 124,
-                              color: colors.surfaceContainerHighest,
-                              child: Icon(
-                                Icons.menu_book,
-                                color: colors.primary,
-                              ),
-                            );
-                          },
+                          fallbackIcon: Icons.menu_book,
+                          fallbackIconSize: 24,
+                          placeholderColor: colors.surfaceContainerHighest,
+                          indicatorColor: colors.primary,
+                          fallbackIconColor: colors.primary,
                         ),
                       ),
                       const SizedBox(width: 12),

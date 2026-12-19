@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   final String profileImage;
@@ -82,10 +83,10 @@ class ProfileHeaderCard extends StatelessWidget {
                 child: InkWell(
                   onTap: onEditProfile,
                   child: profileImage.trim().isNotEmpty
-                      ? Image.network(
-                          profileImage,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => placeholder,
+                      ? AppCachedNetworkImage(
+                          imageUrl: profileImage,
+                          placeholderColor: colors.surfaceContainer,
+                          fallbackBuilder: (_) => placeholder,
                         )
                       : placeholder,
                 ),

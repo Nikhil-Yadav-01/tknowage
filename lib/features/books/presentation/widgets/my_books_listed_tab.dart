@@ -6,13 +6,11 @@ import 'my_books_models.dart';
 
 class MyBooksListedTab extends StatelessWidget {
   final List<ListedBook> books;
-  final VoidCallback onViewAll;
   final ValueChanged<ListedBook> onMore;
 
   const MyBooksListedTab({
     super.key,
     required this.books,
-    required this.onViewAll,
     required this.onMore,
   });
 
@@ -24,25 +22,13 @@ class MyBooksListedTab extends StatelessWidget {
       key: const ValueKey('listed'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Your Shared Library',
-                style: TextStyle(
-                  color: colors.onSurface,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: onViewAll,
-              iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.chevron_right_rounded, size: 18),
-              label: const Text('View All'),
-            ),
-          ],
+        Text(
+          'Your Shared Library',
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 25,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         const SizedBox(height: 16),
         if (books.isEmpty)
@@ -122,6 +108,10 @@ class MyBooksListedBookCard extends StatelessWidget {
       case ListingStatus.pending:
         badgeColor = colors.tertiaryContainer.withValues(alpha: 0.2);
         badgeText = colors.onTertiaryContainer;
+
+      case ListingStatus.rejected:
+        badgeColor = colors.errorContainer.withValues(alpha: 0.45);
+        badgeText = colors.onErrorContainer;
     }
 
     return MyBooksGlassCard(
@@ -165,25 +155,27 @@ class MyBooksListedBookCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 7),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      color: colors.outline,
-                      size: 15,
-                    ),
-                    const SizedBox(width: 3),
-                    Expanded(
-                      child: Text(
-                        book.location,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: colors.outline, fontSize: 10),
+                if (book.location.trim().isNotEmpty) ...[
+                  const SizedBox(height: 7),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        color: colors.outline,
+                        size: 15,
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          book.location,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: colors.outline, fontSize: 10),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const Spacer(),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,

@@ -5,6 +5,8 @@ export '../../presentation/widgets/rental_timeline_models.dart';
 /// Pure Dart domain model representing complete past rental details and return summary.
 class PastRentalDetails {
   final String rentalId;
+  final int? orderId;
+  final String? returnNo;
   final int? listingId;
   final int? bookId;
   final String bookTitle;
@@ -24,6 +26,8 @@ class PastRentalDetails {
 
   const PastRentalDetails({
     required this.rentalId,
+    this.orderId,
+    this.returnNo,
     this.listingId,
     this.bookId,
     required this.bookTitle,
@@ -44,8 +48,14 @@ class PastRentalDetails {
 
   bool get isEmpty => rentalId.isEmpty && bookTitle.isEmpty;
 
+  bool get canDownloadInvoice =>
+      (returnNo != null && returnNo!.trim().isNotEmpty) ||
+      (orderId != null && orderId! > 0);
+
   PastRentalDetails copyWith({
     String? rentalId,
+    int? orderId,
+    String? returnNo,
     int? listingId,
     int? bookId,
     String? bookTitle,
@@ -65,6 +75,8 @@ class PastRentalDetails {
   }) {
     return PastRentalDetails(
       rentalId: rentalId ?? this.rentalId,
+      orderId: orderId ?? this.orderId,
+      returnNo: returnNo ?? this.returnNo,
       listingId: listingId ?? this.listingId,
       bookId: bookId ?? this.bookId,
       bookTitle: bookTitle ?? this.bookTitle,
@@ -87,6 +99,8 @@ class PastRentalDetails {
   Map<String, dynamic> toJson() {
     return {
       'rentalId': rentalId,
+      if (orderId != null) 'orderId': orderId,
+      if (returnNo != null) 'returnNo': returnNo,
       if (listingId != null) 'listingId': listingId,
       if (bookId != null) 'bookId': bookId,
       'bookTitle': bookTitle,
@@ -126,6 +140,8 @@ class PastRentalDetails {
 
     return PastRentalDetails(
       rentalId: json['rentalId'] as String? ?? '',
+      orderId: json['orderId'] as int?,
+      returnNo: json['returnNo'] as String?,
       listingId: json['listingId'] as int?,
       bookId: json['bookId'] as int?,
       bookTitle: json['bookTitle'] as String? ?? '',

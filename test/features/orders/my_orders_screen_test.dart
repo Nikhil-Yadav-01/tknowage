@@ -163,5 +163,53 @@ void main() {
       await tester.pumpAndSettle();
       expect(spyNav.activeRentalId, 'ORD-2026-1002');
     });
+
+    testWidgets(
+      'renders aggregate headline, joined book titles, and count badge for multi-book orders',
+      (tester) async {
+        final delayedRepo = _DelayedOrdersRepo();
+
+        await tester.pumpWidget(buildScreen(delayedRepo));
+        delayedRepo.completer.complete(
+          UserOrdersFeedData(
+            orders: [
+              UserOrder(
+                id: 'ORD-MULTI-1',
+                orderNo: 'ORD-MULTI-1',
+                category: OrderCategory.mixed,
+                statusLabel: 'Confirmed',
+                lifecycleBucket: OrderLifecycleBucket.active,
+                createdAt: DateTime(2026, 12, 14),
+                totalAmount: 1200,
+                paymentMode: 'Online',
+                items: const [
+                  UserOrderLineItem(
+                    listingId: 1,
+                    title: 'Atomic Habits',
+                    subtitle: 'James Clear',
+                    quantity: 2,
+                    subtotal: 600,
+                  ),
+                  UserOrderLineItem(
+                    listingId: 2,
+                    title: 'Clean Code',
+                    subtitle: 'Robert C. Martin',
+                    isRental: true,
+                    rentalDays: 15,
+                    quantity: 1,
+                    subtotal: 600,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('2 Books (Buy & Rent) • 3 items'), findsOneWidget);
+        expect(find.text('Atomic Habits, Clean Code'), findsOneWidget);
+        expect(find.text('2'), findsOneWidget);
+      },
+    );
   });
 }

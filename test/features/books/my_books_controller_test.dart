@@ -11,6 +11,7 @@ import 'package:tknowage/features/books/data/dto/book_dtos.dart';
 import 'package:tknowage/features/books/domain/models/active_book.dart';
 import 'package:tknowage/features/books/domain/models/history_book.dart';
 import 'package:tknowage/features/books/domain/models/listed_book.dart';
+import 'package:tknowage/features/books/domain/models/listing_form_data.dart';
 import 'package:tknowage/features/books/domain/models/my_books_feed_data.dart';
 import 'package:tknowage/features/books/domain/models/my_books_tab.dart';
 import 'package:tknowage/features/books/domain/models/purchased_book.dart';
@@ -55,12 +56,40 @@ class FailingMyBooksRepository implements MyBooksRepository {
   }
 
   @override
+  Future<void> updateListing(
+    ListedBook book,
+    UpdateListingRequestDto request,
+  ) async {
+    throw const ServerFailure('Failed to update listing', 500);
+  }
+
+  @override
   Future<void> addListing(AddBookRequestDto request) async {
     throw const ServerFailure('Failed to add listing', 500);
   }
 
   @override
   Future<List<String>> getBookCategories() async => const ['Fiction'];
+
+  @override
+  Future<List<BookCategoryOption>> getCategories() async =>
+      const [BookCategoryOption(id: 1, name: 'Fiction')];
+
+  @override
+  Future<List<ListingTypeOption>> getListingTypes() async =>
+      const [ListingTypeOption(id: 1, name: 'Sale')];
+
+  @override
+  Future<ListingEditDraft> getListingForEdit(ListedBook book) async {
+    throw const ServerFailure('Failed to load listing', 500);
+  }
+
+  @override
+  Future<List<String>> uploadBookImages(
+    List<ListingImageUpload> uploads,
+  ) async {
+    throw const ServerFailure('Failed to upload images', 500);
+  }
 }
 
 void main() {
@@ -225,10 +254,10 @@ void main() {
       expect(initialData.selectedTab, MyBooksTab.listed);
 
       container.read(myBooksSelectedTabProvider.notifier).state =
-          MyBooksTab.history;
+          MyBooksTab.purchased;
       expect(
         container.read(myBooksControllerProvider).value?.selectedTab,
-        MyBooksTab.history,
+        MyBooksTab.purchased,
       );
     });
 
@@ -292,6 +321,59 @@ void main() {
           );
       expect(err, isNotNull);
       expect(err, contains('pending admin approval'));
+    });
+
+    test('updateListing blocks unverified users and refreshes feed on success', () async {
+      final unverifiedContainer = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith(_TestPendingSessionNotifier.new),
+          myBooksRepositoryProvider.overrideWithValue(MockMyBooksRepository()),
+        ],
+      );
+      addTearDown(unverifiedContainer.dispose);
+
+      const sampleBook = ListedBook(
+        listingId: 404,
+        title: 'Clean Code',
+        location: 'Shelf A',
+        status: 'Available',
+        earned: '₹0',
+        imageUrl: '',
+        type: ListingStatus.available,
+        price: 350,
+        listingTypeId: 1,
+        stockQuantity: 1,
+      );
+      const updateDto = UpdateListingRequestDto(
+        price: 420,
+        rentPerDay: 20,
+        listingTypeId: 3,
+        condition: 'New',
+        latitude: 0,
+        longitude: 0,
+        stock: 3,
+      );
+
+      final blockedErr = await unverifiedContainer
+          .read(myBooksControllerProvider.notifier)
+          .updateListing(sampleBook, updateDto);
+      expect(blockedErr, contains('pending admin approval'));
+
+      final verifiedContainer = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith(_TestVerifiedSessionNotifier.new),
+          myBooksRepositoryProvider.overrideWithValue(MockMyBooksRepository()),
+        ],
+      );
+      addTearDown(verifiedContainer.dispose);
+
+      final initial =
+          await verifiedContainer.read(myBooksControllerProvider.future);
+      final target = initial.listedBooks.first;
+      final okErr = await verifiedContainer
+          .read(myBooksControllerProvider.notifier)
+          .updateListing(target, updateDto);
+      expect(okErr, isNull);
     });
   });
 }

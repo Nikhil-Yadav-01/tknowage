@@ -137,8 +137,9 @@ class UserProfileLocationDto {
   }
 }
 
-/// Book/rental item extracted from `GET /api/Order/Order/user` for Continue Reading.
+/// Book/rental item extracted from `GET /api/Order/Order/user` for Continue Reading & counts.
 class HomeOrderItemDto {
+  final String orderNo;
   final int listingId;
   final int? bookId;
   final String title;
@@ -147,9 +148,11 @@ class HomeOrderItemDto {
   final double? price;
   final double? rentPerDay;
   final String? status;
+  final String? paymentStatus;
   final String? transactionType;
 
   const HomeOrderItemDto({
+    this.orderNo = '',
     required this.listingId,
     this.bookId,
     required this.title,
@@ -158,45 +161,88 @@ class HomeOrderItemDto {
     this.price,
     this.rentPerDay,
     this.status,
+    this.paymentStatus,
     this.transactionType,
   });
 
-  bool get isOngoingRental {
+  bool get isCancelledOrFailed {
     final normalizedStatus = status?.toLowerCase().trim() ?? '';
-    final isClosed = normalizedStatus.contains('cancel') ||
-        normalizedStatus.contains('return') ||
-        normalizedStatus.contains('complete') ||
+    final normalizedPay = paymentStatus?.toLowerCase().trim() ?? '';
+    if (normalizedStatus.contains('cancel') ||
         normalizedStatus.contains('refund') ||
-        normalizedStatus.contains('fail');
-    if (isClosed) return false;
+        normalizedStatus.contains('fail') ||
+        normalizedStatus.contains('reject') ||
+        normalizedStatus.contains('expir') ||
+        normalizedStatus.contains('pending payment')) {
+      return true;
+    }
+    return normalizedPay == 'failed' ||
+        normalizedPay == 'cancelled' ||
+        normalizedPay == 'refunded';
+  }
 
+  bool get isRental {
     final tx = transactionType?.toLowerCase().trim() ?? '';
     if (tx.contains('rent')) return true;
+    if (tx.contains('sale') || tx.contains('buy') || tx.contains('purchase')) {
+      return false;
+    }
     if ((rentPerDay ?? 0) > 0) return true;
+    final normalizedStatus = status?.toLowerCase().trim() ?? '';
+    return normalizedStatus.contains('rent');
+  }
+
+  bool get isOngoingRental {
+    if (isCancelledOrFailed) return false;
+    final normalizedStatus = status?.toLowerCase().trim() ?? '';
+    if (normalizedStatus.contains('return') ||
+        normalizedStatus.contains('complete')) {
+      return false;
+    }
+    if (isRental) return true;
     return normalizedStatus.contains('active') ||
-        normalizedStatus.contains('rent') ||
         normalizedStatus.contains('ongoing') ||
         normalizedStatus.contains('deliver');
   }
 
   static List<HomeOrderItemDto> listFromOrderJson(Map<String, dynamic> orderJson) {
-    final parentStatus = _readString(orderJson, const ['status', 'orderStatus']);
-    final nested = orderJson['items'] ?? orderJson['orderItems'] ?? orderJson['books'];
+    final orderNo = _readString(
+          orderJson,
+          const ['orderNo', 'orderNumber', 'id', 'orderId'],
+        ) ??
+        '';
+    final parentStatus =
+        _readString(orderJson, const ['orderStatus', 'status', 'paymentStatus']);
+    final parentPaymentStatus = _readString(orderJson, const ['paymentStatus']);
+    final nested = orderJson['items'] ??
+        orderJson['orderItems'] ??
+        orderJson['books'] ??
+        orderJson['OrderItems'];
 
     if (nested is List) {
       final results = <HomeOrderItemDto>[];
       for (final rawItem in nested) {
         if (rawItem is! Map<String, dynamic>) continue;
-        final item = _fromMap(rawItem, fallbackStatus: parentStatus);
-        if (item.listingId > 0 && item.title.isNotEmpty) {
+        final item = _fromMap(
+          rawItem,
+          orderNo: orderNo,
+          fallbackStatus: parentStatus,
+          fallbackPaymentStatus: parentPaymentStatus,
+        );
+        if (item.listingId > 0 || (item.bookId ?? 0) > 0 || item.title.isNotEmpty) {
           results.add(item);
         }
       }
       if (results.isNotEmpty) return results;
     }
 
-    final single = _fromMap(orderJson, fallbackStatus: parentStatus);
-    if (single.listingId > 0 && single.title.isNotEmpty) {
+    final single = _fromMap(
+      orderJson,
+      orderNo: orderNo,
+      fallbackStatus: parentStatus,
+      fallbackPaymentStatus: parentPaymentStatus,
+    );
+    if (single.listingId > 0 || single.title.isNotEmpty) {
       return [single];
     }
     return const [];
@@ -204,23 +250,31 @@ class HomeOrderItemDto {
 
   static HomeOrderItemDto _fromMap(
     Map<String, dynamic> json, {
+    required String orderNo,
     String? fallbackStatus,
+    String? fallbackPaymentStatus,
   }) {
     final listingId = _readInt(json, const ['listingId', 'bookListingId', 'bookId', 'id']);
     final bookId = _readInt(json, const ['bookId', 'BookId']);
+    final txId = _readInt(json, const ['transactionTypeId']);
+    final txName = _readString(
+          json,
+          const ['transactionTypeName', 'listingTypeName', 'orderType'],
+        ) ??
+        (txId == 2 ? 'Rent' : (txId == 1 ? 'Sale' : null));
     return HomeOrderItemDto(
+      orderNo: orderNo,
       listingId: listingId,
       bookId: bookId > 0 ? bookId : null,
       title: _readString(json, const ['title', 'bookTitle', 'name']) ?? '',
       author: _readString(json, const ['author', 'authorName']) ?? '',
       coverImage: _readString(json, const ['coverImage', 'imageUrl', 'bookImage']),
-      price: _readDouble(json, const ['price', 'amount']),
+      price: _readDouble(json, const ['salePrice', 'price', 'amount', 'listingPrice']),
       rentPerDay: _readDouble(json, const ['rentPerDay', 'rentPrice']),
       status: _readString(json, const ['status', 'itemStatus']) ?? fallbackStatus,
-      transactionType: _readString(
-        json,
-        const ['transactionTypeName', 'listingTypeName', 'orderType'],
-      ),
+      paymentStatus:
+          _readString(json, const ['paymentStatus']) ?? fallbackPaymentStatus,
+      transactionType: txName,
     );
   }
 }

@@ -312,9 +312,49 @@ void main() {
             {'listingId': 3},
           ],
         });
-        adapter.on(ApiEndpoints.sellerRentals, body: {
+        adapter.on(ApiEndpoints.userOrders, body: {
           'statusCode': 200,
-          'data': {'totalCount': 4},
+          'data': [
+            {
+              'orderNo': 'ORD-RENT-1',
+              'orderStatus': 'Confirmed',
+              'paymentStatus': 'Pending',
+              'items': [
+                {'listingId': 10, 'transactionTypeId': 2},
+              ],
+            },
+            {
+              'orderNo': 'ORD-PENDING-2',
+              'orderStatus': 'Pending Payment',
+              'paymentStatus': 'Pending',
+              'items': [
+                {'listingId': 11, 'transactionTypeId': 2},
+              ],
+            },
+          ],
+        });
+        adapter.on(ApiEndpoints.rentRequestMyOrders, body: {
+          'statusCode': 200,
+          'data': [],
+        });
+        adapter.on(ApiEndpoints.wishlistGet, body: {
+          'statusCode': 200,
+          'data': [
+            {'id': 1, 'bookId': 201},
+            {'id': 2, 'bookId': 202},
+          ],
+        });
+        adapter.on(ApiEndpoints.myMembershipPurchases, body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'purchaseNo': 'MEM-20261215-7E904B',
+              'planName': 'Platinum',
+              'startDate': '2026-12-01T00:00:00Z',
+              'endDate': '2099-12-31T00:00:00Z',
+              'paidDate': '2026-12-01T00:00:00Z',
+            },
+          ],
         });
         adapter.on(ApiEndpoints.sellerRevenue, body: {
           'statusCode': 200,
@@ -329,12 +369,17 @@ void main() {
 
         final feed = await repo.getHomeFeed();
 
-        expect(feed.dashboardItems.length, 3);
+        expect(feed.membershipTierLabel, 'PLATINUM');
+        expect(feed.dashboardItems.length, 4);
         expect(feed.dashboardItems[0].type, DashboardItemType.listed);
         expect(feed.dashboardItems[0].value, '3');
-        expect(feed.dashboardItems[1].value, '4');
+        expect(feed.dashboardItems[1].type, DashboardItemType.active);
+        expect(feed.dashboardItems[1].value, '1');
+        expect(feed.dashboardItems[2].type, DashboardItemType.wishlist);
+        expect(feed.dashboardItems[2].value, '2');
+        expect(feed.dashboardItems[3].type, DashboardItemType.earnings);
         expect(
-          feed.dashboardItems[2].value,
+          feed.dashboardItems[3].value,
           '${AppFormatters.rupeeSymbol}2450',
         );
       },
@@ -470,6 +515,160 @@ void main() {
           repo.getHomeFeed(),
           throwsA(isA<AppFailure>()),
         );
+      },
+    );
+
+    test(
+      'hydrates titleless continue reading rental items via bookDetails and excludes pending orders',
+      () async {
+        apiClient.setAuthToken('reader_jwt');
+        const readerUser = AuthUser(
+          id: '9',
+          name: 'Reader User',
+          email: 'reader@tknowage.in',
+          phoneNumber: '9999999999',
+          roleName: 'Reader',
+          token: 'reader_jwt',
+          roleId: 3,
+        );
+
+        adapter.on(ApiEndpoints.addressGet, body: {'statusCode': 200, 'data': []});
+        adapter.on(ApiEndpoints.profile, body: {'statusCode': 200, 'data': {}});
+        adapter.on(ApiEndpoints.nearbyBooks, body: {'statusCode': 200, 'data': []});
+        adapter.on(ApiEndpoints.readerDashboard, body: {
+          'statusCode': 200,
+          'data': {
+            'summary': {'rentedBooks': 2},
+          },
+        });
+        adapter.on(ApiEndpoints.wishlistGet, body: {'statusCode': 200, 'data': []});
+        adapter.on(ApiEndpoints.myMembershipPurchases, body: {
+          'statusCode': 200,
+          'data': [],
+        });
+        adapter.on(ApiEndpoints.userOrders, body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'orderNo': 'ORD-READ-1',
+              'orderStatus': 'Confirmed',
+              'paymentStatus': 'Paid',
+              'createdDate': '2026-12-14T10:00:00Z',
+              'items': [
+                {
+                  'listingId': 501,
+                  'bookId': 101,
+                  'transactionTypeId': 2,
+                  'rentDays': 14,
+                },
+              ],
+            },
+            {
+              'orderNo': 'ORD-READ-PENDING',
+              'orderStatus': 'Pending Payment',
+              'paymentStatus': 'Pending',
+              'createdDate': '2026-12-12T10:00:00Z',
+              'items': [
+                {
+                  'listingId': 502,
+                  'bookId': 102,
+                  'transactionTypeId': 2,
+                  'rentDays': 14,
+                },
+              ],
+            },
+          ],
+        });
+        adapter.on(ApiEndpoints.rentRequestMyOrders, body: {
+          'statusCode': 200,
+          'data': [],
+        });
+        adapter.on(ApiEndpoints.bookDetails(501), body: {
+          'statusCode': 200,
+          'data': {
+            'book': {
+              'listingId': 501,
+              'bookId': 101,
+              'title': 'Atomic Habits',
+              'author': 'James Clear',
+              'coverImage': '/images/atomic.jpg',
+            },
+          },
+        });
+
+        final repo = HttpHomeRepository(
+          apiClient,
+          currentUser: () => readerUser,
+          isGuestSession: () => false,
+        );
+
+        final feed = await repo.getHomeFeed();
+
+        expect(feed.continueReadingBook?.title, 'Atomic Habits');
+        expect(feed.continueReadingBook?.author, 'James Clear');
+      },
+    );
+
+    test(
+      'counts wishlist items accurately without double counting listingId and bookId on Home Dashboard',
+      () async {
+        apiClient.setAuthToken('seller_jwt');
+        const listerUser = AuthUser(
+          id: 'u-seller',
+          name: 'Lister',
+          email: 'lister@example.com',
+          phoneNumber: '9917355708',
+          token: 'seller_jwt',
+          roleId: 2,
+        );
+
+        adapter.on(ApiEndpoints.addressGet, body: {'statusCode': 200, 'data': []});
+        adapter.on(ApiEndpoints.profile, body: {'statusCode': 200, 'data': {}});
+        adapter.on(ApiEndpoints.nearbyBooks, body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'listingId': 17,
+              'bookId': 16,
+              'title': 'Rich Dad Poor Dad',
+              'author': 'Robert Kiyosaki',
+              'price': 499,
+            },
+            {
+              'listingId': 16,
+              'bookId': 999,
+              'title': 'Unrelated Book With Colliding ListingId',
+              'author': 'Other Author',
+              'price': 299,
+            },
+          ],
+        });
+        adapter.on(ApiEndpoints.userListedBooks, body: {'statusCode': 200, 'data': []});
+        adapter.on(ApiEndpoints.userOrders, body: {'statusCode': 200, 'data': []});
+        adapter.on(ApiEndpoints.rentRequestMyOrders, body: {'statusCode': 200, 'data': []});
+        adapter.on(ApiEndpoints.myMembershipPurchases, body: {'statusCode': 200, 'data': []});
+        adapter.on(ApiEndpoints.sellerRevenue, body: {'statusCode': 200, 'data': {}});
+        adapter.on(ApiEndpoints.wishlistGet, body: {
+          'statusCode': 200,
+          'data': [
+            {'id': 1, 'bookId': 16, 'listingId': 17},
+            {'id': 2, 'bookId': 1087, 'listingId': 1090},
+          ],
+        });
+
+        final repo = HttpHomeRepository(
+          apiClient,
+          currentUser: () => listerUser,
+          isGuestSession: () => false,
+        );
+
+        final feed = await repo.getHomeFeed();
+        final wishlistCard = feed.dashboardItems.firstWhere(
+          (item) => item.type == DashboardItemType.wishlist,
+        );
+
+        expect(wishlistCard.value, '2');
+        expect(feed.favoriteTrendingIndices, {0});
       },
     );
   });

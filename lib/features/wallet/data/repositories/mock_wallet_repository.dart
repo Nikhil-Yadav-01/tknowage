@@ -1,4 +1,7 @@
 import 'dart:math';
+import 'dart:typed_data';
+
+import '../../../../core/network/api_client.dart';
 
 import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
@@ -606,5 +609,19 @@ class MockWalletRepository implements WalletRepository {
         }
       }
     }
+  }
+
+  @override
+  Future<DownloadedFile> downloadInvoice({
+    required int orderId,
+    bool isSellerInvoice = true,
+  }) async {
+    return DownloadedFile(
+      bytes: Uint8List.fromList('%PDF-1.4 Mock Wallet Invoice $orderId'.codeUnits),
+      contentType: 'application/pdf',
+      fileName: isSellerInvoice
+          ? 'seller_invoice_$orderId.pdf'
+          : 'invoice_$orderId.pdf',
+    );
   }
 }

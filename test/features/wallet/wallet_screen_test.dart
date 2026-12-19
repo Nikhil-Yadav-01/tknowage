@@ -4,10 +4,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
 import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
 import 'package:tknowage/features/wallet/data/repositories/wallet_repository_provider.dart';
 import 'package:tknowage/features/wallet/domain/models/wallet_feed_data.dart';
+import 'package:tknowage/features/wallet/domain/models/wallet_transaction_item.dart';
 import 'package:tknowage/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:tknowage/features/wallet/presentation/wallet_screen.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/earnings_chart_section.dart';
@@ -162,6 +165,72 @@ void main() {
       expect(find.byType(WalletSecurityCard), findsOneWidget);
       expect(find.text('₹0.00'), findsWidgets);
       expect(find.text('No transactions yet'), findsOneWidget);
+      expect(find.text('View All'), findsNothing);
+    });
+
+    testWidgets(
+        'caps inline preview at 5 items, navigates on View All, and opens details sheet on tap',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final spyNav = _SpyWalletNav();
+      final prevNav = AppNavigator.service;
+      AppNavigator.service = spyNav;
+      addTearDown(() => AppNavigator.service = prevNav);
+
+      final delayedRepo = DelayedWalletRepository();
+      await tester.pumpWidget(
+        createWalletScreenTestApp(repository: delayedRepo),
+      );
+      delayedRepo.completer.complete(
+        WalletFeedData(
+          availableBalance: 1200,
+          pendingPayouts: 0,
+          totalEarned: 1200,
+          transactions: List.generate(
+            7,
+            (i) => WalletTransactionItem(
+              id: 'TXN-${i + 1}',
+              title: 'Payout #${i + 1}',
+              date: 'Dec ${10 + i}, 2026',
+              status: i.isEven ? 'Completed' : 'Processing',
+              amount: '+₹${100 * (i + 1)}.00',
+              type: i.isEven
+                  ? TransactionType.credit
+                  : TransactionType.processing,
+              category: TransactionCategory.bookRental,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Payout #1'), findsOneWidget);
+      expect(find.text('Payout #5'), findsOneWidget);
+      expect(find.text('Payout #6'), findsNothing);
+      expect(find.text('View All'), findsOneWidget);
+
+      await tester.tap(find.text('View All'));
+      await tester.pump();
+      expect(spyNav.transactionsCalls, 1);
+
+      await tester.tap(find.text('Payout #1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reference ID'), findsOneWidget);
+      expect(find.text('TXN-1'), findsOneWidget);
+      expect(find.text('Book Rental'), findsOneWidget);
     });
   });
+}
+
+class _SpyWalletNav extends Fake implements AppNavigationService {
+  int transactionsCalls = 0;
+
+  @override
+  void toWalletTransactions(BuildContext context) {
+    transactionsCalls++;
+  }
 }

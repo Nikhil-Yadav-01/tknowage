@@ -14,16 +14,19 @@ class MockReturnsRepository implements ReturnsRepository {
   final MockScenario scenario;
   final bool shouldThrow;
   final bool returnEmpty;
+  final bool hasActivePaidMembership;
 
   const MockReturnsRepository({
     this.simulatedDelay = Duration.zero,
     this.scenario = MockScenario.normal,
     this.shouldThrow = false,
     this.returnEmpty = false,
+    this.hasActivePaidMembership = true,
   });
 
   static const ReturnBookOrder defaultReturnOrder = ReturnBookOrder(
     rentalId: 'rental-midnight-library',
+    numericOrderId: 1001,
     bookTitle: 'The Midnight Library',
     author: 'Matt Haig',
     dueText: 'Due in 2 days',
@@ -32,6 +35,8 @@ class MockReturnsRepository implements ReturnsRepository {
     partnerCafeName: 'Blue Bottle, Soho',
     partnerCafeAddress: '123 Brew St, Soho, London',
     partnerCafeTiming: 'Open until 8:00 PM',
+    hasActivePaidMembership: true,
+    activeMembershipPlan: 'Gold',
     rewardPointsEarned: 50,
     rewardTreeCount: 1,
   );
@@ -70,11 +75,28 @@ class MockReturnsRepository implements ReturnsRepository {
       }
     }
 
-    if (bookTitle != null && bookTitle.isNotEmpty) {
-      return defaultReturnOrder.copyWith(bookTitle: bookTitle);
-    }
+    final baseOrder = (bookTitle != null && bookTitle.isNotEmpty)
+        ? defaultReturnOrder.copyWith(bookTitle: bookTitle)
+        : defaultReturnOrder;
 
-    return defaultReturnOrder;
+    return ReturnBookOrder(
+      rentalId: (rentalId != null && rentalId.isNotEmpty)
+          ? rentalId
+          : baseOrder.rentalId,
+      numericOrderId: baseOrder.numericOrderId,
+      bookTitle: baseOrder.bookTitle,
+      author: baseOrder.author,
+      dueText: baseOrder.dueText,
+      bookImageUrl: baseOrder.bookImageUrl,
+      selectedMethod: baseOrder.selectedMethod,
+      partnerCafeName: baseOrder.partnerCafeName,
+      partnerCafeAddress: baseOrder.partnerCafeAddress,
+      partnerCafeTiming: baseOrder.partnerCafeTiming,
+      hasActivePaidMembership: hasActivePaidMembership,
+      activeMembershipPlan: hasActivePaidMembership ? 'Gold' : null,
+      rewardPointsEarned: baseOrder.rewardPointsEarned,
+      rewardTreeCount: baseOrder.rewardTreeCount,
+    );
   }
 
   @override
@@ -88,6 +110,12 @@ class MockReturnsRepository implements ReturnsRepository {
 
     if (shouldThrow || scenario == MockScenario.forceError) {
       throw const ServerFailure('Failed to confirm book return.');
+    }
+
+    if (method == ReturnMethod.homePickup && !hasActivePaidMembership) {
+      throw const ValidationFailure(
+        'Home Pickup is available only with an active paid membership.',
+      );
     }
   }
 }

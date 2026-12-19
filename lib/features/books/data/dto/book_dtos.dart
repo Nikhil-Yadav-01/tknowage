@@ -528,7 +528,7 @@ class AddBookRequestDto {
   final String? description;
   final double price;
   final double? rentPerDay;
-  final int listingType; // 1 = Sale, 2 = Rent, 3 = SaleAndRent
+  final int listingType; // 1 = Sale, 2 = Rent, 3 = SaleAndRent, 4 = Donation
   final String? condition; // "New", "Good", "Fair", "Old"
   final bool isOnlineAvailable;
   final bool isPhysicalAvailable;
@@ -799,6 +799,9 @@ class UserListedBookDto {
   final String? condition;
   final int stockQuantity;
   final String? status;
+  final int? approvalStatus;
+  final String? approvalStatusName;
+  final String? rejectionReason;
   final double totalEarned;
   final String? location;
   final double? latitude;
@@ -819,6 +822,9 @@ class UserListedBookDto {
     this.condition,
     required this.stockQuantity,
     this.status,
+    this.approvalStatus,
+    this.approvalStatusName,
+    this.rejectionReason,
     this.totalEarned = 0.0,
     this.location,
     this.latitude,
@@ -860,6 +866,16 @@ class UserListedBookDto {
           _readOptionalInt(json, const ['stockQuantity', 'StockQuantity', 'stock']) ??
               0,
       status: _readOptionalString(json, const ['status', 'Status', 'listingStatus']),
+      approvalStatus:
+          _readOptionalInt(json, const ['approvalStatus', 'ApprovalStatus']),
+      approvalStatusName: _readOptionalString(
+        json,
+        const ['approvalStatusName', 'ApprovalStatusName'],
+      ),
+      rejectionReason: _readOptionalString(
+        json,
+        const ['rejectionReason', 'RejectionReason'],
+      ),
       totalEarned: _readOptionalDouble(
             json,
             const ['totalEarned', 'earned', 'earnings', 'revenue', 'totalRevenue'],
@@ -906,9 +922,12 @@ class MyBooksOrderItemDto {
   final double? rentPerDay;
   final int? rentDays;
   final String? status;
+  final String? paymentStatus;
   final String? transactionType;
   final DateTime? orderDate;
   final DateTime? dueDate;
+  final DateTime? deliveredDate;
+  final DateTime? returnedDate;
 
   const MyBooksOrderItemDto({
     required this.orderNo,
@@ -921,18 +940,65 @@ class MyBooksOrderItemDto {
     this.rentPerDay,
     this.rentDays,
     this.status,
+    this.paymentStatus,
     this.transactionType,
     this.orderDate,
     this.dueDate,
+    this.deliveredDate,
+    this.returnedDate,
   });
+
+  MyBooksOrderItemDto copyWith({
+    int? bookId,
+    String? title,
+    String? author,
+    String? coverImage,
+    String? status,
+    DateTime? dueDate,
+    DateTime? deliveredDate,
+    DateTime? returnedDate,
+  }) {
+    return MyBooksOrderItemDto(
+      orderNo: orderNo,
+      listingId: listingId,
+      bookId: bookId ?? this.bookId,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      coverImage: coverImage ?? this.coverImage,
+      amount: amount,
+      rentPerDay: rentPerDay,
+      rentDays: rentDays,
+      status: status ?? this.status,
+      paymentStatus: paymentStatus,
+      transactionType: transactionType,
+      orderDate: orderDate,
+      dueDate: dueDate ?? this.dueDate,
+      deliveredDate: deliveredDate ?? this.deliveredDate,
+      returnedDate: returnedDate ?? this.returnedDate,
+    );
+  }
 
   bool get isCancelledOrFailed {
     final s = status?.toLowerCase().trim() ?? '';
-    return s.contains('cancel') || s.contains('refund') || s.contains('fail');
+    final p = paymentStatus?.toLowerCase().trim() ?? '';
+    if (s.contains('cancel') ||
+        s.contains('refund') ||
+        s.contains('fail') ||
+        s.contains('reject') ||
+        s.contains('expir')) {
+      return true;
+    }
+    if (p == 'failed' || p == 'cancelled' || p == 'refunded') {
+      return true;
+    }
+    // Online checkouts still waiting on payment have not completed checkout.
+    if (s.contains('pending payment')) return true;
+    return false;
   }
 
   bool get isClosed {
     if (isCancelledOrFailed) return true;
+    if (returnedDate != null) return true;
     final s = status?.toLowerCase().trim() ?? '';
     return s.contains('return') || s.contains('complete');
   }
@@ -962,11 +1028,15 @@ class MyBooksOrderItemDto {
         'ORD';
     final parentStatus = _readOptionalString(
       orderJson,
-      const ['status', 'orderStatus', 'paymentStatus'],
+      const ['orderStatus', 'status', 'paymentStatus'],
+    );
+    final parentPaymentStatus = _readOptionalString(
+      orderJson,
+      const ['paymentStatus'],
     );
     final rawOrderDate = _readOptionalString(
       orderJson,
-      const ['orderDate', 'createdAt', 'createdDate', 'date'],
+      const ['createdDate', 'orderDate', 'createdAt', 'date'],
     );
     final parentOrderDate =
         rawOrderDate != null ? DateTime.tryParse(rawOrderDate) : null;
@@ -988,6 +1058,7 @@ class MyBooksOrderItemDto {
           rawItem,
           orderNo: orderNo,
           fallbackStatus: parentStatus,
+          fallbackPaymentStatus: parentPaymentStatus,
           fallbackOrderDate: parentOrderDate,
           fallbackAmount: parentAmount,
         );
@@ -1002,6 +1073,7 @@ class MyBooksOrderItemDto {
       orderJson,
       orderNo: orderNo,
       fallbackStatus: parentStatus,
+      fallbackPaymentStatus: parentPaymentStatus,
       fallbackOrderDate: parentOrderDate,
       fallbackAmount: parentAmount,
     );
@@ -1015,6 +1087,7 @@ class MyBooksOrderItemDto {
     Map<String, dynamic> json, {
     required String orderNo,
     String? fallbackStatus,
+    String? fallbackPaymentStatus,
     DateTime? fallbackOrderDate,
     double? fallbackAmount,
   }) {
@@ -1024,7 +1097,7 @@ class MyBooksOrderItemDto {
     );
     final rawOrderDate = _readOptionalString(
       json,
-      const ['orderDate', 'createdAt', 'createdDate', 'startDate', 'date'],
+      const ['createdDate', 'orderDate', 'createdAt', 'startDate', 'date'],
     );
     final rawDueDate = _readOptionalString(
       json,
@@ -1064,6 +1137,8 @@ class MyBooksOrderItemDto {
       rentPerDay: _readOptionalDouble(json, const ['rentPerDay', 'rentPrice']),
       rentDays: _readOptionalInt(json, const ['rentDays', 'durationDays']),
       status: _readOptionalString(json, const ['status', 'itemStatus']) ?? fallbackStatus,
+      paymentStatus:
+          _readOptionalString(json, const ['paymentStatus']) ?? fallbackPaymentStatus,
       transactionType: txName,
       orderDate: rawOrderDate != null
           ? (DateTime.tryParse(rawOrderDate) ?? fallbackOrderDate)

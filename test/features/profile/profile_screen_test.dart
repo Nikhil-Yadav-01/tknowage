@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/constants/app_links.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
+import 'package:tknowage/core/permissions/camera_permission_service.dart';
 import 'package:tknowage/core/storage/app_preferences_provider.dart';
 import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
@@ -88,9 +89,15 @@ class DelayedProfileRepository extends _StubProfileRepoBase {
 class _TestProfileNavigationService extends Fake
     implements AppNavigationService {
   int toMyBooksCalls = 0;
+  int toRentalHistoryCalls = 0;
   int toWalletCalls = 0;
   int toBookCartCalls = 0;
   int toMyOrdersCalls = 0;
+
+  @override
+  void toRentalHistory(BuildContext context) {
+    toRentalHistoryCalls++;
+  }
 
   @override
   void toMyOrders(BuildContext context) {
@@ -330,12 +337,12 @@ void main() {
 
       await tester.tap(find.text('Books Rented'));
       await tester.pump();
-      expect(testNav.toMyBooksCalls, 1);
-      expect(container.read(myBooksSelectedTabProvider), MyBooksTab.history);
+      expect(testNav.toRentalHistoryCalls, 1);
+      expect(testNav.toMyBooksCalls, 0);
 
       await tester.tap(find.text('Books Listed'));
       await tester.pump();
-      expect(testNav.toMyBooksCalls, 2);
+      expect(testNav.toMyBooksCalls, 1);
       expect(container.read(myBooksSelectedTabProvider), MyBooksTab.listed);
 
       await tester.tap(find.text('Earned'));
@@ -572,11 +579,11 @@ void main() {
       await tester.tap(find.text('Open Edit'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Upload Photo'), findsOneWidget);
-      await tester.tap(find.text('Upload Photo'));
+      expect(find.text('Take Photo'), findsOneWidget);
+      expect(find.text('From Gallery'), findsOneWidget);
+      await tester.tap(find.text('From Gallery'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Change Photo'), findsOneWidget);
       expect(find.text('Remove'), findsOneWidget);
 
       await tester.tap(find.text('Save Changes'));
@@ -586,7 +593,7 @@ void main() {
 
       await tester.tap(find.text('Open Edit'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Upload Photo'));
+      await tester.tap(find.text('From Gallery'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remove'));
       await tester.pump();
@@ -595,6 +602,110 @@ void main() {
       expect(capturedUpload, isNull);
       expect(capturedRemove, isTrue);
     });
+
+    testWidgets(
+      'EditProfileSheet Take Photo checks camera permission, captures photo, and handles denial',
+      (tester) async {
+        ProfileImageUpload? capturedUpload;
+        final pngBytes = Uint8List.fromList([
+          0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+          0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+          0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+          0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+          0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+          0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+          0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+          0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+          0x42, 0x60, 0x82,
+        ]);
+
+        final deniedPermission = _FakeProfileCameraPermissionService(
+          initialStatus: CameraPermissionStatus.denied,
+          requestedStatus: CameraPermissionStatus.denied,
+        );
+        int cameraCalls = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    ElevatedButton(
+                      onPressed: () => showEditProfileSheet(
+                        context,
+                        initialName: 'Nikhil',
+                        initialEmail: 'nikhil@example.com',
+                        cameraPermissionService: deniedPermission,
+                        pickCameraImageOverride: () async {
+                          cameraCalls++;
+                          return ProfileImageUpload(
+                            bytes: pngBytes,
+                            fileName: 'selfie.jpg',
+                          );
+                        },
+                        onSave: (
+                          name,
+                          email, {
+                          imageUpload,
+                          removeProfileImage = false,
+                        }) async {},
+                      ),
+                      child: const Text('Open Denied Camera'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => showEditProfileSheet(
+                        context,
+                        initialName: 'Nikhil',
+                        initialEmail: 'nikhil@example.com',
+                        cameraPermissionService:
+                            const _FakeProfileCameraPermissionService(
+                          initialStatus: CameraPermissionStatus.granted,
+                        ),
+                        pickCameraImageOverride: () async => ProfileImageUpload(
+                          bytes: pngBytes,
+                          fileName: 'camera_selfie.jpg',
+                        ),
+                        onSave: (
+                          name,
+                          email, {
+                          imageUpload,
+                          removeProfileImage = false,
+                        }) async {
+                          capturedUpload = imageUpload;
+                        },
+                      ),
+                      child: const Text('Open Granted Camera'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open Denied Camera'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Take Photo'));
+        await tester.pumpAndSettle();
+        expect(cameraCalls, 0);
+        expect(
+          find.text('Camera permission is required to take a profile photo.'),
+          findsOneWidget,
+        );
+        Navigator.of(tester.element(find.text('Save Changes'))).pop();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Granted Camera'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Take Photo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
+        expect(capturedUpload?.fileName, 'camera_selfie.jpg');
+      },
+    );
 
     testWidgets('dark theme separates neutral and status subtitles cleanly',
         (tester) async {
@@ -696,4 +807,24 @@ class _StaticProfileRepository extends _StubProfileRepoBase {
   Future<void> updateBillingProfile(BillingProfile profile) async {
     savedBilling = profile;
   }
+}
+
+class _FakeProfileCameraPermissionService implements CameraPermissionService {
+  final CameraPermissionStatus initialStatus;
+  final CameraPermissionStatus? requestedStatus;
+
+  const _FakeProfileCameraPermissionService({
+    required this.initialStatus,
+    this.requestedStatus,
+  });
+
+  @override
+  Future<CameraPermissionStatus> checkStatus() async => initialStatus;
+
+  @override
+  Future<CameraPermissionStatus> requestPermission() async =>
+      requestedStatus ?? initialStatus;
+
+  @override
+  Future<bool> openAppSettings() async => true;
 }

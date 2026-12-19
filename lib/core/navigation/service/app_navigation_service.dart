@@ -3,6 +3,7 @@ import '../../../features/auth/domain/models/otp_verification_state.dart';
 import '../../../features/book_scanner/domain/models/scan_mode.dart';
 import '../../../features/book_scanner/domain/models/scanned_book_order.dart';
 import '../../../features/books/domain/models/checkout_order.dart';
+import '../../../features/books/domain/models/listed_book.dart';
 import '../../../features/explore/presentation/widgets/search_models.dart';
 import '../../../features/kyc/presentation/verification_status_screen.dart';
 import '../../../features/wallet/presentation/widgets/payout_method_tile.dart';
@@ -37,6 +38,10 @@ abstract class AppNavigationService {
   void toProfile(BuildContext context);
   void toOfflineBooks(BuildContext context);
   void toAddBook(BuildContext context);
+  Future<bool?> toEditListing(
+    BuildContext context, {
+    required ListedBook book,
+  });
   void toMembershipPlans(BuildContext context);
 
   // Books & Explore Routes
@@ -92,6 +97,7 @@ abstract class AppNavigationService {
   });
 
   // Wallet Routes
+  void toWalletTransactions(BuildContext context);
   void toPayoutMethods(
     BuildContext context, {
     PayoutMethodItem? initialBank,
@@ -125,6 +131,7 @@ abstract class AppNavigationService {
   });
   void toReturnBook(
     BuildContext context, {
+    String rentalId = '',
     required String bookTitle,
     required String author,
     required String dueText,
@@ -133,7 +140,13 @@ abstract class AppNavigationService {
 
   // Address Routes
   void toSavedAddresses(BuildContext context);
-  Future<Map<String, String>?> toConfirmLocation(BuildContext context, {String? initialAddress});
+  Future<Map<String, String>?> toConfirmLocation(
+    BuildContext context, {
+    String? initialAddress,
+    double? initialLatitude,
+    double? initialLongitude,
+    bool isPickerMode = false,
+  });
 
   // Notifications Routes
   void toNotifications(BuildContext context);

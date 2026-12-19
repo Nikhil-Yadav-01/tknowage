@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/navigation/app_navigator.dart';
+import '../../../../core/permissions/camera_permission_service.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../../../core/utils/context_extensions.dart';
 import '../../domain/models/profile_image_upload.dart';
 import 'profile_avatar_picker.dart';
+import 'profile_dialogs.dart';
 import 'profile_sheet_container.dart';
 
 typedef EditProfileSaveCallback = FutureOr<void> Function(
@@ -23,6 +27,9 @@ class EditProfileSheet extends StatefulWidget {
   final String initialProfileImageUrl;
   final EditProfileSaveCallback onSave;
   final Future<ProfileImageUpload?> Function()? pickImageOverride;
+  final Future<ProfileImageUpload?> Function()? pickCameraImageOverride;
+  final Future<ProfileImageUpload?> Function()? pickGalleryImageOverride;
+  final CameraPermissionService? cameraPermissionService;
 
   const EditProfileSheet({
     super.key,
@@ -31,6 +38,9 @@ class EditProfileSheet extends StatefulWidget {
     this.initialProfileImageUrl = '',
     required this.onSave,
     this.pickImageOverride,
+    this.pickCameraImageOverride,
+    this.pickGalleryImageOverride,
+    this.cameraPermissionService,
   });
 
   @override
@@ -56,35 +66,102 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     super.dispose();
   }
 
-  Future<void> _pickPhoto() async {
+  CameraPermissionService _resolveCameraPermissionService() {
+    if (widget.cameraPermissionService != null) {
+      return widget.cameraPermissionService!;
+    }
+    try {
+      return ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(cameraPermissionServiceProvider);
+    } catch (_) {
+      return const PermissionHandlerCameraPermissionService();
+    }
+  }
+
+  Future<void> _pickPhoto({required bool fromCamera}) async {
     setState(() => _photoError = null);
     try {
-      final ProfileImageUpload? upload = widget.pickImageOverride != null
-          ? await widget.pickImageOverride!()
-          : await _pickFromGallery();
+      ProfileImageUpload? upload;
+      if (fromCamera) {
+        final permissionService = _resolveCameraPermissionService();
+        var status = await permissionService.checkStatus();
+        if (status == CameraPermissionStatus.denied) {
+          status = await permissionService.requestPermission();
+        }
+        if (!mounted) return;
+        if (status == CameraPermissionStatus.permanentlyDenied ||
+            status == CameraPermissionStatus.restricted) {
+          showProfileCameraPermissionDialog(
+            context,
+            permissionService: permissionService,
+          );
+          setState(
+            () => _photoError =
+                'Camera permission is disabled. Enable it in Settings.',
+          );
+          return;
+        }
+        if (status != CameraPermissionStatus.granted) {
+          setState(
+            () => _photoError =
+                'Camera permission is required to take a profile photo.',
+          );
+          return;
+        }
+        upload = widget.pickCameraImageOverride != null
+            ? await widget.pickCameraImageOverride!()
+            : await _captureFromCamera();
+      } else {
+        final override =
+            widget.pickGalleryImageOverride ?? widget.pickImageOverride;
+        upload = override != null ? await override() : await _pickFromGallery();
+      }
       if (!mounted || upload == null) return;
-      if (upload.bytes.isEmpty) {
-        setState(() => _photoError = 'Selected image file is empty.');
-        return;
-      }
-      if (upload.bytes.length > _maxBytes) {
-        setState(() => _photoError = 'Image size must be 5 MB or smaller.');
-        return;
-      }
-      final ext = _extensionOf(upload.fileName);
-      if (ext != null && !_allowedExt.contains(ext)) {
-        setState(() => _photoError = 'Please choose a JPG, PNG, or WEBP photo.');
-        return;
-      }
-      setState(() {
-        _pickedImage = upload;
-        _removePhoto = false;
-      });
+      _validateAndApplyUpload(upload);
     } catch (_) {
       if (mounted) {
-        setState(() => _photoError = 'Unable to pick image from gallery.');
+        setState(
+          () => _photoError = fromCamera
+              ? 'Unable to capture photo from camera.'
+              : 'Unable to pick image from gallery.',
+        );
       }
     }
+  }
+
+  void _validateAndApplyUpload(ProfileImageUpload upload) {
+    if (upload.bytes.isEmpty) {
+      setState(() => _photoError = 'Selected image file is empty.');
+      return;
+    }
+    if (upload.bytes.length > _maxBytes) {
+      setState(() => _photoError = 'Image size must be 5 MB or smaller.');
+      return;
+    }
+    final ext = _extensionOf(upload.fileName);
+    if (ext != null && !_allowedExt.contains(ext)) {
+      setState(() => _photoError = 'Please choose a JPG, PNG, or WEBP photo.');
+      return;
+    }
+    setState(() {
+      _pickedImage = upload;
+      _removePhoto = false;
+    });
+  }
+
+  Future<ProfileImageUpload?> _captureFromCamera() async {
+    final XFile? file = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      preferredCameraDevice: CameraDevice.front,
+      imageQuality: 85,
+      maxWidth: 1600,
+    );
+    if (file == null) return null;
+    final bytes = await file.readAsBytes();
+    final name = file.name.trim().isNotEmpty ? file.name : 'profile_camera.jpg';
+    return ProfileImageUpload(bytes: bytes, fileName: name);
   }
 
   Future<ProfileImageUpload?> _pickFromGallery() async {
@@ -139,7 +216,8 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                 removed: _removePhoto,
                 busy: _isSaving,
                 errorText: _photoError,
-                onPickPhoto: _pickPhoto,
+                onTakePhoto: () => _pickPhoto(fromCamera: true),
+                onPickFromGallery: () => _pickPhoto(fromCamera: false),
                 onRemovePhoto: () => setState(() {
                   _pickedImage = null;
                   _removePhoto = true;

@@ -1,4 +1,7 @@
 import '../../../../core/errors/app_failure.dart';
+import 'dart:typed_data';
+
+import '../../../../core/network/api_client.dart';
 import '../../domain/models/user_order.dart';
 import '../../domain/repositories/orders_repository.dart';
 
@@ -135,6 +138,24 @@ class MockOrdersRepository implements OrdersRepository {
       subtotal: 450,
       taxAmount: 49,
       totalAmount: 499,
+    );
+  }
+
+  @override
+  Future<DownloadedFile> downloadOrderInvoice(int orderId) async {
+    return DownloadedFile(
+      bytes: Uint8List.fromList('%PDF-1.4 Mock Invoice $orderId'.codeUnits),
+      contentType: 'application/pdf',
+      fileName: 'invoice_$orderId.pdf',
+    );
+  }
+
+  @override
+  Future<DownloadedFile> downloadMembershipInvoice(String purchaseNo) async {
+    return DownloadedFile(
+      bytes: Uint8List.fromList('%PDF-1.4 Mock Membership $purchaseNo'.codeUnits),
+      contentType: 'application/pdf',
+      fileName: 'membership_$purchaseNo.pdf',
     );
   }
 }

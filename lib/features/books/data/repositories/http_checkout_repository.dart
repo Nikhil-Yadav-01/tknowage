@@ -227,6 +227,7 @@ class HttpCheckoutRepository implements CheckoutRepository {
 
     final order = CheckoutOrder(
       orderId: response.orderNo,
+      numericOrderId: response.numericOrderId,
       bookTitle: bookTitle,
       total: resolvedTotal,
       isRental: isRental,

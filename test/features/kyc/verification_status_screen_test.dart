@@ -141,6 +141,7 @@ class TestVerificationStatusNavService extends Fake
   @override
   void toReturnBook(
     BuildContext context, {
+    String rentalId = '',
     required String bookTitle,
     required String author,
     required String dueText,
@@ -149,8 +150,13 @@ class TestVerificationStatusNavService extends Fake
   @override
   void toSavedAddresses(BuildContext context) {}
   @override
-  Future<Map<String, String>?> toConfirmLocation(BuildContext context,
-      {String? initialAddress}) async {
+  Future<Map<String, String>?> toConfirmLocation(
+    BuildContext context, {
+    String? initialAddress,
+    double? initialLatitude,
+    double? initialLongitude,
+    bool isPickerMode = false,
+  }) async {
     return null;
   }
   @override

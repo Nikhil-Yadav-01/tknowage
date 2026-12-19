@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 import 'rental_section_card.dart';
 
 class PastRentalBookHero extends StatelessWidget {
@@ -32,34 +33,12 @@ class PastRentalBookHero extends StatelessWidget {
             child: SizedBox(
               width: 118,
               height: 174,
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-
-                  return ColoredBox(
-                    color: colors.surfaceContainer,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colors.primary,
-                      ),
-                    ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return ColoredBox(
-                    color: colors.surfaceContainer,
-                    child: Center(
-                      child: Icon(
-                        Icons.menu_book_rounded,
-                        color: colors.primary,
-                        size: 38,
-                      ),
-                    ),
-                  );
-                },
+              child: AppCachedNetworkImage(
+                imageUrl: imageUrl,
+                placeholderColor: colors.surfaceContainer,
+                indicatorColor: colors.primary,
+                fallbackIconColor: colors.primary,
+                fallbackIconSize: 38,
               ),
             ),
           ),

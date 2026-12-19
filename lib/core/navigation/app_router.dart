@@ -24,9 +24,11 @@ import '../../features/profile/presentation/membership_plans_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 
 import '../../features/books/domain/models/checkout_order.dart';
+import '../../features/books/domain/models/listed_book.dart';
 import '../../features/books/presentation/book_cart_screen.dart';
 import '../../features/books/presentation/book_checkout_screen.dart';
 import '../../features/books/presentation/book_details_screen.dart';
+import '../../features/books/presentation/edit_listing_screen.dart';
 import '../../features/books/presentation/order_success_screen.dart';
 import '../../features/books/presentation/providers/book_details_controller.dart';
 import '../../features/books/presentation/providers/cart_controller.dart';
@@ -48,6 +50,7 @@ import '../../features/wallet/presentation/bank_details_screen.dart';
 import '../../features/wallet/presentation/bank_setup_screen.dart';
 import '../../features/wallet/presentation/payment_verification_screen.dart';
 import '../../features/wallet/presentation/payout_methods_screen.dart';
+import '../../features/wallet/presentation/wallet_transactions_screen.dart';
 import '../../features/wallet/presentation/providers/payout_methods_controller.dart';
 
 import '../../features/rentals/presentation/active_rental_details_screen.dart';
@@ -245,6 +248,12 @@ class AppRouter {
           builder: (context, state) => const AddBookScreen(),
         ),
         GoRoute(
+          path: AppRoutes.editListing,
+          builder: (context, state) => EditListingScreen(
+            book: state.extra! as ListedBook,
+          ),
+        ),
+        GoRoute(
           path: AppRoutes.membershipPlans,
           builder: (context, state) => const MembershipPlansScreen(),
         ),
@@ -355,6 +364,10 @@ class AppRouter {
 
         // Wallet Routes
         GoRoute(
+          path: AppRoutes.walletTransactions,
+          builder: (context, state) => const WalletTransactionsScreen(),
+        ),
+        GoRoute(
           path: AppRoutes.payoutMethods,
           builder: (context, state) {
             final query = state.extra as PayoutMethodsQuery?;
@@ -436,7 +449,12 @@ class AppRouter {
           path: AppRoutes.confirmLocation,
           builder: (context, state) {
             final query = state.extra as ConfirmLocationQuery?;
-            return ConfirmLocationScreen(initialAddress: query?.initialAddress);
+            return ConfirmLocationScreen(
+              initialAddress: query?.initialAddress,
+              initialLatitude: query?.initialLatitude,
+              initialLongitude: query?.initialLongitude,
+              isPickerMode: query?.isPickerMode ?? false,
+            );
           },
         ),
 

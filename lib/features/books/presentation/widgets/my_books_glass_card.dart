@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 
 class MyBooksGlassCard extends StatelessWidget {
   final Widget child;
@@ -62,45 +62,18 @@ class MyBooksBookImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final resolvedUrl = ApiEndpoints.resolveMediaUrl(imageUrl);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(11),
       child: SizedBox(
         width: width,
         height: height,
-        child: resolvedUrl.isEmpty
-            ? ColoredBox(
-                color: colors.surfaceContainer,
-                child: Center(
-                  child: Icon(Icons.menu_book_rounded, color: colors.primary),
-                ),
-              )
-            : Image.network(
-                resolvedUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-
-                  return ColoredBox(
-                    color: colors.surfaceContainer,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colors.primary,
-                      ),
-                    ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return ColoredBox(
-                    color: colors.surfaceContainer,
-                    child: Center(
-                      child: Icon(Icons.menu_book_rounded, color: colors.primary),
-                    ),
-                  );
-                },
-              ),
+        child: AppCachedNetworkImage(
+          imageUrl: imageUrl,
+          placeholderColor: colors.surfaceContainer,
+          indicatorColor: colors.primary,
+          fallbackIconColor: colors.primary,
+        ),
       ),
     );
   }

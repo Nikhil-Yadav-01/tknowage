@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 
 class ActiveRentalLogisticsCard extends StatelessWidget {
   final String cafeImage;
@@ -58,19 +59,13 @@ class ActiveRentalLogisticsCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (cafeImage.trim().isNotEmpty)
-                    Image.network(
-                      cafeImage,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => ColoredBox(
-                        color: colors.surfaceContainerHighest,
-                        child: Center(
-                          child: Icon(
-                            Icons.storefront,
-                            size: 50,
-                            color: colors.primary,
-                          ),
-                        ),
-                      ),
+                    AppCachedNetworkImage(
+                      imageUrl: cafeImage,
+                      fallbackIcon: Icons.storefront,
+                      fallbackIconSize: 50,
+                      placeholderColor: colors.surfaceContainerHighest,
+                      indicatorColor: colors.primary,
+                      fallbackIconColor: colors.primary,
                     )
                   else
                     ColoredBox(

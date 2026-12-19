@@ -1,8 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/utils/context_extensions.dart';
+import 'book_image_fullscreen_viewer.dart';
 import 'book_network_image.dart';
 
 class BookHeroSection extends StatelessWidget {
@@ -95,6 +95,7 @@ class BookHeroSection extends StatelessWidget {
                       child: BookCoverGallery(
                         width: 290,
                         height: 430,
+                        bookTitle: title,
                         imageUrls: galleryUrls,
                       ),
                     ),
@@ -121,6 +122,7 @@ class BookHeroSection extends StatelessWidget {
                     BookCoverGallery(
                       width: 220,
                       height: 325,
+                      bookTitle: title,
                       imageUrls: galleryUrls,
                     ),
                     const SizedBox(height: 28),
@@ -149,12 +151,14 @@ class BookHeroSection extends StatelessWidget {
 class BookCoverGallery extends StatefulWidget {
   final double width;
   final double height;
+  final String bookTitle;
   final List<String> imageUrls;
 
   const BookCoverGallery({
     super.key,
     required this.width,
     required this.height,
+    this.bookTitle = '',
     required this.imageUrls,
   });
 
@@ -172,30 +176,12 @@ class _BookCoverGalleryState extends State<BookCoverGallery> {
     super.dispose();
   }
 
-  void _openLightbox(BuildContext context, String url) {
-    if (url.isEmpty) return;
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.topRight,
-          children: [
-            InteractiveViewer(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: BookNetworkImage(imageUrl: url, iconSize: 72),
-              ),
-            ),
-            IconButton(
-              onPressed: () => AppNavigator.pop(dialogContext),
-              style: IconButton.styleFrom(backgroundColor: Colors.black54),
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
-            ),
-          ],
-        ),
-      ),
+  void _openLightbox(BuildContext context, int index) {
+    BookImageFullscreenViewer.show(
+      context,
+      title: widget.bookTitle,
+      imageUrls: widget.imageUrls,
+      initialIndex: index,
     );
   }
 
@@ -208,7 +194,7 @@ class _BookCoverGalleryState extends State<BookCoverGallery> {
       final singleUrl = urls.isNotEmpty ? urls.first : '';
       return Center(
         child: GestureDetector(
-          onTap: singleUrl.isNotEmpty ? () => _openLightbox(context, singleUrl) : null,
+          onTap: singleUrl.isNotEmpty ? () => _openLightbox(context, 0) : null,
           child: Container(
             width: widget.width,
             height: widget.height,
@@ -254,7 +240,7 @@ class _BookCoverGalleryState extends State<BookCoverGallery> {
               itemCount: urls.length,
               onPageChanged: (index) => setState(() => _activeIndex = index),
               itemBuilder: (context, index) => GestureDetector(
-                onTap: () => _openLightbox(context, urls[index]),
+                onTap: () => _openLightbox(context, index),
                 child: BookNetworkImage(imageUrl: urls[index]),
               ),
             ),

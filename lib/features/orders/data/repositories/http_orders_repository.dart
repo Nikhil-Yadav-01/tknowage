@@ -200,6 +200,37 @@ class HttpOrdersRepository implements OrdersRepository {
     );
   }
 
+  @override
+  Future<DownloadedFile> downloadOrderInvoice(int orderId) async {
+    _requireAuthenticatedUser();
+    if (orderId <= 0) {
+      throw const ValidationFailure('Invoice is unavailable for this order.');
+    }
+    final result = await _apiClient.getBytes(
+      endpoint: ApiEndpoints.downloadOrderInvoice(orderId),
+    );
+    return result.fold(
+      onSuccess: (file) => file,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+  }
+
+  @override
+  Future<DownloadedFile> downloadMembershipInvoice(String purchaseNo) async {
+    _requireAuthenticatedUser();
+    final clean = purchaseNo.trim();
+    if (clean.isEmpty) {
+      throw const ValidationFailure('Invoice is unavailable for this membership.');
+    }
+    final result = await _apiClient.getBytes(
+      endpoint: ApiEndpoints.membershipInvoiceDownload(clean),
+    );
+    return result.fold(
+      onSuccess: (file) => file,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+  }
+
   Future<List<UserOrder>> _fetchPrimaryUserOrders() async {
     final result = await _apiClient.get<List<UserOrder>>(
       endpoint: ApiEndpoints.userOrders,

@@ -13,37 +13,12 @@ class ConfirmLocationTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final primary = colors.primary;
-    final isDark = context.theme.brightness == Brightness.dark;
-
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: context.theme.scaffoldBackgroundColor.withAlpha(235),
-        boxShadow: [
-          BoxShadow(
-            color: isDark ? Colors.black26 : const Color(0x12000000),
-            blurRadius: 12,
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _CircleButton(icon: Icons.arrow_back, onTap: onBack),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              'Saved Addresses',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: primary,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
           _CircleButton(
             icon: Icons.add_location_alt_outlined,
             onTap: onAddLocation,

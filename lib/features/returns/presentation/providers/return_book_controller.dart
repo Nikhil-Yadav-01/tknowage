@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/errors/app_failure.dart';
 import '../../data/repositories/returns_repository_provider.dart';
 import '../../domain/models/return_book_order.dart';
 import '../../domain/repositories/returns_repository.dart';
@@ -41,28 +42,45 @@ class ReturnBookController
 
   @override
   Future<ReturnBookOrder> build(ReturnBookQuery arg) async {
-    return _repository.getReturnOrderDetails(
+    final order = await _repository.getReturnOrderDetails(
       rentalId: arg.rentalId.isNotEmpty ? arg.rentalId : null,
       bookTitle: arg.bookTitle.isNotEmpty ? arg.bookTitle : null,
     );
+    return _sanitizeSelection(order);
   }
 
   /// Refreshes return order details.
   Future<void> refresh() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      () => _repository.getReturnOrderDetails(
+    state = await AsyncValue.guard(() async {
+      final order = await _repository.getReturnOrderDetails(
         rentalId: arg.rentalId.isNotEmpty ? arg.rentalId : null,
         bookTitle: arg.bookTitle.isNotEmpty ? arg.bookTitle : null,
-      ),
-    );
+      );
+      return _sanitizeSelection(order);
+    });
+  }
+
+  ReturnBookOrder _sanitizeSelection(ReturnBookOrder order) {
+    if (order.selectedMethod == ReturnMethod.homePickup &&
+        !order.isHomePickupAllowed) {
+      return order.copyWith(selectedMethod: ReturnMethod.cafeDrop);
+    }
+    return order;
   }
 
   /// Updates the user's selected return method (Café drop or Home pickup).
-  void selectMethod(ReturnMethod method) {
+  ///
+  /// Returns `false` when [ReturnMethod.homePickup] is blocked because the user
+  /// lacks an active paid membership.
+  bool selectMethod(ReturnMethod method) {
     final current = state.valueOrNull;
-    if (current == null) return;
+    if (current == null) return false;
+    if (method == ReturnMethod.homePickup && !current.isHomePickupAllowed) {
+      return false;
+    }
     state = AsyncData(current.copyWith(selectedMethod: method));
+    return true;
   }
 
   /// Confirms returning the book with the currently selected method.
@@ -70,6 +88,13 @@ class ReturnBookController
     final current = state.valueOrNull;
     final id = current?.rentalId ?? arg.rentalId;
     final method = current?.selectedMethod ?? ReturnMethod.cafeDrop;
+
+    if (method == ReturnMethod.homePickup &&
+        !(current?.isHomePickupAllowed ?? false)) {
+      throw const ValidationFailure(
+        'Home Pickup is available only with an active paid membership.',
+      );
+    }
 
     await _repository.confirmReturn(
       rentalId: id,

@@ -20,7 +20,17 @@ class MyOrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final firstItem = order.items.isNotEmpty ? order.items.first : null;
-    final extraCount = order.items.length > 1 ? order.items.length - 1 : 0;
+    final isMultiBook =
+        order.category != OrderCategory.membership && order.items.length > 1;
+    final headline = isMultiBook
+        ? _multiBookHeadline(order)
+        : (firstItem?.title ?? 'Order #${order.orderNo}');
+    final subtitleText = isMultiBook
+        ? order.items
+            .map((item) => item.title.trim())
+            .where((t) => t.isNotEmpty)
+            .join(', ')
+        : (firstItem?.subtitle ?? '');
     final dateText = order.createdAt != null
         ? DateFormat('dd MMM yyyy').format(order.createdAt!)
         : null;
@@ -82,7 +92,7 @@ class MyOrderCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          firstItem?.title ?? 'Order #${order.orderNo}',
+                          headline,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -91,27 +101,15 @@ class MyOrderCard extends StatelessWidget {
                             color: colors.onSurface,
                           ),
                         ),
-                        if (firstItem != null &&
-                            firstItem.subtitle.isNotEmpty) ...[
-                          const SizedBox(height: 2),
+                        if (subtitleText.isNotEmpty) ...[
+                          const SizedBox(height: 3),
                           Text(
-                            firstItem.subtitle,
-                            maxLines: 1,
+                            subtitleText,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12.5,
                               color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                        if (extraCount > 0) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            '+$extraCount more item${extraCount == 1 ? '' : 's'}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: colors.primary,
                             ),
                           ),
                         ],
@@ -188,5 +186,20 @@ class MyOrderCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _multiBookHeadline(UserOrder order) {
+    final count = order.items.length;
+    final totalUnits = order.items.fold<int>(0, (sum, i) => sum + i.quantity);
+    final base = switch (order.category) {
+      OrderCategory.mixed => '$count Books (Buy & Rent)',
+      OrderCategory.rental => '$count Books Rented',
+      OrderCategory.purchase => '$count Books Ordered',
+      OrderCategory.membership => '$count Memberships',
+    };
+    if (totalUnits > count) {
+      return '$base • $totalUnits items';
+    }
+    return base;
   }
 }

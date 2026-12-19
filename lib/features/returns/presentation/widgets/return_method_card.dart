@@ -3,6 +3,7 @@ import '../../../../core/utils/context_extensions.dart';
 
 class ReturnMethodCard extends StatelessWidget {
   final bool selected;
+  final bool isLocked;
   final IconData icon;
   final Color iconColor;
   final Color iconBackground;
@@ -14,6 +15,7 @@ class ReturnMethodCard extends StatelessWidget {
 
   const ReturnMethodCard({
     required this.selected,
+    this.isLocked = false,
     required this.icon,
     required this.iconColor,
     required this.iconBackground,
@@ -131,19 +133,26 @@ class ReturnMethodCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 180),
-                      child: selected
+                      child: isLocked
                           ? Icon(
-                              Icons.check_circle_rounded,
-                              key: const ValueKey('selected'),
-                              color: colors.primary,
-                              size: 24,
+                              Icons.lock_outline_rounded,
+                              key: const ValueKey('locked'),
+                              color: colors.outline,
+                              size: 22,
                             )
-                          : Icon(
-                              Icons.radio_button_unchecked_rounded,
-                              key: const ValueKey('unselected'),
-                              color: colors.outlineVariant,
-                              size: 24,
-                            ),
+                          : selected
+                              ? Icon(
+                                  Icons.check_circle_rounded,
+                                  key: const ValueKey('selected'),
+                                  color: colors.primary,
+                                  size: 24,
+                                )
+                              : Icon(
+                                  Icons.radio_button_unchecked_rounded,
+                                  key: const ValueKey('unselected'),
+                                  color: colors.outlineVariant,
+                                  size: 24,
+                                ),
                     ),
                   ],
                 ),

@@ -4,6 +4,7 @@ import '../../features/auth/domain/models/otp_verification_state.dart';
 import '../../features/book_scanner/domain/models/scan_mode.dart';
 import '../../features/book_scanner/domain/models/scanned_book_order.dart';
 import '../../features/books/domain/models/checkout_order.dart';
+import '../../features/books/domain/models/listed_book.dart';
 import '../../features/explore/presentation/widgets/search_models.dart';
 import '../../features/kyc/presentation/verification_status_screen.dart';
 import '../../features/wallet/presentation/widgets/payout_method_tile.dart';
@@ -90,6 +91,12 @@ class AppNavigator {
 
   static void toAddBook(BuildContext context) =>
       service.toAddBook(context);
+
+  static Future<bool?> toEditListing(
+    BuildContext context, {
+    required ListedBook book,
+  }) =>
+      service.toEditListing(context, book: book);
 
   static void toMembershipPlans(BuildContext context) =>
       service.toMembershipPlans(context);
@@ -201,6 +208,9 @@ class AppNavigator {
       );
 
   // Wallet Routes
+  static void toWalletTransactions(BuildContext context) =>
+      service.toWalletTransactions(context);
+
   static void toPayoutMethods(
     BuildContext context, {
     PayoutMethodItem? initialBank,
@@ -266,6 +276,7 @@ class AppNavigator {
 
   static void toReturnBook(
     BuildContext context, {
+    String rentalId = '',
     required String bookTitle,
     required String author,
     required String dueText,
@@ -273,6 +284,7 @@ class AppNavigator {
   }) =>
       service.toReturnBook(
         context,
+        rentalId: rentalId,
         bookTitle: bookTitle,
         author: author,
         dueText: dueText,
@@ -286,8 +298,17 @@ class AppNavigator {
   static Future<Map<String, String>?> toConfirmLocation(
     BuildContext context, {
     String? initialAddress,
+    double? initialLatitude,
+    double? initialLongitude,
+    bool isPickerMode = false,
   }) =>
-      service.toConfirmLocation(context, initialAddress: initialAddress);
+      service.toConfirmLocation(
+        context,
+        initialAddress: initialAddress,
+        initialLatitude: initialLatitude,
+        initialLongitude: initialLongitude,
+        isPickerMode: isPickerMode,
+      );
 
   // Notifications Routes
   static void toNotifications(BuildContext context) =>

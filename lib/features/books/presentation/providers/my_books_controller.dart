@@ -129,6 +129,31 @@ class MyBooksController extends AutoDisposeAsyncNotifier<MyBooksFeedData> {
     }
   }
 
+  /// Updates an existing listing via the repository and refreshes the feed.
+  ///
+  /// Returns `null` on success or a friendly error message on failure.
+  Future<String?> updateListing(
+    ListedBook book,
+    UpdateListingRequestDto request,
+  ) async {
+    final authUser = ref.read(authSessionProvider).user;
+    if (!VerificationPolicy.canListBook(authUser)) {
+      return VerificationPolicy.restrictionMessageFor(
+        authUser,
+        actionLabel: 'manage book listings',
+      );
+    }
+
+    try {
+      final repository = ref.read(myBooksRepositoryProvider);
+      await repository.updateListing(book, request);
+      await refresh();
+      return null;
+    } catch (e) {
+      return AppFailure.from(e).message;
+    }
+  }
+
   /// Publishes a new book listing via the repository and refreshes the feed.
   ///
   /// Returns `null` on success or a friendly error message on failure.

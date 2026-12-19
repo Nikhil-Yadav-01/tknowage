@@ -80,6 +80,12 @@ class ApiEndpoints {
   static String downloadOrderInvoice(int orderId) =>
       '/api/Order/Invoice/$orderId/download';
   static const String rentRequestMyOrders = '/api/RentRequest/my-orders';
+  static String rentReturnQuote(int orderId) => '/api/RentReturn/quote/$orderId';
+  static const String rentReturnCreate = '/api/RentReturn/create';
+  static const String rentReturnMy = '/api/RentReturn/my';
+  static String rentReturnInvoiceDownload(String returnNo) =>
+      '/api/RentReturn/invoice/${Uri.encodeComponent(returnNo)}/download';
+  static const String hubActive = '/api/Hub/active';
   static const String myMembershipPurchases = '/api/MembershipPurchase/my';
   static String membershipQuote(int planId) =>
       '/api/MembershipPurchase/quote/$planId';

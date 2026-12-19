@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/navigation/app_navigator.dart';
+import '../../../../core/permissions/camera_permission_service.dart';
 import '../../../../shared/presentation/components/app_dialog.dart';
 import '../../domain/models/profile_image_upload.dart';
 import 'billing_profile_sheet.dart';
@@ -14,6 +15,9 @@ void showEditProfileSheet(
   String initialEmail = '',
   String initialProfileImageUrl = '',
   Future<ProfileImageUpload?> Function()? pickImageOverride,
+  Future<ProfileImageUpload?> Function()? pickCameraImageOverride,
+  Future<ProfileImageUpload?> Function()? pickGalleryImageOverride,
+  CameraPermissionService? cameraPermissionService,
   required EditProfileSaveCallback onSave,
 }) {
   showModalBottomSheet<void>(
@@ -25,6 +29,9 @@ void showEditProfileSheet(
       initialEmail: initialEmail,
       initialProfileImageUrl: initialProfileImageUrl,
       pickImageOverride: pickImageOverride,
+      pickCameraImageOverride: pickCameraImageOverride,
+      pickGalleryImageOverride: pickGalleryImageOverride,
+      cameraPermissionService: cameraPermissionService,
       onSave: onSave,
     ),
   );
@@ -89,5 +96,34 @@ void showLogoutConfirmDialog(
         ],
       );
     },
+  );
+}
+
+void showProfileCameraPermissionDialog(
+  BuildContext context, {
+  required CameraPermissionService permissionService,
+}) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AppDialog(
+      icon: Icons.camera_alt_outlined,
+      title: 'Camera Permission Needed',
+      message:
+          'Camera access is disabled. Allow camera access in App Settings to take a profile photo.',
+      actions: [
+        AppDialogAction(
+          label: 'Cancel',
+          onPressed: () => AppNavigator.pop(dialogContext),
+        ),
+        AppDialogAction(
+          label: 'Open Settings',
+          isPrimary: true,
+          onPressed: () {
+            AppNavigator.pop(dialogContext);
+            permissionService.openAppSettings();
+          },
+        ),
+      ],
+    ),
   );
 }

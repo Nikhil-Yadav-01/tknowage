@@ -20,6 +20,7 @@ class AppRoutes {
 
   // Books & Explore
   static const String addBook = '/books/add-book';
+  static const String editListing = '/books/edit-listing';
   static const String bookDetails = '/books/details';
   static const String bookCart = '/books/cart';
   static const String bookCheckout = '/books/checkout';
@@ -40,6 +41,7 @@ class AppRoutes {
   static const String membershipPlans = '/profile/membership';
 
   // Wallet
+  static const String walletTransactions = '/wallet/transactions';
   static const String payoutMethods = '/wallet/payout-methods';
   static const String bankDetails = '/wallet/bank-details';
   static const String bankSetup = '/wallet/bank-setup';

@@ -294,6 +294,8 @@ class HttpWalletRepository implements WalletRepository {
             amount: '+${AppFormatters.rupeeSymbol}${amountAbs.toStringAsFixed(2)}',
             type: TransactionType.credit,
             category: TransactionCategory.other,
+            invoiceOrderId: inv.orderId > 0 ? inv.orderId : null,
+            isSellerInvoice: true,
           ),
         );
       });
@@ -329,6 +331,8 @@ class HttpWalletRepository implements WalletRepository {
         type:
             isPending ? TransactionType.processing : TransactionType.credit,
         category: TransactionCategory.other,
+        invoiceOrderId: order.orderId,
+        isSellerInvoice: false,
       );
     });
   }
@@ -474,4 +478,23 @@ class HttpWalletRepository implements WalletRepository {
     bool preferUpi = false,
   }) =>
       _unsupported('Confirming payment verification');
+
+  @override
+  Future<DownloadedFile> downloadInvoice({
+    required int orderId,
+    bool isSellerInvoice = true,
+  }) async {
+    _requireAuthenticatedUser();
+    if (orderId <= 0) {
+      throw const ValidationFailure('Invoice is unavailable for this transaction.');
+    }
+    final endpoint = isSellerInvoice
+        ? ApiEndpoints.downloadInvoice(orderId)
+        : ApiEndpoints.downloadOrderInvoice(orderId);
+    final result = await _apiClient.getBytes(endpoint: endpoint);
+    return result.fold(
+      onSuccess: (file) => file,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+  }
 }

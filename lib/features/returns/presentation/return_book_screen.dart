@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../shared/presentation/components/async_state_view.dart';
@@ -62,9 +63,12 @@ class _ReturnBookScreenState extends ConsumerState<ReturnBookScreen> {
       final method = current?.selectedMethod ?? ReturnMethod.cafeDrop;
 
       context.showSuccessSnackBar('Return confirmed using ${method.label}');
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      context.showErrorSnackBar('Failed to confirm book return. Please try again.');
+      final message = error is AppFailure
+          ? error.message
+          : 'Failed to confirm book return. Please try again.';
+      context.showErrorSnackBar(message);
     } finally {
       if (mounted) {
         setState(() {
@@ -190,21 +194,45 @@ class _ReturnBookScreenState extends ConsumerState<ReturnBookScreen> {
                         },
                         child: CafeDetailsView(
                           isVisible: selectedMethod == ReturnMethod.cafeDrop,
+                          cafeAddress: order.partnerCafeAddress,
+                          cafeTiming: order.partnerCafeTiming,
+                          distanceText: order.partnerCafeDistanceText,
                         ),
                       ),
                       const SizedBox(height: 14),
                       ReturnMethodCard(
-                        selected: selectedMethod == ReturnMethod.homePickup,
+                        selected: order.isHomePickupAllowed &&
+                            selectedMethod == ReturnMethod.homePickup,
+                        isLocked: !order.isHomePickupAllowed,
                         icon: Icons.local_shipping_outlined,
-                        iconColor: colors.secondary,
-                        iconBackground: colors.secondary.withAlpha(35),
+                        iconColor: order.isHomePickupAllowed
+                            ? colors.secondary
+                            : colors.outline,
+                        iconBackground: (order.isHomePickupAllowed
+                                ? colors.secondary
+                                : colors.outline)
+                            .withAlpha(35),
                         title: 'Home Pickup',
-                        subtitle: 'Scheduled courier collection',
-                        badgeText: 'PREMIUM',
+                        subtitle: order.isHomePickupAllowed
+                            ? 'Scheduled courier collection${order.activeMembershipPlan != null ? ' (Included with ${order.activeMembershipPlan})' : ''}'
+                            : 'Active paid membership required to unlock',
+                        badgeText: order.isHomePickupAllowed
+                            ? (order.activeMembershipPlan?.toUpperCase() ??
+                                'MEMBER')
+                            : 'MEMBERSHIP',
                         onTap: () {
-                          ref
+                          final selected = ref
                               .read(returnBookControllerProvider(_query).notifier)
                               .selectMethod(ReturnMethod.homePickup);
+                          if (!selected) {
+                            context.showSnackBar(
+                              'Home Pickup is available only with an active paid membership.',
+                              title: 'Membership Required',
+                              actionLabel: 'View Plans',
+                              onAction: () =>
+                                  AppNavigator.toMembershipPlans(context),
+                            );
+                          }
                         },
                       ),
                       const SizedBox(height: 28),

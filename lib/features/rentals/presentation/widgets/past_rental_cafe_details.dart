@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 import 'rental_section_card.dart';
 
 class PastRentalCafeDetails extends StatelessWidget {
@@ -109,21 +110,14 @@ class PastRentalCafeDetails extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: Image.network(
-                        'https://lh3.googleusercontent.com/aida-public/AB6AXuDwY30YuCW4fv7gXdZnXbXYQDDJkvOzSdq0quRqA8R7GMc5fRq65ql3u_XyemVychR9DBPpLQVpJymHnNBGofdNs3x37kzHSOlG1JNWfxQp2a7_Mv5sFczdxDR96oDKmEdegx9zfg89MysqO7-9hYwxCR53mQqDWxLZ82LbxRd9AotNKvV2w2r8ORomqdX0HLNGVjHL7wX2rIBOkr983Y9rNqSzQPHecWHQRFVfcNw8dD-ydrVW9KO18Q',
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return ColoredBox(
-                            color: colors.surfaceContainerHigh,
-                            child: Center(
-                              child: Icon(
-                                Icons.map_outlined,
-                                color: colors.primary,
-                                size: 44,
-                              ),
-                            ),
-                          );
-                        },
+                      child: AppCachedNetworkImage(
+                        imageUrl:
+                            'https://lh3.googleusercontent.com/aida-public/AB6AXuDwY30YuCW4fv7gXdZnXbXYQDDJkvOzSdq0quRqA8R7GMc5fRq65ql3u_XyemVychR9DBPpLQVpJymHnNBGofdNs3x37kzHSOlG1JNWfxQp2a7_Mv5sFczdxDR96oDKmEdegx9zfg89MysqO7-9hYwxCR53mQqDWxLZ82LbxRd9AotNKvV2w2r8ORomqdX0HLNGVjHL7wX2rIBOkr983Y9rNqSzQPHecWHQRFVfcNw8dD-ydrVW9KO18Q',
+                        fallbackIcon: Icons.map_outlined,
+                        fallbackIconSize: 44,
+                        placeholderColor: colors.surfaceContainerHigh,
+                        indicatorColor: colors.primary,
+                        fallbackIconColor: colors.primary,
                       ),
                     ),
                     Positioned.fill(

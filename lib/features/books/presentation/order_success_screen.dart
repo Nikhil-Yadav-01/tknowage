@@ -2,25 +2,29 @@ import 'dart:math';
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_navigator.dart';
 import '../../../core/utils/context_extensions.dart';
+import '../../../core/utils/invoice_downloader.dart';
 import '../../../shared/presentation/components/custom_button.dart';
 import '../../../shared/presentation/shells/full_page_shell.dart';
+import '../../orders/data/repositories/orders_repository_provider.dart';
 import '../domain/models/checkout_order.dart';
 
 /// Full-page confirmation screen displayed once checkout & payment complete.
-class OrderSuccessScreen extends StatefulWidget {
+class OrderSuccessScreen extends ConsumerStatefulWidget {
   final CheckoutOrder? order;
 
   const OrderSuccessScreen({super.key, this.order});
 
   @override
-  State<OrderSuccessScreen> createState() => _OrderSuccessScreenState();
+  ConsumerState<OrderSuccessScreen> createState() => _OrderSuccessScreenState();
 }
 
-class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
+class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> {
   late final ConfettiController _confettiController;
+  bool _isDownloadingInvoice = false;
 
   @override
   void initState() {
@@ -36,6 +40,24 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
   }
 
   void _goHome() => AppNavigator.toHome(context, clearStack: true);
+
+  Future<void> _downloadInvoice(CheckoutOrder order) async {
+    if (_isDownloadingInvoice || !order.canDownloadInvoice) return;
+    final repo = ref.read(ordersRepositoryProvider);
+    final numericId = order.numericOrderId!;
+    final fallbackName =
+        'invoice_${order.orderId.isNotEmpty ? order.orderId : numericId}';
+    setState(() => _isDownloadingInvoice = true);
+    try {
+      await InvoiceDownloader.runInvoiceDownload(
+        context,
+        fallbackFileName: fallbackName,
+        fetcher: () => repo.downloadOrderInvoice(numericId),
+      );
+    } finally {
+      if (mounted) setState(() => _isDownloadingInvoice = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +114,20 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                 const SizedBox(height: 24),
                 if (order != null) _buildReceiptCard(colors, order, isCod),
                 const SizedBox(height: 24),
+                if (order != null && order.canDownloadInvoice) ...[
+                  CustomButton(
+                    text: _isDownloadingInvoice
+                        ? 'Downloading...'
+                        : 'Download Invoice',
+                    icon: Icons.download_rounded,
+                    variant: ButtonVariant.outline,
+                    isLoading: _isDownloadingInvoice,
+                    onPressed: _isDownloadingInvoice
+                        ? null
+                        : () => _downloadInvoice(order),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 CustomButton(
                     text: 'My Rentals & Orders',
                     icon: Icons.receipt_long_rounded,

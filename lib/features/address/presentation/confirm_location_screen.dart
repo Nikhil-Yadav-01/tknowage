@@ -9,6 +9,7 @@ import '../../../shared/presentation/components/async_state_view.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/confirm_location_state.dart';
 import 'providers/confirm_location_controller.dart';
+import 'providers/saved_addresses_controller.dart';
 import 'widgets/address_form_field.dart';
 import 'widgets/confirm_location_header.dart';
 import 'widgets/confirm_location_loading_skeleton.dart';
@@ -20,8 +21,17 @@ import 'widgets/save_address_button.dart';
 
 class ConfirmLocationScreen extends ConsumerStatefulWidget {
   final String? initialAddress;
+  final double? initialLatitude;
+  final double? initialLongitude;
+  final bool isPickerMode;
 
-  const ConfirmLocationScreen({super.key, this.initialAddress});
+  const ConfirmLocationScreen({
+    super.key,
+    this.initialAddress,
+    this.initialLatitude,
+    this.initialLongitude,
+    this.isPickerMode = false,
+  });
 
   @override
   ConsumerState<ConfirmLocationScreen> createState() =>
@@ -33,6 +43,8 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
   final MapController _mapController = MapController();
   double _zoom = 15.5;
   bool _redirectedGuest = false;
+  bool _didSeedInitialCoords = false;
+  bool _alsoSaveToAccount = false;
 
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _flatController = TextEditingController();
@@ -110,7 +122,21 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
 
     try {
       final result = await controller.submitAddress();
-      if (result != null && mounted) {
+      if (result == null || !mounted) return;
+      if (widget.isPickerMode && (_alsoSaveToAccount || data.isDefault)) {
+        final savedController =
+            ref.read(savedAddressesControllerProvider.notifier);
+        final saved = await savedController.addFromMap(result);
+        if (!mounted) return;
+        if (saved == null) {
+          context.showErrorSnackBar(
+            savedController.lastErrorMessage ??
+                'Could not save address to Saved Addresses.',
+          );
+          return;
+        }
+      }
+      if (mounted) {
         AppNavigator.pop(context, result);
       }
     } catch (e) {
@@ -167,6 +193,32 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
       (previous, next) {
         final data = next.valueOrNull;
         if (data == null) return;
+        if (!_didSeedInitialCoords &&
+            widget.initialLatitude != null &&
+            widget.initialLongitude != null &&
+            (widget.initialLatitude!.abs() > 0.0001 ||
+                widget.initialLongitude!.abs() > 0.0001)) {
+          _didSeedInitialCoords = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            ref
+                .read(
+                  confirmLocationControllerProvider(widget.initialAddress)
+                      .notifier,
+                )
+                .seedInitialLocation(
+                  latitude: widget.initialLatitude!,
+                  longitude: widget.initialLongitude!,
+                  address: widget.initialAddress,
+                );
+            try {
+              _mapController.move(
+                LatLng(widget.initialLatitude!, widget.initialLongitude!),
+                _zoom,
+              );
+            } catch (_) {}
+          });
+        }
         _syncCityAndPostalControllers(previous?.valueOrNull, data);
       },
     );
@@ -191,35 +243,54 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
               .refresh(),
           loading: const ConfirmLocationLoadingSkeleton(),
           builder: (data) {
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final mapViewportHeight = constraints.maxHeight * 0.56;
-                return Stack(
-                  children: [
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: mapViewportHeight,
-                      child: ConfirmLocationMap(
-                        latitude: data.latitude,
-                        longitude: data.longitude,
-                        zoom: _zoom,
-                        isSatellite: data.isSatelliteView,
-                        mapController: _mapController,
-                        onZoomChanged: (z) => _zoom = z,
-                        onTap: _moveMapTo,
-                        onCenterChanged: (lat, lng) {
-                          ref
-                              .read(
-                                confirmLocationControllerProvider(
-                                  widget.initialAddress,
-                                ).notifier,
-                              )
-                              .updateCoordinates(lat, lng);
-                        },
-                      ),
-                    ),
+            if (!_didSeedInitialCoords &&
+                widget.initialLatitude != null &&
+                widget.initialLongitude != null &&
+                (widget.initialLatitude!.abs() > 0.0001 ||
+                    widget.initialLongitude!.abs() > 0.0001)) {
+              _didSeedInitialCoords = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                ref
+                    .read(
+                      confirmLocationControllerProvider(widget.initialAddress)
+                          .notifier,
+                    )
+                    .seedInitialLocation(
+                      latitude: widget.initialLatitude!,
+                      longitude: widget.initialLongitude!,
+                      address: widget.initialAddress,
+                    );
+                try {
+                  _mapController.move(
+                    LatLng(widget.initialLatitude!, widget.initialLongitude!),
+                    _zoom,
+                  );
+                } catch (_) {}
+              });
+            }
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: ConfirmLocationMap(
+                    latitude: data.latitude,
+                    longitude: data.longitude,
+                    zoom: _zoom,
+                    isSatellite: data.isSatelliteView,
+                    mapController: _mapController,
+                    onZoomChanged: (z) => _zoom = z,
+                    onTap: _moveMapTo,
+                    onCenterChanged: (lat, lng) {
+                      ref
+                          .read(
+                            confirmLocationControllerProvider(
+                              widget.initialAddress,
+                            ).notifier,
+                          )
+                          .updateCoordinates(lat, lng);
+                    },
+                  ),
+                ),
                 Positioned(
                   top: 0,
                   left: 0,
@@ -231,7 +302,7 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                   ),
                 ),
                 Positioned(
-                  top: 80,
+                  top: 68,
                   left: 20,
                   right: 20,
                   child: LocationSearchBar(
@@ -389,22 +460,50 @@ class _ConfirmLocationScreenState extends ConsumerState<ConfirmLocationScreen> {
                                             ).notifier,
                                           )
                                           .updateIsDefault(value);
+                                      if (value && widget.isPickerMode) {
+                                        setState(
+                                          () => _alsoSaveToAccount = true,
+                                        );
+                                      }
                                     },
                                   ),
                                 ),
+                                if (widget.isPickerMode)
+                                  Material(
+                                    type: MaterialType.transparency,
+                                    child: SwitchListTile.adaptive(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text(
+                                        'Also save to my Saved Addresses',
+                                        style: TextStyle(
+                                          color: colors.onSurface,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      value: _alsoSaveToAccount,
+                                      onChanged: (value) {
+                                        setState(
+                                          () => _alsoSaveToAccount = value,
+                                        );
+                                      },
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
                           const SizedBox(height: 24),
-                          SaveAddressButton(onTap: () => _saveAddress(data)),
+                          SaveAddressButton(
+                            label: widget.isPickerMode
+                                ? 'Use This Location'
+                                : 'Save Address',
+                            onTap: () => _saveAddress(data),
+                          ),
                         ],
                       ),
                     );
                   },
                 ),
               ],
-            );
-              },
             );
           },
         ),

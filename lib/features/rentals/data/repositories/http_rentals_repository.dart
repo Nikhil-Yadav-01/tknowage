@@ -2,11 +2,14 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/app_formatters.dart';
+import '../../../../core/utils/rental_progress_calculator.dart';
 import '../../../../shared/data/result.dart';
 import '../../../auth/domain/models/auth_user.dart';
 import '../../../auth/domain/policies/verification_policy.dart';
 import '../../../books/data/dto/book_dtos.dart';
 import '../../../books/data/helpers/cart_stock_guard.dart';
+import '../../../books/data/helpers/listing_metadata_enricher.dart';
+import '../../../books/data/helpers/rent_request_order_helper.dart';
 import '../../domain/models/active_rental_details.dart';
 import '../../domain/models/past_rental_details.dart';
 import '../../domain/models/rental_history_feed_data.dart';
@@ -143,7 +146,12 @@ class HttpRentalsRepository implements RentalsRepository {
     final now = _now();
     final startDt = item.pickupDate ?? item.orderDate;
     final dueDt = item.effectiveDueDate;
-    final timing = _computeTiming(now: now, start: startDt, due: dueDt, status: item.status);
+    final timing = RentalProgressCalculator.compute(
+      now: now,
+      start: startDt,
+      due: dueDt,
+      status: item.status,
+    );
 
     final author = _firstNonEmpty([
           item.author,
@@ -208,7 +216,7 @@ class HttpRentalsRepository implements RentalsRepository {
       statusText: timing.statusText,
       dueInText: timing.dueInText,
       progress: timing.progress,
-      progressPercentage: '${(timing.progress * 100).round()}% Complete',
+      progressPercentage: '${(timing.progress * 100).round()}%',
       startDate: startDt != null
           ? 'Started ${_formatShortDate(startDt)}'
           : 'Order #${item.orderNo}',
@@ -330,7 +338,82 @@ class HttpRentalsRepository implements RentalsRepository {
       cafeCity: cafeCity,
       cafeLatitude: item.cafeLatitude ?? bookDetail?.book.latitude,
       cafeLongitude: item.cafeLongitude ?? bookDetail?.book.longitude,
+      orderId: item.orderId,
+      returnNo: await _findReturnNoOptional(
+        orderId: item.orderId,
+        orderNo: item.orderNo,
+      ),
       timeline: timeline,
+    );
+  }
+
+  Future<String?> _findReturnNoOptional({
+    int? orderId,
+    required String orderNo,
+  }) async {
+    try {
+      final result = await _apiClient.get<List<Map<String, dynamic>>>(
+        endpoint: ApiEndpoints.rentReturnMy,
+        parser: (data) {
+          if (data is List) {
+            return data.whereType<Map<String, dynamic>>().toList();
+          }
+          if (data is Map<String, dynamic>) {
+            for (final key in const ['returns', 'items', 'data']) {
+              final value = data[key];
+              if (value is List) {
+                return value.whereType<Map<String, dynamic>>().toList();
+              }
+            }
+          }
+          return const <Map<String, dynamic>>[];
+        },
+      );
+      final list = result.fold(
+        onSuccess: (items) => items,
+        onFailure: (_, _) => const <Map<String, dynamic>>[],
+      );
+      final targetOrderNo = orderNo.trim().toLowerCase();
+      for (final row in list) {
+        final rawOrderId = row['orderId'];
+        final parsedOrderId = rawOrderId is num
+            ? rawOrderId.toInt()
+            : int.tryParse(rawOrderId?.toString() ?? '');
+        final rowOrderNo = (row['orderNo'] ?? '').toString().trim().toLowerCase();
+        final matchesId = orderId != null && orderId > 0 && parsedOrderId == orderId;
+        final matchesNo = targetOrderNo.isNotEmpty && rowOrderNo == targetOrderNo;
+        if (matchesId || matchesNo) {
+          final returnNo = (row['returnNo'] ?? row['returnNumber'] ?? '')
+              .toString()
+              .trim();
+          if (returnNo.isNotEmpty) return returnNo;
+        }
+      }
+    } catch (_) {
+      // Optional enrichment; order invoice remains available.
+    }
+    return null;
+  }
+
+  @override
+  Future<DownloadedFile> downloadRentalInvoice({
+    int? orderId,
+    String? returnNo,
+  }) async {
+    _requireAuthenticatedUser();
+    final cleanReturnNo = returnNo?.trim() ?? '';
+    final String endpoint;
+    if (cleanReturnNo.isNotEmpty) {
+      endpoint = ApiEndpoints.rentReturnInvoiceDownload(cleanReturnNo);
+    } else if (orderId != null && orderId > 0) {
+      endpoint = ApiEndpoints.downloadOrderInvoice(orderId);
+    } else {
+      throw const ValidationFailure('Invoice is unavailable for this rental.');
+    }
+    final result = await _apiClient.getBytes(endpoint: endpoint);
+    return result.fold(
+      onSuccess: (file) => file,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
     );
   }
 
@@ -446,10 +529,15 @@ class HttpRentalsRepository implements RentalsRepository {
   }
 
   Future<List<RentalOrderItemDto>> _fetchRentalOrderItems() async {
-    final result = await _apiClient.get<List<RentalOrderItemDto>>(
+    final ordersFuture = _apiClient.get<List<RentalOrderItemDto>>(
       endpoint: ApiEndpoints.userOrders,
       parser: RentalOrderItemDto.listFromResponse,
     );
+    final rentTrackingFuture =
+        RentRequestOrderHelper(_apiClient).fetchByOrderNoOptional();
+
+    final result = await ordersFuture;
+    final trackingByOrderNo = await rentTrackingFuture;
 
     final items = result.fold(
       onSuccess: (list) => list,
@@ -464,7 +552,69 @@ class HttpRentalsRepository implements RentalsRepository {
       },
     );
 
-    final rentals = items.where((item) => item.isRental).toList();
+    final rawRentals = items.where((item) => item.isRental).toList();
+    final mergedRentals = rawRentals.map((item) {
+      final track = trackingByOrderNo[item.orderNo.trim().toLowerCase()];
+      if (track == null) return item;
+      final readable = track.readableStatus ?? item.status;
+      final awaiting =
+          track.deliveredDate == null && !track.isReturnedOrCompleted;
+      return item.copyWith(
+        status: track.isCancelledOrClosed
+            ? (readable ?? 'Cancelled')
+            : readable,
+        pickupDate: track.deliveredDate ?? item.pickupDate,
+        dueDate: item.dueDate ??
+            (track.deliveredDate != null && (item.rentDays ?? 0) > 0
+                ? track.deliveredDate!.add(Duration(days: item.rentDays!))
+                : null),
+        returnedDate: track.returnedDate ?? item.returnedDate,
+        awaitingDelivery: awaiting,
+        refundedDeposit: track.refundAmount ?? item.refundedDeposit,
+        cafeName: item.cafeName ?? track.hubName ?? track.listerName,
+        cafeAddress: item.cafeAddress ?? track.hubAddress,
+      );
+    }).toList();
+
+    final idsNeedingMeta = mergedRentals
+        .where((item) =>
+            !item.isCancelledOrFailed &&
+            item.listingId > 0 &&
+            (item.title.trim().isEmpty || item.coverImage.trim().isEmpty))
+        .map((item) => item.listingId)
+        .toSet();
+
+    final metadataByListingId = idsNeedingMeta.isNotEmpty
+        ? await ListingMetadataEnricher(_apiClient)
+            .fetchByListingIds(idsNeedingMeta)
+        : const <int, BookListingMetadata>{};
+
+    final rentals = mergedRentals.map((item) {
+      final meta = metadataByListingId[item.listingId];
+      if (meta == null) {
+        return item.title.trim().isNotEmpty
+            ? item
+            : item.copyWith(
+                title: item.listingId > 0
+                    ? 'Book Listing #${item.listingId}'
+                    : 'Rental Order #${item.orderNo}',
+              );
+      }
+      return item.copyWith(
+        bookId: item.bookId ?? meta.bookId,
+        title: item.title.trim().isNotEmpty
+            ? item.title
+            : (meta.title ?? 'Book Listing #${item.listingId}'),
+        author: item.author.trim().isNotEmpty ? item.author : (meta.author ?? ''),
+        coverImage: item.coverImage.trim().isNotEmpty
+            ? item.coverImage
+            : (meta.coverImage ?? ''),
+        securityDeposit: item.securityDeposit ??
+            (meta.securityMoney > 0 ? meta.securityMoney : null),
+        cafeName: item.cafeName ?? meta.vendor,
+      );
+    }).toList();
+
     for (final item in rentals) {
       _cachedByOrderNo[item.orderNo.trim().toLowerCase()] = item;
       _cachedByTitle[item.title.trim().toLowerCase()] = item;
@@ -596,56 +746,6 @@ class HttpRentalsRepository implements RentalsRepository {
       description: description,
       cost: item.amount,
       image: item.coverImage,
-    );
-  }
-
-  ({String statusText, String dueInText, double progress}) _computeTiming({
-    required DateTime now,
-    DateTime? start,
-    DateTime? due,
-    String? status,
-  }) {
-    if (due == null) {
-      return (
-        statusText: status?.trim().isNotEmpty == true
-            ? status!.trim()
-            : 'In Progress',
-        dueInText: 'Active Rental',
-        progress: 0.5,
-      );
-    }
-
-    final diffDays = due.difference(now).inDays;
-    if (due.isBefore(now) && diffDays < 0) {
-      final lateDays = diffDays.abs().clamp(1, 999);
-      return (
-        statusText: 'Overdue',
-        dueInText: 'Overdue by $lateDays ${lateDays == 1 ? 'day' : 'days'}',
-        progress: 1.0,
-      );
-    }
-
-    if (diffDays == 0) {
-      return (
-        statusText: 'Due Today',
-        dueInText: 'Due today',
-        progress: 0.95,
-      );
-    }
-
-    double progress = 0.5;
-    if (start != null) {
-      final totalHours = due.difference(start).inHours;
-      if (totalHours > 0) {
-        final elapsed = now.difference(start).inHours;
-        progress = (elapsed / totalHours).clamp(0.05, 0.95);
-      }
-    }
-
-    return (
-      statusText: 'In Progress',
-      dueInText: 'Due in $diffDays ${diffDays == 1 ? 'day' : 'days'}',
-      progress: progress,
     );
   }
 

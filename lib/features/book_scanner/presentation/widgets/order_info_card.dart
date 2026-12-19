@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../../../shared/presentation/components/app_cached_network_image.dart';
 
 /// Key-value metadata row inside verified order summary cards.
 class OrderInfoRow extends StatelessWidget {
@@ -78,12 +79,11 @@ class BookCoverThumbnail extends StatelessWidget {
     if (trimmedUrl.isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: Image.network(
-          trimmedUrl,
+        child: AppCachedNetworkImage(
+          imageUrl: trimmedUrl,
           width: width,
           height: height,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _FallbackBookCover(
+          fallbackBuilder: (_) => _FallbackBookCover(
             title: title,
             author: author,
             width: width,

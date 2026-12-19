@@ -1,4 +1,4 @@
-enum ListingStatus { available, rentedOut, pending }
+enum ListingStatus { available, rentedOut, pending, rejected }
 
 /// Pure Dart domain model representing a book listed for peer rental in My Books.
 class ListedBook {
@@ -17,6 +17,7 @@ class ListedBook {
   final int? stockQuantity;
   final double? latitude;
   final double? longitude;
+  final String? rejectionReason;
 
   const ListedBook({
     this.listingId,
@@ -34,6 +35,7 @@ class ListedBook {
     this.stockQuantity,
     this.latitude,
     this.longitude,
+    this.rejectionReason,
   });
 
   ListedBook copyWith({
@@ -52,6 +54,7 @@ class ListedBook {
     int? stockQuantity,
     double? latitude,
     double? longitude,
+    String? rejectionReason,
   }) {
     return ListedBook(
       listingId: listingId ?? this.listingId,
@@ -69,6 +72,7 @@ class ListedBook {
       stockQuantity: stockQuantity ?? this.stockQuantity,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      rejectionReason: rejectionReason ?? this.rejectionReason,
     );
   }
 
@@ -88,6 +92,7 @@ class ListedBook {
     if (stockQuantity != null) 'stockQuantity': stockQuantity,
     if (latitude != null) 'latitude': latitude,
     if (longitude != null) 'longitude': longitude,
+    if (rejectionReason != null) 'rejectionReason': rejectionReason,
   };
 
   factory ListedBook.fromJson(Map<String, dynamic> json) => ListedBook(
@@ -106,6 +111,7 @@ class ListedBook {
     stockQuantity: json['stockQuantity'] as int?,
     latitude: (json['latitude'] as num?)?.toDouble(),
     longitude: (json['longitude'] as num?)?.toDouble(),
+    rejectionReason: json['rejectionReason'] as String?,
   );
 
   @override
@@ -127,7 +133,8 @@ class ListedBook {
           condition == other.condition &&
           stockQuantity == other.stockQuantity &&
           latitude == other.latitude &&
-          longitude == other.longitude;
+          longitude == other.longitude &&
+          rejectionReason == other.rejectionReason;
 
   @override
   int get hashCode => Object.hash(
@@ -146,5 +153,6 @@ class ListedBook {
     stockQuantity,
     latitude,
     longitude,
+    rejectionReason,
   );
 }

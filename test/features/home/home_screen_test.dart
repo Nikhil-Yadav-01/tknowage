@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/location/map_launcher.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
+import 'package:tknowage/core/navigation/app_routes.dart';
+import 'package:tknowage/core/navigation/route_guards.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/permissions/camera_permission_service.dart';
 import 'package:tknowage/core/storage/app_preferences_provider.dart';
@@ -29,6 +31,7 @@ import 'package:tknowage/features/home/domain/models/home_feed_data.dart';
 import 'package:tknowage/features/home/domain/repositories/home_repository.dart';
 import 'package:tknowage/features/home/presentation/home_screen.dart';
 import 'package:tknowage/features/home/presentation/widgets/community_spotlight_section.dart';
+import 'package:tknowage/features/home/presentation/widgets/home_app_header.dart';
 import 'package:tknowage/features/home/presentation/widgets/home_dashboard_section.dart';
 import 'package:tknowage/features/home/presentation/widgets/home_loading_skeleton.dart';
 import 'package:tknowage/features/home/presentation/widgets/partner_cafes_section.dart';
@@ -93,6 +96,8 @@ class _TestHomeNavigationService extends Fake
   int toMyBooksCalls = 0;
   int toRentalHistoryCalls = 0;
   int toWalletCalls = 0;
+  int toProfileCalls = 0;
+  int toSavedAddressesCalls = 0;
   int toNotificationsCalls = 0;
   int toMembershipPlansCalls = 0;
   int toBookScannerCalls = 0;
@@ -112,6 +117,16 @@ class _TestHomeNavigationService extends Fake
   @override
   void toWallet(BuildContext context) {
     toWalletCalls++;
+  }
+
+  @override
+  void toProfile(BuildContext context) {
+    toProfileCalls++;
+  }
+
+  @override
+  void toSavedAddresses(BuildContext context) {
+    toSavedAddressesCalls++;
   }
 
   @override
@@ -444,17 +459,17 @@ void main() {
 
       await tester.tap(find.text('Books Rented'));
       await tester.pump();
-      expect(testNav.toMyBooksCalls, 1);
-      expect(container.read(myBooksSelectedTabProvider), MyBooksTab.history);
+      expect(testNav.toRentalHistoryCalls, 1);
+      expect(testNav.toMyBooksCalls, 0);
 
       await tester.tap(find.text('Active Rental'));
       await tester.pump();
-      expect(testNav.toRentalHistoryCalls, 1);
-      expect(testNav.toMyBooksCalls, 1);
+      expect(testNav.toRentalHistoryCalls, 2);
+      expect(testNav.toMyBooksCalls, 0);
 
       await tester.tap(find.text('Books Listed'));
       await tester.pump();
-      expect(testNav.toMyBooksCalls, 2);
+      expect(testNav.toMyBooksCalls, 1);
       expect(container.read(myBooksSelectedTabProvider), MyBooksTab.listed);
 
       await tester.tap(find.text('Earnings'));
@@ -645,6 +660,113 @@ void main() {
       expect(testNav.toBookScannerCalls, 1);
       expect(testNav.lastScanMode, BookScanMode.auto);
     });
+
+    testWidgets(
+      'tapping user name or avatar navigates to Profile and tapping address navigates to Saved Addresses',
+      (tester) async {
+        final testNav = _TestHomeNavigationService();
+        final prevNav = AppNavigator.service;
+        AppNavigator.service = testNav;
+        addTearDown(() => AppNavigator.service = prevNav);
+
+        final feedWithLocation = HomeFeedData(
+          dashboardItems: const [],
+          trendingBooks: const [],
+          affordableBooks: const [],
+          partnerCafes: const [],
+          communityBooks: const [],
+          favoriteTrendingIndices: const {},
+          activeLocationLabel: 'Hazratganj, Lucknow',
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              homeRepositoryProvider.overrideWithValue(
+                _StaticFeedHomeRepository(feedWithLocation),
+              ),
+              authSessionProvider.overrideWith(
+                () => _FixedAuthSessionNotifier(
+                  const AuthSession(
+                    user: AuthUser(
+                      id: 'u1',
+                      name: 'Nikhil Yadav',
+                      email: 'nikhil@example.com',
+                      phoneNumber: '9876543210',
+                      token: 'tok',
+                    ),
+                    isGuest: false,
+                  ),
+                ),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const HomeScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Namaste, Nikhil'));
+        await tester.pump();
+        expect(testNav.toProfileCalls, 1);
+
+        await tester.tap(find.byType(HomeHeaderLeading));
+        await tester.pump();
+        expect(testNav.toProfileCalls, 2);
+
+        await tester.tap(find.text('Hazratganj, Lucknow'));
+        await tester.pump();
+        expect(testNav.toSavedAddressesCalls, 1);
+      },
+    );
+
+    testWidgets(
+      'guest tapping header name and address delegates to guarded Profile and Saved Addresses routes',
+      (tester) async {
+        final testNav = _TestHomeNavigationService();
+        final prevNav = AppNavigator.service;
+        AppNavigator.service = testNav;
+        addTearDown(() {
+          AppNavigator.service = prevNav;
+          RouteGuards.reset();
+        });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              homeRepositoryProvider.overrideWithValue(
+                MockHomeRepository(latency: Duration.zero),
+              ),
+              authSessionProvider.overrideWith(
+                () => _FixedAuthSessionNotifier(AuthSession.guest),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const HomeScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Welcome, Reader'));
+        await tester.pump();
+        expect(testNav.toProfileCalls, 1);
+
+        await tester.tap(find.text('Explore Nearby'));
+        await tester.pump();
+        expect(testNav.toSavedAddressesCalls, 1);
+
+        // Both routes require authentication so RouteGuards redirects guests to /login.
+        expect(RouteGuards.publicRoutes.contains(AppRoutes.profile), isFalse);
+        expect(
+          RouteGuards.publicRoutes.contains(AppRoutes.savedAddresses),
+          isFalse,
+        );
+      },
+    );
   });
 }
 

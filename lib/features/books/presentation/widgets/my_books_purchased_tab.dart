@@ -6,6 +6,7 @@ import 'my_books_models.dart';
 
 class MyBooksPurchasedTab extends StatelessWidget {
   final List<PurchasedBook> books;
+  final ValueChanged<PurchasedBook> onBookTap;
   final ValueChanged<PurchasedBook> onRead;
   final ValueChanged<PurchasedBook> onDownload;
   final VoidCallback onExploreTap;
@@ -13,6 +14,7 @@ class MyBooksPurchasedTab extends StatelessWidget {
   const MyBooksPurchasedTab({
     super.key,
     required this.books,
+    required this.onBookTap,
     required this.onRead,
     required this.onDownload,
     required this.onExploreTap,
@@ -55,13 +57,15 @@ class MyBooksPurchasedTab extends StatelessWidget {
                 crossAxisCount: columns,
                 crossAxisSpacing: 18,
                 mainAxisSpacing: 18,
-                mainAxisExtent: 230,
+                // mainAxisExtent: 230,
+                mainAxisExtent: 176,
               ),
               itemBuilder: (context, index) {
                 final PurchasedBook book = books[index];
 
                 return MyBooksPurchasedBookCard(
                   book: book,
+                  onTap: () => onBookTap(book),
                   onRead: () => onRead(book),
                   onDownload: () => onDownload(book),
                 );
@@ -78,12 +82,14 @@ class MyBooksPurchasedTab extends StatelessWidget {
 
 class MyBooksPurchasedBookCard extends StatelessWidget {
   final PurchasedBook book;
+  final VoidCallback? onTap;
   final VoidCallback onRead;
   final VoidCallback onDownload;
 
   const MyBooksPurchasedBookCard({
     super.key,
     required this.book,
+    this.onTap,
     required this.onRead,
     required this.onDownload,
   });
@@ -92,105 +98,81 @@ class MyBooksPurchasedBookCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return MyBooksGlassCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                MyBooksBookImage(
-                  imageUrl: book.imageUrl,
-                  width: 92,
-                  height: 138,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        book.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        book.author,
-                        style: TextStyle(color: colors.outline, fontSize: 11),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        book.purchasedOn,
-                        style: TextStyle(
-                          color: colors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.verified_outlined,
-                            color: colors.primary,
-                            size: 17,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: MyBooksGlassCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  MyBooksBookImage(
+                    imageUrl: book.imageUrl,
+                    width: 92,
+                    height: 138,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          book.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
                           ),
-                          const SizedBox(width: 5),
+                        ),
+                        if (book.author.trim().isNotEmpty) ...[
+                          const SizedBox(height: 4),
                           Text(
-                            'Lifetime Access',
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            book.author,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: colors.outline, fontSize: 11),
                           ),
                         ],
-                      ),
-                    ],
+                        const SizedBox(height: 10),
+                        Text(
+                          book.purchasedOn,
+                          style: TextStyle(
+                            color: colors.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.verified_outlined,
+                              color: colors.primary,
+                              size: 17,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Lifetime Access',
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: onRead,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                  ),
-                  child: const Text(
-                    'Read Now',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onDownload,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colors.primary,
-                    side: BorderSide(color: colors.primary),
-                  ),
-                  child: const Text(
-                    'Download',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -20,8 +20,6 @@ class MyBooksTabBar extends StatelessWidget {
         return 'Listed';
       case MyBooksTab.purchased:
         return 'Purchased';
-      case MyBooksTab.history:
-        return 'History';
       case MyBooksTab.wishlist:
         return 'Wishlist';
     }

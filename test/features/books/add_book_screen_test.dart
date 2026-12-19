@@ -66,9 +66,17 @@ void main() {
       expect(find.text('List a Book for Readers'), findsOneWidget);
       expect(find.text('Book Title *'), findsOneWidget);
       expect(find.text('Author Name *'), findsOneWidget);
+      expect(find.text('ISBN (Optional)'), findsOneWidget);
+      expect(find.text('Edition (Optional)'), findsOneWidget);
+      expect(find.text('Translator Name (Optional)'), findsOneWidget);
+      expect(find.text('Take Photo'), findsOneWidget);
+      expect(find.text('From Gallery'), findsOneWidget);
+      expect(find.text('Donation'), findsOneWidget);
       expect(find.text('Sale Price (₹) *'), findsOneWidget);
       expect(find.text('Rent / Day (₹) *'), findsOneWidget);
       expect(find.text('Condition'), findsOneWidget);
+      expect(find.text('Available Online'), findsOneWidget);
+      expect(find.text('Physical Pickup'), findsOneWidget);
       expect(find.text('Publish Listing'), findsOneWidget);
     });
 
@@ -100,12 +108,12 @@ void main() {
       expect(find.text('1'), findsOneWidget);
 
       // Increment
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(find.byIcon(Icons.add_circle_outline_rounded));
       await tester.pumpAndSettle();
       expect(find.text('2'), findsOneWidget);
 
       // Decrement
-      await tester.tap(find.byIcon(Icons.remove));
+      await tester.tap(find.byIcon(Icons.remove_circle_outline_rounded));
       await tester.pumpAndSettle();
       expect(find.text('1'), findsOneWidget);
     });
@@ -148,6 +156,47 @@ void main() {
       expect(spyRepo.lastRequest!.rentPerDay, 20.0);
 
       // Allow snackbar progress animation timer to complete cleanly.
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('Donation listing type hides Sale Price and Rent inputs', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final spyRepo = _SpyMyBooksRepository();
+      await tester.pumpWidget(createAddBookTestApp(repository: spyRepo));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Donation'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sale Price (₹) *'), findsNothing);
+      expect(find.text('Rent / Day (₹) *'), findsNothing);
+      expect(
+        find.text('This book will be listed as free. Readers only pay delivery.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Book Title *'),
+        'Free Classics',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Author Name *'),
+        'Public Domain',
+      );
+
+      await tester.tap(find.text('Publish Listing'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(spyRepo.lastRequest, isNotNull);
+      expect(spyRepo.lastRequest!.listingType, 4);
+      expect(spyRepo.lastRequest!.price, 0.0);
+      expect(spyRepo.lastRequest!.rentPerDay, isNull);
+
       await tester.pump(const Duration(seconds: 5));
     });
   });

@@ -57,6 +57,9 @@ class TestAddressNavigationService extends Fake
   Future<Map<String, String>?> toConfirmLocation(
     BuildContext context, {
     String? initialAddress,
+    double? initialLatitude,
+    double? initialLongitude,
+    bool isPickerMode = false,
   }) {
     didNavigateToConfirmLocation = true;
     return Future.value({

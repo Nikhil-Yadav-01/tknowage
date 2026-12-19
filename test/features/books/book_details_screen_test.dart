@@ -19,6 +19,9 @@ import 'package:tknowage/features/books/presentation/book_details_screen.dart';
 import 'package:tknowage/features/books/presentation/widgets/book_action_buttons.dart';
 import 'package:tknowage/features/books/presentation/widgets/book_availability_section.dart';
 import 'package:tknowage/features/books/presentation/widgets/book_details_loading_skeleton.dart';
+import 'package:tknowage/features/books/presentation/widgets/book_hero_section.dart';
+import 'package:tknowage/features/books/presentation/widgets/book_image_fullscreen_viewer.dart';
+import 'package:tknowage/features/books/presentation/widgets/book_network_image.dart';
 import 'package:tknowage/shared/presentation/components/empty_view.dart';
 import 'package:tknowage/shared/presentation/components/t9a_map_view.dart';
 
@@ -652,6 +655,53 @@ void main() {
       expect(repo.calls, 2);
       expect(nav.bookCartCalled, isTrue);
     });
+
+    testWidgets(
+        'tapping book cover opens full-page image viewer covering full screen and swiping multi-image gallery',
+        (tester) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildTestableScreen(repository: _MultiImageBookDetailsRepository()),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+
+      final galleryCoverFinder = find.descendant(
+        of: find.byType(BookCoverGallery),
+        matching: find.byType(BookNetworkImage),
+      );
+      expect(galleryCoverFinder, findsOneWidget);
+
+      await tester.tap(galleryCoverFinder);
+      await tester.pumpAndSettle();
+
+      final viewerFinder = find.byType(BookImageFullscreenViewer);
+      expect(viewerFinder, findsOneWidget);
+      expect(tester.getSize(viewerFinder), const Size(430, 900));
+
+      final viewerImage = tester.widget<BookNetworkImage>(
+        find.descendant(
+          of: viewerFinder,
+          matching: find.byType(BookNetworkImage),
+        ),
+      );
+      expect(viewerImage.fit, BoxFit.contain);
+      expect(find.text('1 / 2'), findsOneWidget);
+
+      await tester.drag(
+        find.descendant(of: viewerFinder, matching: find.byType(PageView)),
+        const Offset(-350, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 2'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close image viewer'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookImageFullscreenViewer), findsNothing);
+    });
   });
 }
 
@@ -813,6 +863,25 @@ class _RichVendorBookDetailsRepository extends MockBookDetailsRepository {
     _fav = !(currentBook?.isFavorite ?? _fav);
     return (currentBook ?? MockBookDetailsRepository.defaultBook).copyWith(
       isFavorite: _fav,
+    );
+  }
+}
+
+class _MultiImageBookDetailsRepository extends MockBookDetailsRepository {
+  @override
+  Future<BookDetails> getBookDetails(
+    String bookTitle, {
+    int? listingId,
+    String? author,
+    double? defaultBuyPrice,
+    double? defaultRentPrice,
+  }) async {
+    return MockBookDetailsRepository.defaultBook.copyWith(
+      coverImageUrl: 'https://example.com/cover-1.jpg',
+      images: const [
+        'https://example.com/cover-1.jpg',
+        'https://example.com/cover-2.jpg',
+      ],
     );
   }
 }

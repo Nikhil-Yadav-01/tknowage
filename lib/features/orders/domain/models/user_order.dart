@@ -132,6 +132,32 @@ class UserOrder {
       category == OrderCategory.mixed ||
       items.any((item) => item.isRental);
 
+  /// Whether an invoice can be downloaded for this order.
+  ///
+  /// Hides the action for cancelled, pending-payment, failed, or expired orders.
+  bool get canDownloadInvoice {
+    if (lifecycleBucket == OrderLifecycleBucket.cancelled) return false;
+    final statusLower = statusLabel.trim().toLowerCase();
+    final payLower = (paymentStatus ?? '').trim().toLowerCase();
+    const blocked = <String>[
+      'cancelled',
+      'canceled',
+      'pending payment',
+      'payment pending',
+      'failed',
+      'expired',
+    ];
+    for (final term in blocked) {
+      if (statusLower.contains(term) || payLower.contains(term)) {
+        return false;
+      }
+    }
+    if (category == OrderCategory.membership) {
+      return orderNo.trim().isNotEmpty;
+    }
+    return orderId != null && orderId! > 0;
+  }
+
   UserOrder copyWith({
     String? id,
     int? orderId,

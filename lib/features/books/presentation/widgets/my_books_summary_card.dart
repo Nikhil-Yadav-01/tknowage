@@ -41,7 +41,7 @@ class MyBooksSummaryCard extends StatelessWidget {
           secondTitle = 'Total Active';
           secondValue = '${f.activeBooks.length}';
         case MyBooksTab.listed:
-          firstTitle = 'Active Listings';
+          firstTitle = 'Book Listings';
           firstValue = '${f.listedBooks.length}';
           secondTitle = 'Total Earnings';
           final totalEarnings = f.listedBooks.fold<double>(
@@ -54,17 +54,6 @@ class MyBooksSummaryCard extends StatelessWidget {
           firstValue = '${f.purchasedBooks.length}';
           secondTitle = 'Lifetime Access';
           secondValue = '${f.purchasedBooks.length}';
-        case MyBooksTab.history:
-          final purchases = f.historyBooks
-              .where((b) => b.type == HistoryType.purchase)
-              .length;
-          final rentals = f.historyBooks
-              .where((b) => b.type == HistoryType.rental)
-              .length;
-          firstTitle = 'Purchases';
-          firstValue = '$purchases';
-          secondTitle = 'Rentals';
-          secondValue = '$rentals';
         case MyBooksTab.wishlist:
           firstTitle = 'Wishlist';
           firstValue = '${f.wishlistBooks.length}';
@@ -73,7 +62,7 @@ class MyBooksSummaryCard extends StatelessWidget {
       }
     } else {
       if (currentTab == MyBooksTab.listed) {
-        firstTitle = 'Active Listings';
+        firstTitle = 'Book Listings';
         firstValue = '0';
         secondTitle = 'Total Earnings';
         secondValue = AppFormatters.rupee(0);

@@ -108,5 +108,33 @@ void main() {
         throwsA(isA<ServerFailure>()),
       );
     });
+
+    test(
+        'blocks Home Pickup selection and confirmation without active paid membership',
+        () async {
+      final container = ProviderContainer(
+        overrides: [
+          returnsRepositoryProvider.overrideWithValue(
+            const MockReturnsRepository(hasActivePaidMembership: false),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      const query = ReturnBookQuery(bookTitle: 'The Midnight Library');
+      final initial =
+          await container.read(returnBookControllerProvider(query).future);
+      expect(initial.isHomePickupAllowed, isFalse);
+
+      final notifier =
+          container.read(returnBookControllerProvider(query).notifier);
+      final selected = notifier.selectMethod(ReturnMethod.homePickup);
+
+      expect(selected, isFalse);
+      expect(
+        container.read(returnBookControllerProvider(query)).value?.selectedMethod,
+        ReturnMethod.cafeDrop,
+      );
+    });
   });
 }

@@ -477,5 +477,105 @@ void main() {
         isFalse,
       );
     });
+
+    test(
+      'retains titleless rental items from userOrders, hydrates via bookDetails, excludes pending payments, and merges my-orders tracking',
+      () async {
+        adapter.on(ApiEndpoints.userOrders, body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'orderId': 1139,
+              'orderNo': 'ORD-LIVE-1',
+              'orderStatus': 'Confirmed',
+              'paymentStatus': 'Pending',
+              'paymentMode': 'Cash On Delivery',
+              'createdDate': '2026-12-14T10:40:48.15',
+              'items': [
+                {
+                  'orderItemId': 1139,
+                  'listingId': 1090,
+                  'bookId': 1087,
+                  'transactionTypeId': 2,
+                  'quantity': 1,
+                  'rentDays': 15,
+                  'rentPerDay': 10.0,
+                  'totalAmount': 363.0,
+                },
+              ],
+            },
+            {
+              'orderId': 1133,
+              'orderNo': 'ORD-PENDING-1',
+              'orderStatus': 'Pending Payment',
+              'paymentStatus': 'Pending',
+              'paymentMode': 'Online',
+              'createdDate': '2026-12-12T08:12:35.447',
+              'items': [
+                {
+                  'orderItemId': 1133,
+                  'listingId': 1099,
+                  'bookId': 1096,
+                  'transactionTypeId': 2,
+                  'quantity': 1,
+                  'rentDays': 15,
+                  'rentPerDay': 10.0,
+                  'totalAmount': 363.0,
+                },
+              ],
+            },
+          ],
+        });
+
+        adapter.on(ApiEndpoints.rentRequestMyOrders, body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'orderId': 1139,
+              'orderNo': 'ORD-LIVE-1',
+              'orderStatusId': 4,
+              'modeName': 'Courier',
+              'deliveredDate': null,
+              'returnedDate': null,
+              'requests': [
+                {
+                  'listerName': 'Tea Know Age',
+                  'status': 2,
+                  'chosenModeName': 'Courier',
+                },
+              ],
+            },
+          ],
+        });
+
+        adapter.on(ApiEndpoints.bookDetails(1090), body: {
+          'statusCode': 200,
+          'data': {
+            'book': {
+              'listingId': 1090,
+              'bookId': 1087,
+              'title': 'System Design Interview',
+              'author': 'Alex Xu',
+              'coverImage': '/images/sdi.jpg',
+            },
+          },
+        });
+
+        final feed = await repository.getRentalHistory();
+
+        expect(feed.rentals.length, 1);
+        expect(feed.rentals.first.id, 'ORD-LIVE-1');
+        expect(feed.rentals.first.title, 'System Design Interview');
+        expect(feed.rentals.first.author, 'Alex Xu');
+
+        final details = await repository.getActiveRentalDetails(
+          rentalId: 'ORD-LIVE-1',
+        );
+        expect(details.progress, 0.0);
+        expect(details.progressPercentage, '0%');
+        expect(details.dueInText, 'Starts on delivery');
+        expect(details.dueDate, 'Due Date TBD');
+      },
+    );
   });
 }

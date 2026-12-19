@@ -13,7 +13,6 @@ import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/my_books_feed_data.dart';
 import 'providers/my_books_controller.dart';
 import 'widgets/my_books_active_tab.dart';
-import 'widgets/my_books_history_tab.dart';
 import 'widgets/my_books_listed_tab.dart';
 import 'widgets/my_books_loading_skeleton.dart';
 import 'widgets/my_books_models.dart';
@@ -65,7 +64,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
                   ListTile(
                     leading: const Icon(Icons.edit_outlined),
                     title: const Text('Edit Listing'),
-                    onTap: () {
+                    onTap: () async {
                       AppNavigator.pop(sheetContext);
                       if (!canManageListings) {
                         showVerificationRequiredDialog(
@@ -75,7 +74,15 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
                         );
                         return;
                       }
-                      _showMessage('Edit listing: ${book.title}');
+                      final saved = await AppNavigator.toEditListing(
+                        context,
+                        book: book,
+                      );
+                      if (saved == true && mounted) {
+                        context.showSuccessSnackBar(
+                          'Updated "${book.title}"',
+                        );
+                      }
                     },
                   ),
                   ListTile(
@@ -259,6 +266,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
           onReturn: (book) {
             AppNavigator.toReturnBook(
               context,
+              rentalId: book.rentalId,
               bookTitle: book.title,
               author: book.author,
               dueText: book.remainingText,
@@ -271,54 +279,28 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
       case MyBooksTab.listed:
         return MyBooksListedTab(
           books: feed.listedBooks,
-          onViewAll: () => _showMessage('View all listings'),
           onMore: _showListingOptions,
         );
 
       case MyBooksTab.purchased:
         return MyBooksPurchasedTab(
           books: feed.purchasedBooks,
+          onBookTap: (book) {
+            if (book.listingId != null && book.listingId! > 0) {
+              AppNavigator.toBookDetails(
+                context,
+                listingId: book.listingId!,
+                bookTitle: book.title,
+                author: book.author,
+                coverImageUrl: book.imageUrl,
+              );
+            } else {
+              _showMessage('Book details unavailable for ${book.title}');
+            }
+          },
           onRead: (book) => _showMessage('Read now: ${book.title}'),
           onDownload: (book) => _showMessage('Download: ${book.title}'),
           onExploreTap: () => AppNavigator.toExplore(context),
-        );
-
-      case MyBooksTab.history:
-        return MyBooksHistoryTab(
-          books: feed.historyBooks,
-          onTap: (book) {
-            AppNavigator.toPastRentalDetails(
-              context,
-              bookTitle: book.title,
-              imageUrl: book.imageUrl,
-              returnedDate: 'Returned ${book.date}',
-              totalPaid: book.price,
-            );
-          },
-          onAction: (book) {
-            if (book.type == HistoryType.purchase) {
-              if (book.listingId != null && book.listingId! > 0) {
-                AppNavigator.toBookDetails(
-                  context,
-                  listingId: book.listingId!,
-                  bookTitle: book.title,
-                  author: '',
-                  coverImageUrl: book.imageUrl,
-                );
-              } else {
-                _showMessage('Viewing ${book.title}');
-              }
-            } else {
-              AppNavigator.toPastRentalDetails(
-                context,
-                bookTitle: book.title,
-                imageUrl: book.imageUrl,
-                returnedDate: 'Returned ${book.date}',
-                totalPaid: book.price,
-              );
-            }
-          },
-          onDownloadStatement: () => _showMessage('Downloading statement'),
         );
 
       case MyBooksTab.wishlist:

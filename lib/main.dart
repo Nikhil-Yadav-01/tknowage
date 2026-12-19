@@ -14,6 +14,9 @@ import 'features/auth/domain/policies/verification_policy.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep decoded image textures warm during long scrolling sessions.
+  PaintingBinding.instance.imageCache.maximumSize = 250;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 150 << 20;
   GoRouter.optionURLReflectsImperativeAPIs = true;
 
   final prefs = await SharedPreferences.getInstance();

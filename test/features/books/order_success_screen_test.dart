@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
@@ -36,6 +37,7 @@ void main() {
 
         final order = CheckoutOrder(
           orderId: 'ORD-2026-8801',
+          numericOrderId: 8801,
           bookTitle: 'Atomic Habits + 1 more',
           total: 499.0,
           isRental: false,
@@ -49,14 +51,17 @@ void main() {
         );
 
         await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: OrderSuccessScreen(order: order),
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: OrderSuccessScreen(order: order),
+            ),
           ),
         );
         await tester.pump(const Duration(milliseconds: 200));
 
         expect(find.text('Order Confirmed!'), findsOneWidget);
+        expect(find.text('Download Invoice'), findsOneWidget);
         expect(find.text('ORD-2026-8801'), findsOneWidget);
         expect(find.text('Razorpay'), findsOneWidget);
         expect(find.text('pay_rzp_live_999'), findsOneWidget);
@@ -86,6 +91,7 @@ void main() {
 
         final codOrder = CheckoutOrder(
           orderId: 'ORD-2026-8802',
+          numericOrderId: 8802,
           bookTitle: 'Clean Code',
           total: 350.0,
           isRental: false,
@@ -93,14 +99,17 @@ void main() {
           mobile: '9876543210',
           deliveryAddress: 'Indiranagar, Bengaluru',
           paymentModeId: 2,
+          status: 'Confirmed (COD)',
           paymentMethod: 'Cash on Delivery',
           placedAt: DateTime(2026, 4, 14),
         );
 
         await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: OrderSuccessScreen(order: codOrder),
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: OrderSuccessScreen(order: codOrder),
+            ),
           ),
         );
         await tester.pump(const Duration(milliseconds: 200));
@@ -108,11 +117,14 @@ void main() {
         expect(find.text('Cash on Delivery'), findsOneWidget);
         expect(find.text('Total Payable'), findsOneWidget);
         expect(find.text('Razorpay Payment ID'), findsNothing);
+        expect(find.text('Download Invoice'), findsOneWidget);
 
         await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: const OrderSuccessScreen(order: null),
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const OrderSuccessScreen(order: null),
+            ),
           ),
         );
         await tester.pump(const Duration(milliseconds: 200));

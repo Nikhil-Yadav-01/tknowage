@@ -10,6 +10,8 @@ import '../../../../shared/data/result.dart';
 import '../../../auth/data/dto/auth_dtos.dart';
 import '../../../auth/domain/models/auth_user.dart';
 import '../../../auth/domain/policies/verification_policy.dart';
+import '../../../books/data/dto/book_dtos.dart';
+import '../../../books/data/helpers/rent_request_order_helper.dart';
 import '../../../home/data/dto/home_dtos.dart';
 import '../../../wallet/data/dto/order_payment_dtos.dart';
 import '../../domain/models/billing_profile.dart';
@@ -77,13 +79,15 @@ class HttpProfileRepository implements ProfileRepository {
         keys: const ['books', 'listings', 'items', 'data'],
       ).length,
     );
-    final ordersFuture = _apiClient.get<int>(
+    final ordersFuture = _apiClient.get<List<MyBooksOrderItemDto>>(
       endpoint: ApiEndpoints.userOrders,
       parser: (data) => _extractList(
         data,
         keys: const ['orders', 'items', 'data'],
-      ).length,
+      ).expand(MyBooksOrderItemDto.listFromOrderJson).toList(),
     );
+    final rentTrackingFuture =
+        RentRequestOrderHelper(_apiClient).fetchByOrderNoOptional();
     final revenueFuture = _apiClient.get<double?>(
       endpoint: ApiEndpoints.sellerRevenue,
       parser: (data) => SellerReportSummaryDto.fromResponse(data).totalAmount,
@@ -104,7 +108,17 @@ class HttpProfileRepository implements ProfileRepository {
     final purchaseTier =
         MembershipPurchaseItemDto.resolveActivePlanName(purchases);
     final listedCount = _unwrapOptional(await listedFuture, 0);
-    final ordersCount = _unwrapOptional(await ordersFuture, 0);
+    final orderItems = _unwrapOptional(
+      await ordersFuture,
+      const <MyBooksOrderItemDto>[],
+    );
+    final rentTrackingByOrderNo = await rentTrackingFuture;
+    final rentedItemsCount = orderItems.where((item) {
+      if (!item.isRental) return false;
+      final track = rentTrackingByOrderNo[item.orderNo.trim().toLowerCase()];
+      if (track != null && track.isCancelledOrClosed) return false;
+      return !item.isCancelledOrFailed;
+    }).length;
     final sellerRevenue = _unwrapOptional(await revenueFuture, null);
 
     final authDto = AuthResponseDto.fromJson(rawProfile);
@@ -128,7 +142,7 @@ class HttpProfileRepository implements ProfileRepository {
 
     final resolvedRented = (dashboardDto != null && dashboardDto.totalBooksRead > 0)
         ? dashboardDto.totalBooksRead
-        : ordersCount;
+        : rentedItemsCount;
 
     return UserProfile(
       id: hydratedAuth.id,

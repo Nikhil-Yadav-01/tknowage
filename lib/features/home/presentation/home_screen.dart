@@ -98,9 +98,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onDashboardItemTap(DashboardItem item) {
     switch (item.type) {
       case DashboardItemType.rented:
-        ref.read(myBooksSelectedTabProvider.notifier).state =
-            MyBooksTab.history;
-        AppNavigator.toMyBooks(context);
       case DashboardItemType.active:
         AppNavigator.toRentalHistory(context);
       case DashboardItemType.listed:
@@ -163,6 +160,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         imageUrl: authSession.user?.profileImageUrl,
         userName: authSession.user?.name,
         badgeLabel: isGuest ? null : feedValue?.membershipTierLabel,
+        onTap: () => AppNavigator.toProfile(context),
       ),
       titleWidget: HomeHeaderTitle(
         greeting: _greetingFor(
@@ -170,6 +168,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           isAuthenticated: authSession.isAuthenticated,
         ),
         locationLabel: locationLabel,
+        onNameTap: () => AppNavigator.toProfile(context),
+        onAddressTap: () => AppNavigator.toSavedAddresses(context),
       ),
       actions: [
         Stack(

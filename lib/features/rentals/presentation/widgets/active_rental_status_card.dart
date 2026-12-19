@@ -83,7 +83,7 @@ class ActiveRentalStatusCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Rental Progress',
+                  'Rental Period',
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 13,

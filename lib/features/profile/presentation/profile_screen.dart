@@ -130,7 +130,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     booksRented: '${user.booksRented}',
                     booksListed: '${user.booksListed}',
                     earned: '₹${user.totalSaved.toStringAsFixed(0)}',
-                    onBooksRentedTap: () => _openMyBooksTab(MyBooksTab.history),
+                    onBooksRentedTap: () => AppNavigator.toRentalHistory(context),
                     onBooksListedTap: () => _openMyBooksTab(MyBooksTab.listed),
                     onEarnedTap: () => AppNavigator.toWallet(context),
                   ),
