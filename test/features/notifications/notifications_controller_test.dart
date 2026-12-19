@@ -14,6 +14,9 @@ class FailingNotificationsRepository implements NotificationsRepository {
   }
 
   @override
+  Future<int> getUnreadCount() async => 0;
+
+  @override
   Future<void> markAsRead(String notificationId) async {
     throw const ServerFailure('Failed to update', 500);
   }

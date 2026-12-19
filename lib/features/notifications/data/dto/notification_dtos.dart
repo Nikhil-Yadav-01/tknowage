@@ -27,15 +27,25 @@ class NotificationDto {
   });
 
   factory NotificationDto.fromJson(Map<String, dynamic> json) {
+    final dynamic rawRead = json['isRead'] ?? json['isSeen'];
+    final bool parsedRead = rawRead is bool
+        ? rawRead
+        : (rawRead is num
+            ? rawRead != 0
+            : rawRead?.toString().toLowerCase() == 'true');
     return NotificationDto(
       id: (json['id'] ?? json['notificationId'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
       message: (json['message'] ?? json['body'] ?? '').toString(),
-      category: (json['category'] ?? json['type'] ?? 'system').toString(),
-      isRead: json['isRead'] as bool? ?? false,
-      createdAt: (json['createdAt'] ?? json['timestamp'] ?? '').toString(),
-      actionTarget: (json['actionTarget'] ?? json['target'] ?? 'none')
+      category: (json['category'] ?? json['type'] ?? json['eventCode'] ?? 'system')
           .toString(),
+      isRead: parsedRead,
+      createdAt:
+          (json['createdAt'] ?? json['createdDate'] ?? json['timestamp'] ?? '')
+              .toString(),
+      actionTarget:
+          (json['actionTarget'] ?? json['target'] ?? json['linkUrl'] ?? 'none')
+              .toString(),
       referenceId: json['referenceId']?.toString(),
     );
   }

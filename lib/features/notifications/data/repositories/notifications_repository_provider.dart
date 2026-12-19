@@ -1,15 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/network/api_client.dart';
+import '../../../auth/presentation/providers/auth_session_provider.dart';
 import '../../domain/repositories/notifications_repository.dart';
-import 'mock_notifications_repository.dart';
+import 'http_notifications_repository.dart';
 
 /// Single DI binding point for [NotificationsRepository].
-///
-/// Swap [MockNotificationsRepository] here once backend `/api/Notifications`
-/// endpoints are deployed — controllers and screens require no changes.
 final notificationsRepositoryProvider = Provider<NotificationsRepository>((ref) {
-  return MockNotificationsRepository(
-    simulatedDelay: const Duration(milliseconds: 450),
-    scenario: MockScenario.normal,
+  return HttpNotificationsRepository(
+    ref.watch(apiClientProvider),
+    isGuestSession: () => ref.read(authSessionProvider).isGuestSession,
   );
 });

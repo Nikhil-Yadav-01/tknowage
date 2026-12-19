@@ -128,6 +128,12 @@ class MockNotificationsRepository implements NotificationsRepository {
   }
 
   @override
+  Future<int> getUnreadCount() async {
+    await _delayAndGuard();
+    return _items.where((n) => !n.isRead).length;
+  }
+
+  @override
   Future<void> markAsRead(String notificationId) async {
     await _delayAndGuard();
     final idx = _items.indexWhere((n) => n.id == notificationId);

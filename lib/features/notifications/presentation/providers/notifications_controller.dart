@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_session_provider.dart';
-import '../../data/repositories/mock_notifications_repository.dart';
 import '../../data/repositories/notifications_repository_provider.dart';
 import '../../domain/models/notification_enums.dart';
 import '../../domain/models/notification_item.dart';
@@ -20,7 +19,7 @@ final notificationsMutedNoticeDismissedProvider = StateProvider<bool>(
 
 /// Shared unread notifications count observed by Home bell badge.
 final unreadNotificationsCountProvider = StateProvider<int>(
-  (ref) => MockNotificationsRepository.defaultUnreadCount,
+  (ref) => 0,
 );
 
 /// Riverpod controller managing notifications list, filters, and read state.

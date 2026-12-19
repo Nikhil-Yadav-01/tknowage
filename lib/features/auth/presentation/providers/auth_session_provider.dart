@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/navigation/route_guards.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/storage/auth_flow_stage.dart';
 import '../../../../core/storage/local_storage.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../../notifications/data/repositories/notifications_repository_provider.dart';
+import '../../../notifications/presentation/providers/notifications_controller.dart';
 import '../../data/repositories/auth_repository_provider.dart';
 import '../../domain/models/auth_session.dart';
 import '../../domain/models/auth_user.dart';
@@ -115,6 +120,18 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
     }
     await tokenStorage.setFlowStage(user: normalizedUser, stage: targetStage);
     RouteGuards.updateSession(newSession, stage: targetStage);
+    if (normalizedUser.token != null && normalizedUser.token!.isNotEmpty) {
+      unawaited(ref.read(pushNotificationServiceProvider).registerToken());
+      unawaited(_syncUnreadNotificationsCount());
+    }
+  }
+
+  Future<void> _syncUnreadNotificationsCount() async {
+    try {
+      final count =
+          await ref.read(notificationsRepositoryProvider).getUnreadCount();
+      ref.read(unreadNotificationsCountProvider.notifier).state = count;
+    } catch (_) {}
   }
 
   /// Advances or resets the active single user's [AuthFlowStage] and keeps
@@ -270,6 +287,7 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
     RouteGuards.setGuest();
 
     ref.read(apiClientProvider).clearAuthToken();
+    ref.read(unreadNotificationsCountProvider.notifier).state = 0;
     final tokenStorage = ref.read(tokenStorageProvider);
     await tokenStorage.clearAuthData();
     await tokenStorage.setGuest(true);
@@ -279,11 +297,16 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
   /// Ends the active session, purges all single-user credentials, stage, and
   /// KYC draft, and redirects until logging back in or choosing Guest.
   Future<void> logout() async {
+    try {
+      await ref.read(pushNotificationServiceProvider).unregisterToken();
+    } catch (_) {}
+
     state = AuthSession.unauthenticated;
     RouteGuards.reset();
     await LocalStorage.setPendingSignupWelcome(false);
 
     ref.read(apiClientProvider).clearAuthToken();
+    ref.read(unreadNotificationsCountProvider.notifier).state = 0;
     final tokenStorage = ref.read(tokenStorageProvider);
     await tokenStorage.clearAuthData();
   }

@@ -183,11 +183,16 @@ class ApiEndpoints {
   static const String adminPricingRules = '/api/PricingRules/Create';
 
   // ==========================================
-  // 17. Notifications (Upcoming Backend Routes)
+  // 17. Notifications & Firebase Push (Live Backend Routes)
   // ==========================================
-  static const String notifications = '/api/Notifications';
-  static String markNotificationRead(String id) => '/api/Notifications/$id/read';
-  static const String markAllNotificationsRead = '/api/Notifications/read-all';
+  static const String notifications = '/api/Notification';
+  static const String notificationsCount = '/api/Notification/count';
+  static String markNotificationRead(String id) => '/api/Notification/$id/read';
+  static const String markAllNotificationsRead = '/api/Notification/read-all';
+
+  static const String pushRegisterToken = '/api/Push/register-token';
+  static const String pushUnregisterToken = '/api/Push/unregister-token';
+  static const String pushTest = '/api/Push/test';
 
   // ==========================================
   // 18. Book QR Scanning & Security Deposit Return
