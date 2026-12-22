@@ -6,6 +6,27 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../../../books/domain/models/razorpay_payment_result.dart';
 import '../../domain/repositories/razorpay_gateway_service.dart';
 
+/// Normalizes `razorpay_flutter` error messages so Android cancel callbacks
+/// (which often pass literal `"undefined"`) display clean user-facing text.
+@visibleForTesting
+String normalizeRazorpayFailureMessage({
+  required int? code,
+  required String? rawMessage,
+}) {
+  final cleaned = rawMessage?.trim() ?? '';
+  final lower = cleaned.toLowerCase();
+  final isInvalidPlaceholder = cleaned.isEmpty ||
+      lower == 'undefined' ||
+      lower == 'null' ||
+      lower == '{}' ||
+      lower == 'error';
+
+  if (code == Razorpay.PAYMENT_CANCELLED) {
+    return isInvalidPlaceholder ? 'Payment cancelled.' : cleaned;
+  }
+  return isInvalidPlaceholder ? 'Payment cancelled or failed.' : cleaned;
+}
+
 /// Native Android / iOS Razorpay Checkout SDK launcher via `razorpay_flutter`.
 class MobileRazorpayGateway implements RazorpayGatewayService {
   const MobileRazorpayGateway();
@@ -61,9 +82,10 @@ class MobileRazorpayGateway implements RazorpayGatewayService {
     razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse res) {
       completeOnce(
         RazorpayPaymentResult.failure(
-          res.message?.trim().isNotEmpty == true
-              ? res.message!.trim()
-              : 'Payment cancelled or failed.',
+          normalizeRazorpayFailureMessage(
+            code: res.code,
+            rawMessage: res.message,
+          ),
         ),
       );
     });

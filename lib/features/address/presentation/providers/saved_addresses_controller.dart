@@ -58,14 +58,7 @@ class SavedAddressesController
         : (title.trim().isNotEmpty ? title.trim() : address.trim());
     final resolvedDisplay = address.trim().isNotEmpty
         ? address.trim()
-        : _composeDisplayAddress(
-            addressLine1: resolvedLine1,
-            addressLine2: addressLine2,
-            city: city,
-            stateName: stateName,
-            postalCode: postalCode,
-            country: country,
-          );
+        : resolvedLine1;
 
     final newAddress = SavedAddress(
       id: '',
@@ -139,14 +132,7 @@ class SavedAddressesController
         : (nextLine1?.isNotEmpty == true ? nextLine1! : existing.title);
     final nextDisplay = address?.trim().isNotEmpty == true
         ? address!.trim()
-        : _composeDisplayAddress(
-            addressLine1: nextLine1,
-            addressLine2: nextLine2,
-            city: nextCity,
-            stateName: nextState,
-            postalCode: nextPostal,
-            country: nextCountry,
-          );
+        : (nextLine1?.isNotEmpty == true ? nextLine1! : existing.address);
 
     final updated = existing.copyWith(
       title: nextTitle,
@@ -260,28 +246,6 @@ class SavedAddressesController
       return a.isDefault ? -1 : 1;
     });
     return copy;
-  }
-
-  String _composeDisplayAddress({
-    String? addressLine1,
-    String? addressLine2,
-    String? city,
-    String? stateName,
-    String? postalCode,
-    String? country,
-  }) {
-    return [
-      addressLine1,
-      addressLine2,
-      city,
-      stateName,
-      postalCode,
-      country,
-    ]
-        .whereType<String>()
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .join(', ');
   }
 }
 

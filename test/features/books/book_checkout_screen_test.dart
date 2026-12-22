@@ -13,6 +13,7 @@ import 'package:tknowage/features/auth/presentation/providers/auth_session_provi
 import 'package:tknowage/features/books/data/repositories/checkout_repository_provider.dart';
 import 'package:tknowage/features/books/data/repositories/mock_checkout_repository.dart';
 import 'package:tknowage/features/books/domain/models/checkout_order.dart';
+import 'package:tknowage/features/books/domain/models/checkout_preview_summary.dart';
 import 'package:tknowage/features/books/domain/models/razorpay_payment_result.dart';
 import 'package:tknowage/features/books/domain/repositories/checkout_repository.dart';
 import 'package:tknowage/features/books/presentation/book_checkout_screen.dart';
@@ -93,7 +94,7 @@ void main() {
 
   group('BookCheckoutScreen Widget Tests', () {
     testWidgets(
-        'renders pre-filled user details, coupons, payment modes, and address selector',
+        'Stage 1 renders contact fields and vertical radio address cards without Edit button',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
@@ -107,15 +108,15 @@ void main() {
       expect(find.text('Verified Tester'), findsOneWidget);
       expect(find.text('9876543210'), findsOneWidget);
       expect(find.byType(CheckoutAddressSelector), findsOneWidget);
-      expect(find.text('Apply Coupon'), findsOneWidget);
-      expect(find.text('Pay Online (Razorpay)'), findsOneWidget);
-      expect(find.text('Cash on Delivery'), findsOneWidget);
-      expect(find.text('Atomic Habits'), findsOneWidget);
-      expect(find.text('Confirm & Place Order (₹105)'), findsOneWidget);
+      expect(find.text('Select Delivery Address'), findsOneWidget);
+      expect(find.text('Add New'), findsOneWidget);
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.text('Continue to Summary'), findsOneWidget);
     });
 
     testWidgets(
-        'saved address selection auto-populates delivery address and switches on tap',
+        'selecting another address card updates selection and carries it into Stage 2',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
@@ -125,17 +126,20 @@ void main() {
       await tester.pumpWidget(buildTestableScreen());
       await tester.pumpAndSettle();
 
-      final homeAddress = MockAddressRepository.defaultAddresses[0].address;
-      expect(find.text(homeAddress), findsOneWidget);
-
-      await tester.tap(find.text('Work'));
+      final workPrimary = MockAddressRepository.defaultAddresses[1].primaryLine;
+      await tester.tap(find.text(workPrimary));
       await tester.pumpAndSettle();
 
-      final workAddress = MockAddressRepository.defaultAddresses[1].address;
-      expect(find.text(workAddress), findsOneWidget);
+      await tester.tap(find.text('Continue to Summary'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delivering To'), findsOneWidget);
+      expect(find.text(workPrimary), findsOneWidget);
+      expect(find.text('Change'), findsOneWidget);
     });
 
-    testWidgets('shows validation errors when fields are empty', (tester) async {
+    testWidgets('shows validation errors on Stage 1 when fields are empty',
+        (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -149,21 +153,25 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Confirm & Place Order (₹600)'));
+      await tester.tap(find.text('Continue to Summary'));
       await tester.pumpAndSettle();
 
       expect(find.text('Enter your name'), findsOneWidget);
       expect(find.text('Enter 10-digit mobile number'), findsOneWidget);
-      expect(find.text('Enter delivery address'), findsOneWidget);
+      expect(find.text('No saved addresses yet'), findsOneWidget);
     });
 
-    testWidgets('applying coupon updates payable total cleanly', (tester) async {
+    testWidgets('applying coupon on Stage 2 updates payable total cleanly',
+        (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(buildTestableScreen(total: 600.0));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Continue to Summary'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('WELCOME20 (20% OFF)'));
@@ -190,6 +198,9 @@ void main() {
       await tester.pumpWidget(
         buildTestableScreen(total: 250.0, razorpayGateway: gateway),
       );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Continue to Summary'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Cash on Delivery'));
@@ -223,6 +234,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Continue to Summary'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Confirm & Place Order (₹105)'));
       await tester.pumpAndSettle();
 
@@ -233,7 +247,7 @@ void main() {
     });
 
     testWidgets(
-        'Razorpay payment cancellation shows error snackbar and retains form state',
+        'Razorpay payment cancellation shows error snackbar and retains Stage 2 state',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
@@ -254,15 +268,67 @@ void main() {
         find.widgetWithText(TextFormField, 'Full Name'),
         'Jane Doe',
       );
+      await tester.tap(find.text('Continue to Summary'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Confirm & Place Order (₹105)'));
       await tester.pumpAndSettle();
 
       expect(gateway.openCount, 1);
       expect(find.text('Payment declined by bank.'), findsOneWidget);
-      expect(find.text('Jane Doe'), findsOneWidget);
+      expect(find.textContaining('Jane Doe'), findsOneWidget);
       expect(find.text('Confirm & Place Order (₹105)'), findsOneWidget);
     });
+
+    testWidgets(
+        'Stage 2 renders live server delivery charge and grand total matching Razorpay (₹700 + ₹80 = ₹780) and Change returns to Stage 1',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildTestableScreen(
+          total: 700.0,
+          checkoutRepository: _PreviewCheckoutRepository(
+            const CheckoutPreviewSummary(
+              subTotal: 700.0,
+              deliveryCharge: 80.0,
+              grandTotal: 780.0,
+              deliveryMessage: 'Courier Rs 80',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Continue to Summary'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delivery Charge'), findsOneWidget);
+      expect(find.text('Courier Rs 80'), findsOneWidget);
+      expect(find.text('₹80'), findsOneWidget);
+      expect(find.text('₹780'), findsOneWidget);
+      expect(find.text('Confirm & Place Order (₹780)'), findsOneWidget);
+
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
+      expect(find.text('Continue to Summary'), findsOneWidget);
+    });
   });
+}
+
+class _PreviewCheckoutRepository extends MockCheckoutRepository {
+  final CheckoutPreviewSummary preview;
+
+  _PreviewCheckoutRepository(this.preview);
+
+  @override
+  Future<CheckoutPreviewSummary> getCheckoutPreview({
+    required String addressId,
+  }) async =>
+      preview;
 }
 
 class _TestVerifiedSessionNotifier extends AuthSessionNotifier {

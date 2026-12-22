@@ -53,8 +53,11 @@ class NotificationsController
     }
 
     final repository = ref.watch(notificationsRepositoryProvider);
-    final feed = await repository.getNotifications();
-    Future.microtask(() => _syncUnreadCount(feed.unreadCount));
+    final feedFuture = repository.getNotifications();
+    final countFuture = repository.getUnreadCount();
+    final feed = await feedFuture;
+    final serverUnreadCount = await countFuture;
+    Future.microtask(() => _syncUnreadCount(serverUnreadCount));
     return feed;
   }
 
@@ -92,13 +95,14 @@ class NotificationsController
     final targetIndex = current.items.indexWhere((n) => n.id == notificationId);
     if (targetIndex == -1 || current.items[targetIndex].isRead) return;
 
+    final prevUnreadCount = ref.read(unreadNotificationsCountProvider);
     final updatedItems = [
       for (final item in current.items)
         item.id == notificationId ? item.copyWith(isRead: true) : item,
     ];
     final nextFeed = current.copyWith(items: updatedItems);
     state = AsyncData(nextFeed);
-    _syncUnreadCount(nextFeed.unreadCount);
+    _syncUnreadCount(prevUnreadCount > 0 ? prevUnreadCount - 1 : 0);
 
     try {
       await ref
@@ -106,7 +110,7 @@ class NotificationsController
           .markAsRead(notificationId);
     } catch (e, st) {
       state = AsyncData(current);
-      _syncUnreadCount(current.unreadCount);
+      _syncUnreadCount(prevUnreadCount);
       state = AsyncError(e, st);
     }
   }
@@ -114,7 +118,11 @@ class NotificationsController
   /// Marks every notification as read optimistically and syncs repository.
   Future<void> markAllAsRead() async {
     final current = state.valueOrNull;
-    if (current == null || current.unreadCount == 0) return;
+    final prevUnreadCount = ref.read(unreadNotificationsCountProvider);
+    if (current == null ||
+        (current.unreadCount == 0 && prevUnreadCount == 0)) {
+      return;
+    }
 
     final updatedItems = [
       for (final item in current.items) item.copyWith(isRead: true),
@@ -127,7 +135,7 @@ class NotificationsController
       await ref.read(notificationsRepositoryProvider).markAllAsRead();
     } catch (e, st) {
       state = AsyncData(current);
-      _syncUnreadCount(current.unreadCount);
+      _syncUnreadCount(prevUnreadCount);
       state = AsyncError(e, st);
     }
   }
@@ -171,9 +179,13 @@ class NotificationsController
 
     state = const AsyncLoading<NotificationsFeedData>().copyWithPrevious(state);
 
+    final repository = ref.read(notificationsRepositoryProvider);
+    int? serverUnreadCount;
     final nextState = await AsyncValue.guard(() async {
-      final repository = ref.read(notificationsRepositoryProvider);
-      final feed = await repository.getNotifications();
+      final feedFuture = repository.getNotifications();
+      final countFuture = repository.getUnreadCount();
+      final feed = await feedFuture;
+      serverUnreadCount = await countFuture;
       return feed.copyWith(
         selectedStatusFilter: statusFilter,
         selectedCategory: category,
@@ -182,8 +194,8 @@ class NotificationsController
       );
     });
 
-    if (nextState.hasValue) {
-      _syncUnreadCount(nextState.value!.unreadCount);
+    if (nextState.hasValue && serverUnreadCount != null) {
+      _syncUnreadCount(serverUnreadCount!);
     }
     state = nextState;
   }

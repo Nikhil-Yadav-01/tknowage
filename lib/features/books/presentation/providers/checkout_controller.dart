@@ -10,6 +10,7 @@ import '../../data/repositories/cart_repository_provider.dart';
 import '../../data/repositories/checkout_repository_provider.dart';
 import '../../domain/models/checkout_coupon.dart';
 import '../../domain/models/checkout_order.dart';
+import '../../domain/models/checkout_preview_summary.dart';
 import 'cart_controller.dart';
 
 /// Fetches active promotional coupons for checkout (`GET /api/Coupon`).
@@ -28,6 +29,15 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
   @override
   FutureOr<CheckoutOrder?> build() {
     return null;
+  }
+
+  /// Fetches live server checkout summary for the selected [addressId].
+  Future<CheckoutPreviewSummary> getCheckoutPreview({
+    required String addressId,
+  }) {
+    return ref.read(checkoutRepositoryProvider).getCheckoutPreview(
+          addressId: addressId,
+        );
   }
 
   /// Validates and applies a coupon code (`POST /api/Coupon/apply-coupon`).

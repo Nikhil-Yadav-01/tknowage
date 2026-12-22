@@ -14,10 +14,11 @@ import '../../address/presentation/widgets/address_form_sheet.dart';
 import '../../auth/domain/policies/verification_policy.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/checkout_coupon.dart';
+import '../domain/models/checkout_preview_summary.dart';
 import 'providers/checkout_controller.dart';
-import 'widgets/checkout_address_selector.dart';
-import 'widgets/checkout_coupon_section.dart';
-import 'widgets/checkout_payment_mode_card.dart';
+import 'widgets/checkout_address_stage.dart';
+import 'widgets/checkout_payment_stage.dart';
+import 'widgets/checkout_step_indicator.dart';
 
 class BookCheckoutScreen extends ConsumerStatefulWidget {
   const BookCheckoutScreen({
@@ -46,14 +47,27 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
   SavedAddress? _selectedAddress;
   bool _initializedDefaults = false;
   bool _initializedProfile = false;
+  int _currentStep = 0; // 0 = Address, 1 = Summary & Payment
   int _paymentModeId = 1; // 1 = Razorpay Online, 2 = Cash on Delivery
   AppliedCouponResult? _appliedCoupon;
   bool _isApplyingCoupon = false;
+  CheckoutPreviewSummary? _preview;
+  bool _isLoadingPreview = false;
+  String? _previewError;
+  int _previewRequestId = 0;
 
   double get _discountAmount => _appliedCoupon?.discountAmount ?? 0.0;
+  double get _effectiveSubtotal =>
+      (_preview != null && _preview!.subTotal > 0)
+          ? _preview!.subTotal
+          : widget.total;
+  double get _baseGrandTotal =>
+      (_preview != null && _preview!.grandTotal > 0)
+          ? _preview!.grandTotal
+          : widget.total;
   double get _payableTotal =>
-      _appliedCoupon?.finalTotal ??
-      (widget.total - _discountAmount).clamp(0.0, double.infinity);
+      (_baseGrandTotal - _discountAmount).clamp(0.0, double.infinity);
+  bool get _isDeliveryUnavailable => _preview?.isDeliveryAvailable == false;
 
   @override
   void dispose() {
@@ -69,7 +83,55 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
     setState(() {
       _selectedAddress = selected;
       address.text = selected.address;
+      _preview = null;
+      _previewError = null;
     });
+  }
+
+  void _continueToSummary() {
+    if (!(formKey.currentState?.validate() ?? false)) return;
+    final selected = _selectedAddress;
+    if (selected == null) {
+      context.showWarningSnackBar(
+        'Please select or add a saved delivery address.',
+      );
+      return;
+    }
+    final addressId = selected.addressUuid ?? selected.id;
+    setState(() => _currentStep = 1);
+    _loadCheckoutPreview(addressId);
+  }
+
+  void _backToAddressStep() {
+    if (_currentStep > 0) {
+      setState(() => _currentStep = 0);
+    }
+  }
+
+  Future<void> _loadCheckoutPreview(String? rawAddressId) async {
+    final addressId = rawAddressId?.trim() ?? '';
+    if (addressId.isEmpty) return;
+    final reqId = ++_previewRequestId;
+    setState(() {
+      _isLoadingPreview = true;
+      _previewError = null;
+    });
+    try {
+      final summary = await ref
+          .read(checkoutControllerProvider.notifier)
+          .getCheckoutPreview(addressId: addressId);
+      if (!mounted || reqId != _previewRequestId) return;
+      setState(() {
+        _preview = summary;
+        _isLoadingPreview = false;
+      });
+    } catch (error) {
+      if (!mounted || reqId != _previewRequestId) return;
+      setState(() {
+        _isLoadingPreview = false;
+        _previewError = AppFailure.from(error).message;
+      });
+    }
   }
 
   Future<void> _applyCoupon(String code) async {
@@ -82,7 +144,7 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
     try {
       final result = await ref
           .read(checkoutControllerProvider.notifier)
-          .applyCoupon(couponCode: clean, orderTotal: widget.total);
+          .applyCoupon(couponCode: clean, orderTotal: _effectiveSubtotal);
       if (!mounted) return;
       setState(() => _appliedCoupon = result);
       context.showSuccessSnackBar(
@@ -143,13 +205,12 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
       );
       return;
     }
-    if (!formKey.currentState!.validate()) return;
-
     final selected = _selectedAddress;
     if (selected == null) {
       context.showWarningSnackBar(
         'Please select or add a saved delivery address.',
       );
+      setState(() => _currentStep = 0);
       return;
     }
 
@@ -179,7 +240,6 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final isSubmitting = ref.watch(checkoutControllerProvider).isLoading;
     final authUser = ref.watch(authSessionProvider).user;
     final savedAddresses =
@@ -210,92 +270,79 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
       }
     }
 
-    return FullPageShell(
-      title: 'Checkout',
-      padding: const EdgeInsets.all(20),
-      maxWidth: 700,
-      body: Form(
-        key: formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return PopScope(
+      canPop: _currentStep == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentStep > 0) {
+          _backToAddressStep();
+        }
+      },
+      child: FullPageShell(
+        title: _currentStep == 0 ? 'Checkout' : 'Summary & Payment',
+        onBack: _currentStep == 0 ? null : _backToAddressStep,
+        padding: const EdgeInsets.all(20),
+        maxWidth: 700,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Delivery Details',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: name,
-              decoration: const InputDecoration(
-                labelText: 'Full Name',
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Enter your name' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: mobile,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Mobile Number',
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) =>
-                  v == null || !RegExp(r'^\d{10}$').hasMatch(v.trim())
-                      ? 'Enter 10-digit mobile number'
-                      : null,
-            ),
-            const SizedBox(height: 12),
-            CheckoutAddressSelector(
-              addresses: savedAddresses,
-              selectedAddress: _selectedAddress,
-              onAddressSelected: _onAddressSelected,
-              onAddNewAddress: _openNewAddressForm,
-            ),
-            TextFormField(
-              controller: address,
-              readOnly: savedAddresses.isNotEmpty,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Delivery Address',
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty
-                      ? 'Enter delivery address'
-                      : null,
-            ),
-            const SizedBox(height: 16),
-            CheckoutCouponSection(
-              controller: couponController,
-              availableCoupons: coupons,
-              appliedCoupon: _appliedCoupon,
-              isApplying: _isApplyingCoupon,
-              onApply: _applyCoupon,
-              onRemove: () => setState(() => _appliedCoupon = null),
-            ),
-            const SizedBox(height: 16),
-            CheckoutPaymentModeCard(
-              selectedModeId: _paymentModeId,
-              onModeChanged: (mode) => setState(() => _paymentModeId = mode),
-              remarksController: remarksController,
-              bookTitle: widget.bookTitle,
-              isRental: widget.isRental,
-              subtotal: widget.total,
-              discountAmount: _discountAmount,
+            CheckoutStepIndicator(currentStep: _currentStep),
+            const SizedBox(height: 20),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: _currentStep == 0
+                  ? CheckoutAddressStage(
+                      key: const ValueKey('checkout-stage-address'),
+                      formKey: formKey,
+                      nameController: name,
+                      mobileController: mobile,
+                      addresses: savedAddresses,
+                      selectedAddress: _selectedAddress,
+                      onAddressSelected: _onAddressSelected,
+                      onAddNewAddress: _openNewAddressForm,
+                    )
+                  : CheckoutPaymentStage(
+                      key: const ValueKey('checkout-stage-payment'),
+                      address: _selectedAddress!,
+                      contactName: name.text.trim(),
+                      contactMobile: mobile.text.trim(),
+                      onChangeAddress: _backToAddressStep,
+                      couponController: couponController,
+                      availableCoupons: coupons,
+                      appliedCoupon: _appliedCoupon,
+                      isApplyingCoupon: _isApplyingCoupon,
+                      onApplyCoupon: _applyCoupon,
+                      onRemoveCoupon: () =>
+                          setState(() => _appliedCoupon = null),
+                      selectedModeId: _paymentModeId,
+                      onModeChanged: (mode) =>
+                          setState(() => _paymentModeId = mode),
+                      remarksController: remarksController,
+                      bookTitle: widget.bookTitle,
+                      isRental: widget.isRental,
+                      subtotal: widget.total,
+                      discountAmount: _discountAmount,
+                      preview: _preview,
+                      isLoadingPreview: _isLoadingPreview,
+                      previewError: _previewError,
+                    ),
             ),
           ],
         ),
-      ),
-      bottomActionBar: CustomButton(
-        text: 'Confirm & Place Order (${AppFormatters.rupee(_payableTotal)})',
-        isLoading: isSubmitting,
-        onPressed: isSubmitting ? null : _handleSubmit,
+        bottomActionBar: _currentStep == 0
+            ? CustomButton(
+                text: 'Continue to Summary',
+                onPressed: _continueToSummary,
+              )
+            : CustomButton(
+                text:
+                    'Confirm & Place Order (${AppFormatters.rupee(_payableTotal)})',
+                isLoading: isSubmitting,
+                isEnabled: !_isLoadingPreview && !_isDeliveryUnavailable,
+                onPressed:
+                    (isSubmitting || _isLoadingPreview || _isDeliveryUnavailable)
+                        ? null
+                        : _handleSubmit,
+              ),
       ),
     );
   }

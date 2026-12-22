@@ -248,7 +248,8 @@ class AppNavigator {
       );
 
   // Rentals, Orders & Returns Routes
-  static void toMyOrders(BuildContext context) => service.toMyOrders(context);
+  static void toMyOrders(BuildContext context, {bool replace = false}) =>
+      service.toMyOrders(context, replace: replace);
 
   static void toRentalHistory(BuildContext context) =>
       service.toRentalHistory(context);

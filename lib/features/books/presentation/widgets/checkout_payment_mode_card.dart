@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/context_extensions.dart';
+import '../../domain/models/checkout_preview_summary.dart';
+import 'checkout_summary_card.dart';
 
 /// Payment method selector (`1 = Razorpay Online`, `2 = Cash on Delivery`),
 /// optional order remarks, and live payable breakdown for [BookCheckoutScreen].
@@ -13,6 +14,9 @@ class CheckoutPaymentModeCard extends StatelessWidget {
   final bool isRental;
   final double subtotal;
   final double discountAmount;
+  final CheckoutPreviewSummary? preview;
+  final bool isLoadingPreview;
+  final String? previewError;
 
   const CheckoutPaymentModeCard({
     super.key,
@@ -23,6 +27,9 @@ class CheckoutPaymentModeCard extends StatelessWidget {
     required this.isRental,
     required this.subtotal,
     required this.discountAmount,
+    this.preview,
+    this.isLoadingPreview = false,
+    this.previewError,
   });
 
   double get payableTotal =>
@@ -86,106 +93,14 @@ class CheckoutPaymentModeCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        Card(
-          color: colors.surface,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: colors.outlineVariant.withAlpha(80)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      isRental
-                          ? Icons.access_time_rounded
-                          : Icons.shopping_bag_outlined,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            bookTitle,
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            isRental ? 'Book Rental' : 'Book Purchase',
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      AppFormatters.rupee(subtotal),
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-                if (discountAmount > 0) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Coupon Discount',
-                        style: TextStyle(
-                          color: colors.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        '-${AppFormatters.rupee(discountAmount)}',
-                        style: TextStyle(
-                          color: colors.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                Divider(color: colors.outlineVariant, height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Total Payable',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      AppFormatters.rupee(payableTotal),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
-                        color: colors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+        CheckoutSummaryCard(
+          bookTitle: bookTitle,
+          isRental: isRental,
+          fallbackSubtotal: subtotal,
+          discountAmount: discountAmount,
+          preview: preview,
+          isLoading: isLoadingPreview,
+          errorMessage: previewError,
         ),
       ],
     );

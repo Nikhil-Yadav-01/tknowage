@@ -358,7 +358,7 @@ void main() {
         });
         adapter.on(ApiEndpoints.sellerRevenue, body: {
           'statusCode': 200,
-          'data': {'totalAmount': 2450.0},
+          'data': {'TotalRevenue': 2450.0},
         });
 
         final repo = HttpHomeRepository(

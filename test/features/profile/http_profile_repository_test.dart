@@ -228,7 +228,7 @@ void main() {
               ],
             });
           case ApiEndpoints.sellerRevenue:
-            return _json({'statusCode': 200, 'data': {'totalAmount': 1250.0}});
+            return _json({'statusCode': 200, 'data': {'TotalRevenue': 1250.0}});
         }
         return _json({});
       };
@@ -595,7 +595,7 @@ void main() {
           if (options.path == ApiEndpoints.sellerRevenue) {
             return _json({
               'statusCode': 200,
-              'data': {'totalAmount': 1200.0},
+              'data': {'TotalRevenue': 1200.0},
             });
           }
           if (options.path == ApiEndpoints.userOrders) {

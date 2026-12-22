@@ -101,9 +101,8 @@ void main() {
           return {
             'statusCode': 200,
             'data': {
-              'totalAmount': hasMonthFilter ? 640.0 : 3250.0,
-              'pendingAmount': hasMonthFilter ? 0.0 : 420.0,
-              'totalCount': hasMonthFilter ? 2 : 9,
+              'TotalRevenue': hasMonthFilter ? 640.0 : 3250.0,
+              'TotalTransactions': hasMonthFilter ? 2 : 9,
             },
           };
         },
@@ -113,28 +112,31 @@ void main() {
         'statusCode': 200,
         'data': [
           {
-            'transactionId': 't1',
-            'bookTitle': 'Atomic Habits (Rental)',
-            'amount': 240.0,
-            'transactionDate': '2026-08-14T10:00:00Z',
-            'status': 'Completed',
-            'transactionType': 'Rental',
+            'OrderNo': 't1',
+            'OrderId': 101,
+            'Title': 'Atomic Habits (Rental)',
+            'TotalAmount': 240.0,
+            'TransactionDate': '2026-08-14T10:00:00Z',
+            'OrderStatus': 'Completed',
+            'TransactionType': 'Rental',
           },
           {
-            'transactionId': 't2',
-            'description': 'Clean Code Payout Hold',
-            'amount': 420.0,
-            'transactionDate': '2026-09-04T12:00:00Z',
-            'status': 'Processing',
-            'transactionType': 'Sale',
+            'OrderNo': 't2',
+            'OrderId': 102,
+            'Title': 'Clean Code Payout Hold',
+            'TotalAmount': 420.0,
+            'TransactionDate': '2026-09-04T12:00:00Z',
+            'OrderStatus': 'Processing',
+            'TransactionType': 'Sale',
           },
           {
-            'transactionId': 't3',
-            'description': 'Deep Work (Sale)',
-            'amount': 400.0,
-            'transactionDate': '2026-09-10T15:30:00Z',
-            'status': 'Completed',
-            'transactionType': 'Sale',
+            'OrderNo': 't3',
+            'OrderId': 103,
+            'Title': 'Deep Work (Sale)',
+            'TotalAmount': 400.0,
+            'TransactionDate': '2026-09-10T15:30:00Z',
+            'OrderStatus': 'Completed',
+            'TransactionType': 'Sale',
           },
         ],
       });
@@ -158,6 +160,8 @@ void main() {
       expect(feed.transactions[0].title, 'Deep Work (Sale)');
       expect(feed.transactions[0].type, TransactionType.credit);
       expect(feed.transactions[0].amount, '+₹400.00');
+      expect(feed.transactions[0].invoiceOrderId, 103);
+      expect(feed.transactions[0].isSellerInvoice, isTrue);
 
       expect(feed.transactions[1].id, 't2');
       expect(feed.transactions[1].type, TransactionType.processing);
@@ -179,11 +183,11 @@ void main() {
 
       adapter.on(ApiEndpoints.sellerRentals, body: {
         'statusCode': 200,
-        'data': {'totalAmount': 350.0, 'totalCount': 2},
+        'data': {'TotalRevenue': 350.0, 'TotalTransactions': 2},
       });
       adapter.on(ApiEndpoints.sellerSales, body: {
         'statusCode': 200,
-        'data': {'totalAmount': 650.0, 'totalCount': 1},
+        'data': {'TotalRevenue': 650.0, 'TotalTransactions': 1},
       });
       adapter.on(ApiEndpoints.sellerInvoices, body: {
         'statusCode': 200,
@@ -192,7 +196,10 @@ void main() {
             'orderId': 99,
             'invoiceNo': 'INV-0099',
             'invoiceDate': '2026-09-02T09:00:00Z',
-            'totalAmount': 650.0,
+            'sellerSubTotal': 650.0,
+            'sellerGSTAmount': 0.0,
+            'sellerDiscountAmount': 0.0,
+            'sellerTotalAmount': 650.0,
           },
         ],
       });
@@ -211,6 +218,127 @@ void main() {
       expect(payoutsData.transactions.length, 1);
       expect(payoutsData.transactions.first.title, 'Invoice INV-0099');
       expect(payoutsData.transactions.first.amount, '+₹650.00');
+    });
+
+    test('parses live PascalCase SellerReport/Transactions and Sales rows',
+        () async {
+      apiClient.setAuthToken('jwt_seller_tx_live');
+
+      adapter.on(ApiEndpoints.sellerRevenue, body: {
+        'statusCode': 200,
+        'data': {
+          'TotalTransactions': 1,
+          'TotalRevenue': 19.0,
+        },
+      });
+      adapter.on(ApiEndpoints.sellerSales, body: {
+        'statusCode': 200,
+        'data': [
+          {'OrderId': 1162, 'TotalAmount': 19.0},
+        ],
+      });
+      adapter.on(ApiEndpoints.sellerTransactions, body: {
+        'statusCode': 200,
+        'data': [
+          {
+            'OrderItemId': 1199,
+            'OrderId': 1162,
+            'OrderNo': 'ORD-20261220-B2E8DA',
+            'ScrollNo': 'TXN261220636AA3',
+            'TransactionDate': '2026-12-20T21:02:46.683',
+            'Title': 'Abdul Kalam',
+            'TransactionType': 'Purchase',
+            'TotalAmount': 19.00,
+            'PaymentStatus': 'Pending',
+            'PaymentMode': 'Cash On Delivery',
+            'OrderStatus': 'Confirmed',
+          },
+        ],
+      });
+
+      final repo = HttpWalletRepository(apiClient);
+      final feed = await repo.getWalletFeed();
+
+      expect(feed.totalEarned, 19.0);
+      expect(feed.transactions.length, 1);
+      final tx = feed.transactions.first;
+      expect(tx.id, 'ORD-20261220-B2E8DA');
+      expect(tx.title, 'Abdul Kalam');
+      expect(tx.amount, '+₹19.00');
+      expect(tx.status, 'Confirmed');
+      expect(tx.invoiceOrderId, 1162);
+      expect(tx.isSellerInvoice, isTrue);
+    });
+
+    test('parses live Seller/Invoice sellerTotalAmount, status, and PascalCase Revenue',
+        () async {
+      apiClient.setAuthToken('jwt_seller_live');
+
+      adapter.on(ApiEndpoints.sellerRevenue, body: {
+        'statusCode': 200,
+        'data': {
+          'TotalTransactions': 0,
+          'TotalSalesTransactions': 0,
+          'TotalRentalTransactions': 0,
+          'RevenueBeforeGST': 0.0,
+          'GSTAmount': 0.0,
+          'TotalRevenue': 0.0,
+        },
+      });
+      adapter.on(ApiEndpoints.sellerInvoices, body: {
+        'statusCode': 200,
+        'data': [
+          {
+            'invoiceNo': 'INV-ORD-20261208-8A6278',
+            'orderId': 1127,
+            'orderNo': 'ORD-20261208-8A6278',
+            'invoiceDate': '2026-12-08T22:38:04.74',
+            'buyerName': 'Ankit kumar',
+            'sellerSubTotal': 399.00,
+            'sellerGSTAmount': 0.00,
+            'sellerDiscountAmount': 0.00,
+            'sellerTotalAmount': 399.00,
+            'paymentMode': 'Online',
+            'paymentStatus': 'Pending',
+            'orderStatus': 'Pending Payment',
+          },
+        ],
+      });
+
+      final repo = HttpWalletRepository(apiClient);
+      final feed = await repo.getWalletFeed();
+
+      expect(feed.transactions.length, 1);
+      final tx = feed.transactions.first;
+      expect(tx.id, 'ORD-20261208-8A6278');
+      expect(tx.title, 'Invoice INV-ORD-20261208-8A6278');
+      expect(tx.amount, '₹399.00');
+      expect(tx.status, 'Pending Payment');
+      expect(tx.type, TransactionType.processing);
+      expect(tx.invoiceOrderId, 1127);
+      expect(tx.isSellerInvoice, isTrue);
+      expect(feed.totalEarned, 0.0);
+      expect(feed.pendingPayouts, 399.0);
+    });
+
+    test('parses PascalCase TotalRevenue from SellerReport/Revenue', () async {
+      apiClient.setAuthToken('jwt_seller_rev');
+
+      adapter.on(ApiEndpoints.sellerRevenue, body: {
+        'statusCode': 200,
+        'data': {
+          'TotalTransactions': 3,
+          'RevenueBeforeGST': 1000.0,
+          'GSTAmount': 180.0,
+          'TotalRevenue': 1180.0,
+        },
+      });
+
+      final repo = HttpWalletRepository(apiClient);
+      final feed = await repo.getWalletFeed();
+
+      expect(feed.totalEarned, 1180.0);
+      expect(feed.availableBalance, 1180.0);
     });
 
     test('handles 403 Forbidden on SellerReport for Reader accounts gracefully',

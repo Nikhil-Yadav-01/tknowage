@@ -113,32 +113,28 @@ class AddressDto {
   }
 
   SavedAddress toDomain({String distance = 'Distance unavailable'}) {
-    final parts = <String>[
-      if ((addressLine1?.trim() ?? '').isNotEmpty) addressLine1!.trim(),
-      if ((addressLine2?.trim() ?? '').isNotEmpty) addressLine2!.trim(),
-      if ((city?.trim() ?? '').isNotEmpty) city!.trim(),
-      if ((state?.trim() ?? '').isNotEmpty) state!.trim(),
-      if ((postalCode?.trim() ?? '').isNotEmpty) postalCode!.trim(),
-      if ((country?.trim() ?? '').isNotEmpty) country!.trim(),
-    ];
     final cleanFull = fullAddress?.trim() ?? '';
-    final primary = (addressLine1?.trim() ?? '').isNotEmpty
-        ? addressLine1!.trim()
-        : ((city?.trim() ?? '').isNotEmpty
-            ? city!.trim()
-            : (cleanFull.isNotEmpty ? cleanFull : 'Saved Address'));
+    final cleanLine1 = addressLine1?.trim() ?? '';
+    final primary = cleanLine1.isNotEmpty
+        ? cleanLine1
+        : (cleanFull.isNotEmpty
+            ? cleanFull
+            : ((city?.trim() ?? '').isNotEmpty
+                ? city!.trim()
+                : 'Saved Address'));
+    final resolvedLine1 = cleanLine1.isNotEmpty
+        ? cleanLine1
+        : (cleanFull.isNotEmpty ? cleanFull : null);
 
     return SavedAddress(
       id: id?.toString() ?? '',
       addressUuid: addressUuid,
       title: primary,
-      address: cleanFull.isNotEmpty
-          ? cleanFull
-          : (parts.isNotEmpty ? parts.join(', ') : primary),
+      address: cleanFull.isNotEmpty ? cleanFull : primary,
       distance: distance,
       type: AddressType.other,
       isDefault: isDefault,
-      addressLine1: addressLine1,
+      addressLine1: resolvedLine1,
       addressLine2: addressLine2,
       city: city,
       state: state,

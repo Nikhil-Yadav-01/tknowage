@@ -599,7 +599,13 @@ class GoRouterNavigationService implements AppNavigationService {
 
   // Rentals, Orders & Returns Routes
   @override
-  void toMyOrders(BuildContext context) => push(context, AppRoutes.myOrders);
+  void toMyOrders(BuildContext context, {bool replace = false}) {
+    if (replace) {
+      _replaceRootWith(context, AppRoutes.myOrders);
+      return;
+    }
+    push(context, AppRoutes.myOrders);
+  }
 
   @override
   void toRentalHistory(BuildContext context) => push(context, AppRoutes.rentalHistory);

@@ -54,7 +54,14 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
     final filters =
         asyncFeed.valueOrNull?.filters ?? UserOrdersFeedData.defaultFilters;
 
-    return FullPageShell(
+    final canPop = AppNavigator.canPop(context);
+
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) AppNavigator.toHome(context, clearStack: true);
+      },
+      child: FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
       title: 'My Orders',
       hasOwnScroll: true,
@@ -127,6 +134,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

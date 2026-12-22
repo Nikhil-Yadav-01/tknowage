@@ -265,6 +265,8 @@ class HttpWalletRepository implements WalletRepository {
             amount: '$sign${AppFormatters.rupeeSymbol}${amountAbs.toStringAsFixed(2)}',
             type: type,
             category: category,
+            invoiceOrderId: dto.orderId,
+            isSellerInvoice: dto.orderId != null,
           ),
         );
       });
@@ -282,17 +284,30 @@ class HttpWalletRepository implements WalletRepository {
         final label = inv.invoiceNo?.isNotEmpty == true
             ? 'Invoice ${inv.invoiceNo}'
             : 'Order #${inv.orderId}';
+        final rawStatus = (inv.orderStatus?.trim().isNotEmpty == true
+                ? inv.orderStatus
+                : inv.paymentStatus)
+            ?.trim() ??
+            '';
+        final type = _resolveTransactionType(rawStatus, null);
+        final statusLabel = rawStatus.isNotEmpty
+            ? rawStatus
+            : (type == TransactionType.processing ? 'Processing' : 'Completed');
+        final prefix = type == TransactionType.credit ? '+' : '';
 
         return _DatedCredit(
           date: inv.invoiceDate,
           amount: amountAbs,
           item: WalletTransactionItem(
-            id: 'inv_${inv.orderId}_$index',
+            id: inv.orderNo?.trim().isNotEmpty == true
+                ? inv.orderNo!.trim()
+                : 'inv_${inv.orderId}_$index',
             title: label,
             date: _formatDate(inv.invoiceDate),
-            status: 'Completed',
-            amount: '+${AppFormatters.rupeeSymbol}${amountAbs.toStringAsFixed(2)}',
-            type: TransactionType.credit,
+            status: statusLabel,
+            amount:
+                '$prefix${AppFormatters.rupeeSymbol}${amountAbs.toStringAsFixed(2)}',
+            type: type,
             category: TransactionCategory.other,
             invoiceOrderId: inv.orderId > 0 ? inv.orderId : null,
             isSellerInvoice: true,

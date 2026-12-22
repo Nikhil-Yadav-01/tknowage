@@ -124,4 +124,51 @@ void main() {
     expect(spy.lastUpdate!.coverImage, '/images/books/dune.jpg');
     expect(spy.lastUpdate!.description, 'First hardcover printing');
   });
+
+  testWidgets('requires non-empty description before saving edits',
+      (tester) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final spy = _SpyEditRepository();
+    const book = ListedBook(
+      listingId: 42,
+      title: 'Dune',
+      location: 'Lucknow',
+      status: 'Available',
+      earned: '₹500',
+      imageUrl: 'https://api.tknowage.in/images/books/dune.jpg',
+      type: ListingStatus.available,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWith(_VerifiedAuthNotifier.new),
+          myBooksRepositoryProvider.overrideWithValue(spy),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const EditListingScreen(book: book),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Description & Notes *'), findsOneWidget);
+    expect(find.text('Description & Notes (Optional)'), findsNothing);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Description & Notes *'),
+      '   ',
+    );
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Description cannot be empty.'), findsOneWidget);
+    expect(spy.lastUpdate, isNull);
+  });
 }

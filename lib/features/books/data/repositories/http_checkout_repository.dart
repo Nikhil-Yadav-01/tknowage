@@ -5,6 +5,7 @@ import '../../../auth/domain/models/auth_user.dart';
 import '../../../wallet/data/dto/order_payment_dtos.dart';
 import '../../domain/models/checkout_coupon.dart';
 import '../../domain/models/checkout_order.dart';
+import '../../domain/models/checkout_preview_summary.dart';
 import '../../domain/repositories/checkout_repository.dart';
 import '../dto/book_dtos.dart';
 
@@ -45,6 +46,49 @@ class HttpCheckoutRepository implements CheckoutRepository {
         401,
       );
     }
+  }
+
+  @override
+  Future<CheckoutPreviewSummary> getCheckoutPreview({
+    required String addressId,
+  }) async {
+    _requireAuthenticatedUser();
+    final cleanAddressId = addressId.trim();
+    if (!_uuidRegex.hasMatch(cleanAddressId)) {
+      throw const ValidationFailure(
+        'Please select a valid delivery address.',
+      );
+    }
+
+    final result = await _apiClient.post<Map<String, dynamic>>(
+      endpoint: ApiEndpoints.orderCheckout,
+      queryParameters: {'addressId': cleanAddressId},
+      unwrapData: false,
+      parser: (data) =>
+          data is Map<String, dynamic> ? data : <String, dynamic>{},
+    );
+
+    final raw = result.fold(
+      onSuccess: (map) => map,
+      onFailure: (message, ex) => throw AppFailure.fromResult(message, ex),
+    );
+
+    final summaryList = raw['summary'];
+    if (summaryList is List &&
+        summaryList.isNotEmpty &&
+        summaryList.first is Map<String, dynamic>) {
+      return CheckoutPreviewSummary.fromJson(
+        summaryList.first as Map<String, dynamic>,
+      );
+    }
+    if (summaryList is Map<String, dynamic>) {
+      return CheckoutPreviewSummary.fromJson(summaryList);
+    }
+
+    throw const ServerFailure(
+      'Unable to calculate checkout charges right now.',
+      500,
+    );
   }
 
   @override

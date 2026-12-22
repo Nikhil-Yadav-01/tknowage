@@ -14,7 +14,6 @@ class AddressFormSheet extends StatefulWidget {
 
 class _AddressFormSheetState extends State<AddressFormSheet> {
   late final TextEditingController _line1Controller;
-  late final TextEditingController _line2Controller;
   late final TextEditingController _cityController;
   late final TextEditingController _stateController;
   late final TextEditingController _postalCodeController;
@@ -31,8 +30,6 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
           ? existing!.addressLine1
           : (existing?.address ?? ''),
     );
-    _line2Controller =
-        TextEditingController(text: existing?.addressLine2 ?? '');
     _cityController = TextEditingController(text: existing?.city ?? '');
     _stateController = TextEditingController(text: existing?.state ?? '');
     _postalCodeController =
@@ -48,7 +45,6 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
   @override
   void dispose() {
     _line1Controller.dispose();
-    _line2Controller.dispose();
     _cityController.dispose();
     _stateController.dispose();
     _postalCodeController.dispose();
@@ -86,24 +82,21 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     final line1 = _line1Controller.text.trim();
-    final line2 = _line2Controller.text.trim();
     final city = _cityController.text.trim();
     final stateName = _stateController.text.trim();
     final postalCode = _postalCodeController.text.trim();
     final country = _countryController.text.trim();
-    final formatted = [line1, line2, city, stateName, postalCode, country]
-        .where((part) => part.isNotEmpty)
-        .join(', ');
     final existing = widget.address;
     widget.onSave(
       SavedAddress(
         id: existing?.id ?? '',
+        addressUuid: existing?.addressUuid,
         title: line1,
-        address: formatted,
+        address: line1,
         distance: existing?.distance ?? 'Distance unavailable',
         isDefault: _isDefault,
         addressLine1: line1,
-        addressLine2: line2,
+        addressLine2: '',
         city: city.isNotEmpty ? city : null,
         state: stateName.isNotEmpty ? stateName : null,
         postalCode: postalCode.isNotEmpty ? postalCode : null,
@@ -164,13 +157,6 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
                     validator: (v) => v == null || v.trim().isEmpty
                         ? 'Enter street, flat, or house details'
                         : null,
-                  ),
-                  const SizedBox(height: 12),
-                  _buildField(
-                    controller: _line2Controller,
-                    label: 'Address Line 2 (Optional)',
-                    icon: Icons.apartment_outlined,
-                    colors: colors,
                   ),
                   const SizedBox(height: 12),
                   Row(

@@ -235,7 +235,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
         language: language.isNotEmpty ? language : null,
         edition: edition.isNotEmpty ? edition : null,
         coverImage: coverUrl,
-        description: description.isNotEmpty ? description : null,
+        description: description,
         price: activeType.allowsSale ? price : 0.0,
         rentPerDay: activeType.allowsRent ? rentPerDay : null,
         listingType: activeType.id,

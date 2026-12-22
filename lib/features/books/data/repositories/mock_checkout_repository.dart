@@ -4,6 +4,7 @@ import '../../../../core/constants/mock_scenario.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../domain/models/checkout_coupon.dart';
 import '../../domain/models/checkout_order.dart';
+import '../../domain/models/checkout_preview_summary.dart';
 import '../../domain/repositories/checkout_repository.dart';
 
 export '../../../../core/constants/mock_scenario.dart';
@@ -77,6 +78,23 @@ class MockCheckoutRepository implements CheckoutRepository {
 
     _lastOrder = order;
     return order;
+  }
+
+  @override
+  Future<CheckoutPreviewSummary> getCheckoutPreview({
+    required String addressId,
+  }) async {
+    if (simulatedDelay > Duration.zero) {
+      await Future<void>.delayed(simulatedDelay);
+    }
+    if (shouldThrow || scenario == MockScenario.forceError) {
+      throw const ServerFailure('Unable to load checkout summary.');
+    }
+    return const CheckoutPreviewSummary(
+      subTotal: 0,
+      grandTotal: 0,
+      isFreeDelivery: true,
+    );
   }
 
   @override

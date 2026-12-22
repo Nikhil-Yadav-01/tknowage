@@ -69,17 +69,23 @@ class SavedAddress {
     return address;
   }
 
-  /// Formatted secondary address string excluding duplicate [primaryLine] when structured.
+  /// Formatted secondary location line (`City, State - Postal Code`),
+  /// excluding duplicate street line and hidden addressLine2.
   String get formattedDetails {
-    final parts = <String>[
-      if ((addressLine2?.trim() ?? '').isNotEmpty) addressLine2!.trim(),
+    final locationParts = <String>[
       if ((city?.trim() ?? '').isNotEmpty) city!.trim(),
       if ((state?.trim() ?? '').isNotEmpty) state!.trim(),
-      if ((postalCode?.trim() ?? '').isNotEmpty) postalCode!.trim(),
-      if ((country?.trim() ?? '').isNotEmpty) country!.trim(),
     ];
-    if (parts.isNotEmpty) return parts.join(', ');
-    return address;
+    final pin = postalCode?.trim() ?? '';
+    final cityState = locationParts.join(', ');
+    if (cityState.isNotEmpty && pin.isNotEmpty) {
+      return '$cityState - $pin';
+    }
+    if (cityState.isNotEmpty) return cityState;
+    if (pin.isNotEmpty) return pin;
+    final cleanCountry = country?.trim() ?? '';
+    if (cleanCountry.isNotEmpty) return cleanCountry;
+    return '';
   }
 
   bool get hasCoordinates =>

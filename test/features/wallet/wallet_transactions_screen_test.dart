@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tknowage/core/theme/app_theme.dart';
@@ -94,6 +95,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('TXN-101'), findsOneWidget);
       expect(find.text('Book Rental'), findsOneWidget);
+    });
+
+    testWidgets('renders long reference ID, Download Invoice, and copy button on compact viewport',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      String? copiedText;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map?)?['text']?.toString();
+        }
+        return null;
+      });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      final repo = _DelayedTxRepo();
+      await tester.pumpWidget(_buildApp(repo));
+      repo.completer.complete(
+        const WalletFeedData(
+          availableBalance: 19,
+          pendingPayouts: 0,
+          totalEarned: 19,
+          transactions: [
+            WalletTransactionItem(
+              id: 'ORD-20261220-B2E8DA',
+              title: 'Abdul Kalam',
+              date: '20 Dec 2026',
+              status: 'Confirmed',
+              amount: '+₹19.00',
+              type: TransactionType.credit,
+              category: TransactionCategory.other,
+              invoiceOrderId: 1162,
+              isSellerInvoice: true,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Abdul Kalam'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('ORD-20261220-B2E8DA'), findsOneWidget);
+      expect(find.text('Download Invoice'), findsOneWidget);
+      expect(find.byTooltip('Copy reference ID'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Copy reference ID'));
+      await tester.pumpAndSettle();
+      expect(copiedText, 'ORD-20261220-B2E8DA');
+      expect(find.byTooltip('Copied'), findsOneWidget);
+
+      // Flush the 2s reset timer cleanly.
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('shows EmptyView when no transactions match search',

@@ -116,7 +116,7 @@ abstract class AppNavigationService {
   });
 
   // Rentals, Orders & Returns Routes
-  void toMyOrders(BuildContext context);
+  void toMyOrders(BuildContext context, {bool replace = false});
   void toRentalHistory(BuildContext context);
   void toActiveRentalDetails(
     BuildContext context, {

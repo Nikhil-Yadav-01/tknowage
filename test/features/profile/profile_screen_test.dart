@@ -100,7 +100,7 @@ class _TestProfileNavigationService extends Fake
   }
 
   @override
-  void toMyOrders(BuildContext context) {
+  void toMyOrders(BuildContext context, {bool replace = false}) {
     toMyOrdersCalls++;
   }
 

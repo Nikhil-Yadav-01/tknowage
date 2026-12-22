@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/utils/context_extensions.dart';
-import '../../../../shared/presentation/components/app_choice_chip.dart';
 import '../../../address/domain/models/saved_address.dart';
 
-/// Interactive address selector for [BookCheckoutScreen] allowing users to quickly pick
-/// from their saved addresses or add a new address.
+/// Vertical selectable radio address cards for [BookCheckoutScreen].
+/// Allows selecting an existing saved address or adding a new one (no edit).
 class CheckoutAddressSelector extends StatelessWidget {
   final List<SavedAddress> addresses;
   final SavedAddress? selectedAddress;
@@ -25,21 +25,28 @@ class CheckoutAddressSelector extends StatelessWidget {
 
     if (addresses.isEmpty) {
       return Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
         decoration: BoxDecoration(
           color: colors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: colors.outlineVariant.withAlpha(80)),
         ),
         child: Row(
           children: [
-            Icon(Icons.location_off_outlined, color: colors.onSurfaceVariant, size: 20),
-            const SizedBox(width: 10),
+            Icon(
+              Icons.location_off_outlined,
+              color: colors.onSurfaceVariant,
+              size: 22,
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'No saved addresses yet',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
             TextButton.icon(
@@ -57,16 +64,16 @@ class CheckoutAddressSelector extends StatelessWidget {
     }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Saved Addresses',
+              'Select Delivery Address',
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
                 color: colors.onSurface,
               ),
             ),
@@ -82,36 +89,129 @@ class CheckoutAddressSelector extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        for (int i = 0; i < addresses.length; i++) ...[
+          _AddressOptionCard(
+            address: addresses[i],
+            selected: selectedAddress?.id == addresses[i].id,
+            onTap: () => onAddressSelected(addresses[i]),
+          ),
+          if (i < addresses.length - 1) const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+}
+
+class _AddressOptionCard extends StatelessWidget {
+  final SavedAddress address;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _AddressOptionCard({
+    required this.address,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final heading = address.primaryLine;
+    final details = address.formattedDetails;
+    final showDetails = details.isNotEmpty && details != heading;
+
+    return Material(
+      color: selected
+          ? colors.primary.withValues(alpha: 0.08)
+          : colors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? colors.primary
+                  : colors.outlineVariant.withAlpha(80),
+              width: selected ? 1.6 : 1,
+            ),
+          ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final addr in addresses) ...[
-                AppChoiceChip(
-                  icon: Icon(
-                    Icons.location_on_outlined,
-                    size: 16,
-                    color: selectedAddress?.id == addr.id
-                        ? colors.onPrimary
-                        : colors.primary,
-                  ),
-                  label: addr.isDefault
-                      ? '${addr.primaryLine} (Default)'
-                      : addr.primaryLine,
-                  selected: selectedAddress?.id == addr.id,
-                  onSelected: (selected) {
-                    if (selected) {
-                      onAddressSelected(addr);
-                    }
-                  },
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  color: selected ? colors.primary : colors.onSurfaceVariant,
+                  size: 21,
                 ),
-                const SizedBox(width: 8),
-              ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            heading,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                        ),
+                        if (address.isDefault) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.primary.withAlpha(26),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              'Default',
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (showDetails) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        details,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: colors.onSurfaceVariant,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-      ],
+      ),
     );
   }
 }

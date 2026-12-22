@@ -152,9 +152,15 @@ class ListingMetadataSection extends StatelessWidget {
             controller: descriptionController,
             maxLines: 3,
             decoration: const InputDecoration(
-              labelText: 'Description & Notes (Optional)',
+              labelText: 'Description & Notes *',
               hintText: 'Edition highlights, markings, or condition notes...',
             ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Description cannot be empty.';
+              }
+              return null;
+            },
           ),
         ],
       ),

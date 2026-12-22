@@ -1,5 +1,6 @@
 import '../models/checkout_coupon.dart';
 import '../models/checkout_order.dart';
+import '../models/checkout_preview_summary.dart';
 
 abstract class CheckoutRepository {
   /// Places an order with user details, saved [addressId] (UUID),
@@ -17,6 +18,12 @@ abstract class CheckoutRepository {
     String? remarks,
     String paymentMethod = 'Razorpay',
     String? paymentId,
+  });
+
+  /// Fetches the server-calculated checkout summary (delivery, fees, GST,
+  /// security deposit, grand total) for [addressId].
+  Future<CheckoutPreviewSummary> getCheckoutPreview({
+    required String addressId,
   });
 
   /// Fetches available promotional coupons from `/api/Coupon`.

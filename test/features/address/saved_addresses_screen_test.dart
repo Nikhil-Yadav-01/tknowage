@@ -259,6 +259,7 @@ void main() {
 
       expect(find.byType(AddressFormSheet), findsOneWidget);
       expect(find.text('Edit Address'), findsOneWidget);
+      expect(find.text('Address Line 2 (Optional)'), findsNothing);
 
       final saveChangesBtn = find.text('Save Changes');
       await tester.tap(saveChangesBtn);

@@ -9,10 +9,14 @@ import 'package:tknowage/features/books/presentation/order_success_screen.dart';
 
 class _SpyOrderSuccessNav extends Fake implements AppNavigationService {
   int toMyOrdersCalls = 0;
+  bool lastMyOrdersReplace = false;
   int toHomeClearStackCalls = 0;
 
   @override
-  void toMyOrders(BuildContext context) => toMyOrdersCalls++;
+  void toMyOrders(BuildContext context, {bool replace = false}) {
+    toMyOrdersCalls++;
+    lastMyOrdersReplace = replace;
+  }
 
   @override
   void toHome(BuildContext context, {bool clearStack = false}) {
@@ -60,18 +64,20 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 200));
 
+        expect(find.text('Order Confirmed'), findsNothing);
         expect(find.text('Order Confirmed!'), findsOneWidget);
-        expect(find.text('Download Invoice'), findsOneWidget);
+        expect(find.text('Download Invoice'), findsNothing);
         expect(find.text('ORD-2026-8801'), findsOneWidget);
         expect(find.text('Razorpay'), findsOneWidget);
         expect(find.text('pay_rzp_live_999'), findsOneWidget);
         expect(find.text('Total Paid'), findsOneWidget);
         expect(find.text('₹499'), findsOneWidget);
 
-        await tester.ensureVisible(find.text('My Rentals & Orders'));
-        await tester.tap(find.text('My Rentals & Orders'));
+        await tester.ensureVisible(find.text('My Orders'));
+        await tester.tap(find.text('My Orders'));
         await tester.pump();
         expect(spyNav.toMyOrdersCalls, 1);
+        expect(spyNav.lastMyOrdersReplace, isTrue);
 
         await tester.ensureVisible(find.text('Back to Home'));
         await tester.tap(find.text('Back to Home'));
@@ -117,7 +123,7 @@ void main() {
         expect(find.text('Cash on Delivery'), findsOneWidget);
         expect(find.text('Total Payable'), findsOneWidget);
         expect(find.text('Razorpay Payment ID'), findsNothing);
-        expect(find.text('Download Invoice'), findsOneWidget);
+        expect(find.text('Download Invoice'), findsNothing);
 
         await tester.pumpWidget(
           ProviderScope(
@@ -129,8 +135,9 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 200));
 
+        expect(find.text('Order Confirmed'), findsNothing);
         expect(find.text('Order Confirmed!'), findsOneWidget);
-        expect(find.text('My Rentals & Orders'), findsOneWidget);
+        expect(find.text('My Orders'), findsOneWidget);
         expect(find.text('Back to Home'), findsOneWidget);
       },
     );

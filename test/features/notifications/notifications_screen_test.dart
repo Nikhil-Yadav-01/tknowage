@@ -96,7 +96,8 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('filters two rows, marks read & navigates on tap, and marks all read',
+    testWidgets(
+        'hides status/category rows and swipe-to-delete, updates search hint, marks read & navigates on tap, and marks all read',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1200);
       tester.view.devicePixelRatio = 1.0;
@@ -115,28 +116,18 @@ void main() {
 
       expect(find.byType(NotificationsHeader), findsOneWidget);
       expect(find.byType(NotificationCard), findsNWidgets(6));
-
-      // Row 1 status filter -> Unread (3)
-      await tester.tap(find.text('Unread (3)'));
-      await tester.pumpAndSettle();
-      expect(find.byType(NotificationCard), findsNWidgets(3));
-
-      // Row 2 category filter -> Wallet (1)
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Wallet'));
-      await tester.pumpAndSettle();
-      expect(find.byType(NotificationCard), findsNWidgets(1));
-      expect(find.text('Payout credited to wallet'), findsOneWidget);
+      expect(find.text('Search recent notifications...'), findsOneWidget);
+      expect(find.text('Unread (3)'), findsNothing);
+      expect(find.text('All Categories'), findsNothing);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.byType(Dismissible), findsNothing);
 
       // Tap card -> marks read and navigates to Wallet
       await tester.tap(find.text('Payout credited to wallet'));
       await tester.pumpAndSettle();
       expect(testNav.toWalletCalls, 1);
 
-      // Switch back to All & All Categories, then tap Mark all read
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All Categories'));
-      await tester.pumpAndSettle();
-
+      // Mark all read clears the action button
       await tester.tap(find.text('Mark all read'));
       await tester.pumpAndSettle();
       expect(find.text('Mark all read'), findsNothing);

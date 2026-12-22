@@ -134,7 +134,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('renders full cart content with items and order summary',
+    testWidgets('renders full cart content with items and no order summary card',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
@@ -146,8 +146,9 @@ void main() {
 
       expect(find.text('Review Your Books'), findsOneWidget);
       expect(find.text('Atomic Habits'), findsOneWidget);
-      expect(find.text('Order Summary'), findsOneWidget);
-      expect(find.text('Proceed to Checkout (₹105)'), findsOneWidget);
+      expect(find.text('Order Summary'), findsNothing);
+      expect(find.text('FREE'), findsNothing);
+      expect(find.text('Proceed to Checkout'), findsOneWidget);
     });
 
     testWidgets('tapping increment button updates quantity', (tester) async {
@@ -179,13 +180,13 @@ void main() {
 
       expect(find.text('Rental Days:'), findsOneWidget);
       expect(find.text('Rental • 7 days'), findsOneWidget);
-      expect(find.text('Proceed to Checkout (₹105)'), findsOneWidget);
+      expect(find.text('₹105'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(ChoiceChip, '14d'));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('Rental • 14 days'), findsOneWidget);
-      expect(find.text('Proceed to Checkout (₹210)'), findsOneWidget);
+      expect(find.text('₹210'), findsOneWidget);
     });
 
     testWidgets('tapping remove button removes item and shows snackbar',

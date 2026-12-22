@@ -205,7 +205,7 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
         stock: _stock,
         coverImage: (coverUrl != null && coverUrl.isNotEmpty) ? coverUrl : null,
         images: galleryUrls,
-        description: description.isNotEmpty ? description : null,
+        description: description,
       );
 
       final error = await ref
@@ -319,10 +319,16 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
                           controller: _descriptionController,
                           maxLines: 4,
                           decoration: const InputDecoration(
-                            labelText: 'Description & Notes (Optional)',
+                            labelText: 'Description & Notes *',
                             hintText:
                                 'Update condition details or edition notes...',
                           ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Description cannot be empty.';
+                            }
+                            return null;
+                          },
                         ),
                       ),
                     ],

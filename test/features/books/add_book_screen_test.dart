@@ -66,6 +66,7 @@ void main() {
       expect(find.text('List a Book for Readers'), findsOneWidget);
       expect(find.text('Book Title *'), findsOneWidget);
       expect(find.text('Author Name *'), findsOneWidget);
+      expect(find.text('Description & Notes *'), findsOneWidget);
       expect(find.text('ISBN (Optional)'), findsOneWidget);
       expect(find.text('Edition (Optional)'), findsOneWidget);
       expect(find.text('Translator Name (Optional)'), findsOneWidget);
@@ -94,6 +95,7 @@ void main() {
 
       expect(find.text('Please enter book title'), findsOneWidget);
       expect(find.text('Please enter author name'), findsOneWidget);
+      expect(find.text('Description cannot be empty.'), findsOneWidget);
     });
 
     testWidgets('toggles stock stepper quantity up and down', (tester) async {
@@ -137,6 +139,10 @@ void main() {
         'Robert C. Martin',
       );
       await tester.enterText(
+        find.widgetWithText(TextFormField, 'Description & Notes *'),
+        'Clean hardcover copy with minor shelf wear.',
+      );
+      await tester.enterText(
         find.widgetWithText(TextFormField, 'Sale Price (₹) *'),
         '499',
       );
@@ -152,6 +158,10 @@ void main() {
       expect(spyRepo.lastRequest, isNotNull);
       expect(spyRepo.lastRequest!.title, 'Clean Code');
       expect(spyRepo.lastRequest!.author, 'Robert C. Martin');
+      expect(
+        spyRepo.lastRequest!.description,
+        'Clean hardcover copy with minor shelf wear.',
+      );
       expect(spyRepo.lastRequest!.price, 499.0);
       expect(spyRepo.lastRequest!.rentPerDay, 20.0);
 
@@ -186,6 +196,10 @@ void main() {
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Author Name *'),
         'Public Domain',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Description & Notes *'),
+        'Complete classic collection in good condition.',
       );
 
       await tester.tap(find.text('Publish Listing'));

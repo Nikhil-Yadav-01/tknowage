@@ -34,16 +34,12 @@ class CreateOrderResponseDto {
   });
 
   factory CreateOrderResponseDto.fromJson(Map<String, dynamic> json) {
-    final rawOrderNo =
-        json['orderNo'] ?? json['orderNumber'] ?? json['orderId'] ?? '';
-    final rawId = json['orderId'] ?? json['id'];
-    final parsedId = _parseInt(rawId, fallback: 0);
+    final parsedId = _parseInt(json['orderId']);
+    final payableAmountPaise = _parseDouble(json['payableAmount']);
     return CreateOrderResponseDto(
       numericOrderId: parsedId > 0 ? parsedId : null,
-      orderNo: rawOrderNo.toString().trim(),
-      totalAmount: _parseDouble(
-        json['totalAmount'] ?? json['payableAmount'] ?? json['amount'],
-      ),
+      orderNo: (json['orderNo'] ?? '').toString().trim(),
+      totalAmount: payableAmountPaise / 100.0,
     );
   }
 }
@@ -72,18 +68,11 @@ class RazorpayOrderResponseDto {
   });
 
   factory RazorpayOrderResponseDto.fromJson(Map<String, dynamic> json) {
-    final rawKey = json['keyId'] ??
-        json['key'] ??
-        json['razorpayKey'] ??
-        json['razorpayKeyId'];
-    final keyStr = rawKey?.toString().trim() ?? '';
+    final keyStr = (json['razorpayKeyId'] ?? '').toString().trim();
     return RazorpayOrderResponseDto(
-      orderNo: (json['orderNo'] ?? json['orderNumber'] ?? '').toString().trim(),
-      razorpayOrderId:
-          (json['razorpayOrderId'] ?? json['id'] ?? '').toString().trim(),
-      amountInSubunits: _parseInt(
-        json['amount'] ?? json['amountInPaise'] ?? json['amountInSubunits'],
-      ),
+      orderNo: (json['orderNo'] ?? '').toString().trim(),
+      razorpayOrderId: (json['razorpayOrderId'] ?? '').toString().trim(),
+      amountInSubunits: _parseInt(json['amountInPaise']),
       currency: (json['currency'] as String?)?.trim().isNotEmpty == true
           ? json['currency'].toString().trim()
           : 'INR',
@@ -211,25 +200,8 @@ class SellerReportSummaryDto {
 
   factory SellerReportSummaryDto.fromJson(Map<String, dynamic> json) {
     return SellerReportSummaryDto(
-      totalAmount: _parseDouble(
-        json['totalAmount'] ??
-            json['revenue'] ??
-            json['totalRevenue'] ??
-            json['totalEarnings'] ??
-            json['amount'],
-      ),
-      pendingAmount: _parseDouble(
-        json['pendingAmount'] ?? json['pendingPayouts'] ?? json['pending'],
-      ),
-      totalCount: _parseInt(
-        json['totalCount'] ?? json['count'] ?? json['ordersCount'],
-      ),
-      fromDate: json['fromDate'] != null
-          ? DateTime.tryParse(json['fromDate'].toString())
-          : null,
-      toDate: json['toDate'] != null
-          ? DateTime.tryParse(json['toDate'].toString())
-          : null,
+      totalAmount: _parseDouble(json['TotalRevenue']),
+      totalCount: _parseInt(json['TotalTransactions']),
     );
   }
 
@@ -241,10 +213,9 @@ class SellerReportSummaryDto {
       for (final row in data) {
         if (row is Map<String, dynamic>) {
           sum += _parseDouble(
-            row['totalAmount'] ??
+            row['TotalAmount'] ??
                 row['sellerTotalAmount'] ??
-                row['amount'] ??
-                row['revenue'],
+                row['TotalRevenue'],
           );
         }
       }
@@ -263,6 +234,7 @@ class SellerReportSummaryDto {
 
 class SellerTransactionDto {
   final String id;
+  final int? orderId;
   final String? orderNo;
   final String title;
   final double amount;
@@ -272,6 +244,7 @@ class SellerTransactionDto {
 
   const SellerTransactionDto({
     required this.id,
+    this.orderId,
     this.orderNo,
     required this.title,
     required this.amount,
@@ -281,52 +254,29 @@ class SellerTransactionDto {
   });
 
   factory SellerTransactionDto.fromJson(Map<String, dynamic> json) {
-    final String? orderNo =
-        (json['orderNo'] ?? json['referenceNo'] ?? json['invoiceNo'])
-            ?.toString();
-    final String rawId = (json['transactionId'] ??
-            json['id'] ??
-            orderNo ??
-            json['orderId'] ??
-            '')
+    final int parsedOrderId = _parseInt(json['OrderId']);
+    final String? orderNo = json['OrderNo']?.toString().trim();
+    final String rawId = (orderNo?.isNotEmpty == true
+            ? orderNo
+            : (json['ScrollNo'] ?? json['OrderItemId'] ?? json['OrderId'] ?? ''))
         .toString();
-    final String rawTitle = (json['title'] ??
-            json['description'] ??
-            json['bookTitle'] ??
-            json['narration'] ??
-            json['remarks'] ??
-            '')
-        .toString()
-        .trim();
+    final String rawTitle = (json['Title'] ?? '').toString().trim();
     final String fallbackTitle = orderNo != null && orderNo.isNotEmpty
         ? 'Order #$orderNo'
         : 'Book Transaction';
-    final dynamic rawDate = json['transactionDate'] ??
-        json['createdAt'] ??
-        json['orderDate'] ??
-        json['date'] ??
-        json['updatedAt'];
+    final dynamic rawDate = json['TransactionDate'];
+    final String orderStatus = (json['OrderStatus'] ?? '').toString().trim();
+    final String paymentStatus = (json['PaymentStatus'] ?? '').toString().trim();
 
     return SellerTransactionDto(
       id: rawId,
+      orderId: parsedOrderId > 0 ? parsedOrderId : null,
       orderNo: orderNo,
       title: rawTitle.isNotEmpty ? rawTitle : fallbackTitle,
-      amount: _parseDouble(
-        json['netAmount'] ??
-            json['amount'] ??
-            json['totalAmount'] ??
-            json['sellerAmount'] ??
-            json['revenue'],
-      ),
+      amount: _parseDouble(json['TotalAmount']),
       date: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
-      status: (json['status'] ?? json['paymentStatus'] ?? json['payoutStatus'])
-              ?.toString() ??
-          '',
-      type: (json['transactionType'] ??
-              json['type'] ??
-              json['orderType'] ??
-              json['category'])
-          ?.toString(),
+      status: orderStatus.isNotEmpty ? orderStatus : paymentStatus,
+      type: json['TransactionType']?.toString(),
     );
   }
 
@@ -338,33 +288,50 @@ class SellerTransactionDto {
 
 class SellerInvoiceDto {
   final int orderId;
+  final String? orderNo;
   final String? invoiceNo;
   final DateTime? invoiceDate;
+  final String? buyerName;
+  final String? paymentMode;
+  final String? paymentStatus;
+  final String? orderStatus;
   final double subtotal;
+  final double discountAmount;
   final double taxAmount;
   final double totalAmount;
   final String? downloadUrl;
 
   const SellerInvoiceDto({
     required this.orderId,
+    this.orderNo,
     this.invoiceNo,
     this.invoiceDate,
+    this.buyerName,
+    this.paymentMode,
+    this.paymentStatus,
+    this.orderStatus,
     this.subtotal = 0.0,
+    this.discountAmount = 0.0,
     this.taxAmount = 0.0,
     this.totalAmount = 0.0,
     this.downloadUrl,
   });
 
   factory SellerInvoiceDto.fromJson(Map<String, dynamic> json) {
-    final dynamic rawDate = json['invoiceDate'] ?? json['createdAt'] ?? json['date'];
+    final dynamic rawDate = json['invoiceDate'];
     return SellerInvoiceDto(
-      orderId: _parseInt(json['orderId'] ?? json['id']),
+      orderId: _parseInt(json['orderId']),
+      orderNo: json['orderNo']?.toString(),
       invoiceNo: json['invoiceNo']?.toString(),
       invoiceDate: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
-      subtotal: _parseDouble(json['subtotal']),
-      taxAmount: _parseDouble(json['taxAmount']),
-      totalAmount: _parseDouble(json['totalAmount'] ?? json['amount']),
-      downloadUrl: json['downloadUrl']?.toString(),
+      buyerName: json['buyerName']?.toString(),
+      paymentMode: json['paymentMode']?.toString(),
+      paymentStatus: json['paymentStatus']?.toString(),
+      orderStatus: json['orderStatus']?.toString(),
+      subtotal: _parseDouble(json['sellerSubTotal']),
+      discountAmount: _parseDouble(json['sellerDiscountAmount']),
+      taxAmount: _parseDouble(json['sellerGSTAmount']),
+      totalAmount: _parseDouble(json['sellerTotalAmount']),
     );
   }
 

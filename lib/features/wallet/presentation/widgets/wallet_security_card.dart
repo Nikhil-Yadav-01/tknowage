@@ -39,7 +39,7 @@ class WalletSecurityCard extends StatelessWidget {
                 Text(
                   'All payments are secured with bank-grade encryption',
                   style: TextStyle(
-                    color: colors.onSurfaceVariant,
+                    color: colors.onSurface,
                     fontSize: 11,
                     height: 1.5,
                   ),

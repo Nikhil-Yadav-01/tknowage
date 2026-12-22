@@ -7,6 +7,11 @@ import 'package:tknowage/features/notifications/data/repositories/notifications_
 import 'package:tknowage/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:tknowage/features/notifications/presentation/providers/notifications_controller.dart';
 
+class _ServerCountMismatchRepository extends MockNotificationsRepository {
+  @override
+  Future<int> getUnreadCount() async => 45;
+}
+
 class FailingNotificationsRepository implements NotificationsRepository {
   @override
   Future<NotificationsFeedData> getNotifications() async {
@@ -126,6 +131,32 @@ void main() {
 
       expect(feed.items.length, 1);
       expect(feed.items.first.title, 'Login to access notifications');
+      expect(container.read(unreadNotificationsCountProvider), 0);
+    });
+
+    test('syncs unread badge from server count even when exceeding loaded items',
+        () async {
+      final container = ProviderContainer(
+        overrides: [
+          notificationsRepositoryProvider.overrideWithValue(
+            _ServerCountMismatchRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(notificationsControllerProvider, (_, _) {});
+      final feed = await container.read(notificationsControllerProvider.future);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(feed.items.length, 6);
+      expect(container.read(unreadNotificationsCountProvider), 45);
+
+      final notifier = container.read(notificationsControllerProvider.notifier);
+      await notifier.markAsRead('notif_01');
+      expect(container.read(unreadNotificationsCountProvider), 44);
+
+      await notifier.markAllAsRead();
       expect(container.read(unreadNotificationsCountProvider), 0);
     });
 

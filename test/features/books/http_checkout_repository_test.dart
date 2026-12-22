@@ -92,6 +92,49 @@ void main() {
       expect(adapter.requests, isEmpty);
     });
 
+    test('getCheckoutPreview parses live Order/Checkout summary breakdown',
+        () async {
+      adapter.on(
+        ApiEndpoints.orderCheckout,
+        body: {
+          'statusCode': 200,
+          'isCheckoutValid': true,
+          'message': 'Checkout preview generated successfully.',
+          'summary': [
+            {
+              'subTotal': 700.00,
+              'gstAmount': 0.00,
+              'platformFee': 0.00,
+              'deliveryCharge': 80.00,
+              'discount': 0.00,
+              'grandTotal': 780.00,
+              'securityMoney': 0.00,
+              'isFreeDelivery': false,
+              'isDeliveryAvailable': true,
+              'deliveryMessage': 'Courier Rs 80',
+            },
+          ],
+        },
+      );
+
+      final preview = await repository.getCheckoutPreview(
+        addressId: 'd6ea6517-4083-4eb4-a5df-28a557e413db',
+      );
+
+      final req = adapter.requests.single;
+      expect(req.path, ApiEndpoints.orderCheckout);
+      expect(
+        req.queryParameters['addressId'],
+        'd6ea6517-4083-4eb4-a5df-28a557e413db',
+      );
+      expect(preview.subTotal, 700.0);
+      expect(preview.deliveryCharge, 80.0);
+      expect(preview.grandTotal, 780.0);
+      expect(preview.isFreeDelivery, isFalse);
+      expect(preview.isDeliveryAvailable, isTrue);
+      expect(preview.deliveryMessage, 'Courier Rs 80');
+    });
+
     test('getAvailableCoupons filters expired promos and preserves valid ones',
         () async {
       adapter.on(
@@ -168,10 +211,10 @@ void main() {
         ApiEndpoints.orderCreate,
         body: {
           'statusCode': 200,
-          'data': {
-            'orderNo': 'ORD-2026-881',
-            'totalAmount': 299.0,
-          },
+          'orderId': 881,
+          'orderNo': 'ORD-2026-881',
+          'payableAmount': 29900.0,
+          'paymentMode': 2,
         },
       );
 
@@ -195,6 +238,9 @@ void main() {
       expect(req.data['couponCode'], 'KARMA100');
       expect(req.data['remarks'], 'Ring bell');
       expect(order.orderId, 'ORD-2026-881');
+      expect(order.numericOrderId, 881);
+      expect(order.total, 299.0);
+      expect(order.formattedTotal, '₹299');
       expect(order.paymentMethod, 'Cash on Delivery');
     });
   });

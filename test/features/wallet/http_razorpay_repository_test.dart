@@ -68,13 +68,14 @@ void main() {
         ApiEndpoints.createRazorpayOrder,
         body: {
           'statusCode': 200,
-          'data': {
-            'orderNo': 'ORD-77',
-            'razorpayOrderId': 'order_rzp_live_1',
-            'amount': 29900,
-            'currency': 'INR',
-            'keyId': 'rzp_live_public',
-          },
+          'message': 'Razorpay order created successfully.',
+          'orderId': 1161,
+          'orderNo': 'ORD-77',
+          'razorpayOrderId': 'order_rzp_live_1',
+          'razorpayKeyId': 'rzp_live_public',
+          'amount': 299.00,
+          'amountInPaise': 29900,
+          'currency': 'INR',
         },
       );
 

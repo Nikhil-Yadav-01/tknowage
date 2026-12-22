@@ -188,6 +188,36 @@ void main() {
       expect(list[1].distance, contains('km away'));
     });
 
+    test('keeps street address as primaryLine for live GET /api/UserAddress/get shape without addressLine1',
+        () async {
+      adapter.on(
+        ApiEndpoints.addressGet,
+        body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'id': 4115,
+              'addressId': 'a17abb13-f26d-4bf9-99ed-d7a1f804afa1',
+              'address': '29, amar kunj',
+              'city': 'agra4',
+              'state': 'uttar Pradesh',
+              'pincode': '282007',
+              'country': 'india',
+              'latitude': null,
+              'longitude': null,
+              'isDefault': true,
+            },
+          ],
+        },
+      );
+
+      final list = await repository.getSavedAddresses();
+      expect(list.length, 1);
+      expect(list.first.primaryLine, '29, amar kunj');
+      expect(list.first.formattedDetails, 'agra4, uttar Pradesh - 282007');
+      expect(list.first.addressUuid, 'a17abb13-f26d-4bf9-99ed-d7a1f804afa1');
+    });
+
     test('getSavedAddresses returns empty list on 404 no addresses found',
         () async {
       adapter.onError(

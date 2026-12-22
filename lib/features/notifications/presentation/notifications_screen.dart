@@ -57,7 +57,7 @@ class NotificationsScreen extends ConsumerWidget {
     final mutedDismissed = ref.watch(notificationsMutedNoticeDismissedProvider);
 
     final feed = asyncFeed.valueOrNull;
-    final unreadCount = feed?.unreadCount ?? 0;
+    final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
     return FullPageShell(
       backgroundColor: context.theme.scaffoldBackgroundColor,
@@ -92,6 +92,8 @@ class NotificationsScreen extends ConsumerWidget {
                   selectedCategory: feed?.selectedCategory,
                   onCategorySelected: controller.setCategoryFilter,
                   unreadCount: unreadCount,
+                  showStatusFilters: false,
+                  showCategories: false,
                 ),
                 Expanded(
                   child: AsyncStateView<NotificationsFeedData>(
@@ -127,8 +129,6 @@ class NotificationsScreen extends ConsumerWidget {
                                   _navigateToTarget(context, ref, item);
                                 }
                               },
-                              onDelete: () =>
-                                  controller.deleteNotification(item.id),
                             );
                           },
                         ),

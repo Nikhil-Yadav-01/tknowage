@@ -150,9 +150,24 @@ class HttpAddressRepository implements AddressRepository {
     final userCoords = await _resolveDeviceCoordinatesSafely();
     if (parsed != null) {
       final resolved = parsed.id != null
-          ? parsed
+          ? AddressDto(
+              id: parsed.id,
+              addressUuid: parsed.addressUuid ?? address.addressUuid,
+              fullAddress: parsed.fullAddress ?? dto.fullAddress,
+              addressLine1: parsed.addressLine1 ?? dto.addressLine1,
+              addressLine2: parsed.addressLine2 ?? dto.addressLine2,
+              city: parsed.city ?? dto.city,
+              state: parsed.state ?? dto.state,
+              postalCode: parsed.postalCode ?? dto.postalCode,
+              country: parsed.country ?? dto.country,
+              latitude: parsed.latitude ?? dto.latitude,
+              longitude: parsed.longitude ?? dto.longitude,
+              isDefault: parsed.isDefault,
+            )
           : AddressDto(
               id: parsedId,
+              addressUuid: parsed.addressUuid ?? address.addressUuid,
+              fullAddress: parsed.fullAddress ?? dto.fullAddress,
               addressLine1: parsed.addressLine1 ?? dto.addressLine1,
               addressLine2: parsed.addressLine2 ?? dto.addressLine2,
               city: parsed.city ?? dto.city,

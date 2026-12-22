@@ -16,7 +16,6 @@ import '../domain/models/cart_item.dart';
 import 'providers/cart_controller.dart';
 import 'widgets/cart_item_card.dart';
 import 'widgets/cart_loading_skeleton.dart';
-import 'widgets/cart_order_summary_card.dart';
 import 'widgets/cart_stock_banner.dart';
 
 class BookCartScreen extends ConsumerStatefulWidget {
@@ -159,8 +158,7 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
       bottomActionBar: cartState.maybeWhen(
         data: (cart) => cart.isNotEmpty
             ? CustomButton(
-                text:
-                    '${AppStrings.proceedToCheckout} (${cart.formattedTotal})',
+                text: AppStrings.proceedToCheckout,
                 isEnabled: !cart.hasStockIssue,
                 onPressed: cart.hasStockIssue
                     ? null
@@ -259,8 +257,6 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
                   user: authUser,
                   actionLabel: 'proceed to checkout',
                 ),
-              const SizedBox(height: 8),
-              CartOrderSummaryCard(cart: cart),
             ],
           );
         },
