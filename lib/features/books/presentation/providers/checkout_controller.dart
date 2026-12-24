@@ -67,11 +67,11 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
     String? remarks,
   }) async {
     final authUser = ref.read(authSessionProvider).user;
-    if (!VerificationPolicy.canCheckout(authUser)) {
+    if (!VerificationPolicy.canCheckout(authUser, isRental: isRental)) {
       final failure = ValidationFailure(
         VerificationPolicy.restrictionMessageFor(
           authUser,
-          actionLabel: 'complete checkout',
+          actionLabel: isRental ? 'rent a book' : 'complete checkout',
         ),
       );
       state = AsyncError(failure, StackTrace.current);
@@ -193,11 +193,11 @@ class CheckoutController extends AutoDisposeAsyncNotifier<CheckoutOrder?> {
     String? paymentId,
   }) async {
     final authUser = ref.read(authSessionProvider).user;
-    if (!VerificationPolicy.canCheckout(authUser)) {
+    if (!VerificationPolicy.canCheckout(authUser, isRental: isRental)) {
       final failure = ValidationFailure(
         VerificationPolicy.restrictionMessageFor(
           authUser,
-          actionLabel: 'complete checkout',
+          actionLabel: isRental ? 'rent a book' : 'complete checkout',
         ),
       );
       state = AsyncError(failure, StackTrace.current);

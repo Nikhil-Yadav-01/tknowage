@@ -197,11 +197,11 @@ class _BookCheckoutScreenState extends ConsumerState<BookCheckoutScreen> {
 
   Future<void> _handleSubmit() async {
     final authUser = ref.read(authSessionProvider).user;
-    if (!VerificationPolicy.canCheckout(authUser)) {
+    if (!VerificationPolicy.canCheckout(authUser, isRental: widget.isRental)) {
       await showVerificationRequiredDialog(
         context,
         user: authUser,
-        actionLabel: 'complete checkout',
+        actionLabel: widget.isRental ? 'rent a book' : 'complete checkout',
       );
       return;
     }

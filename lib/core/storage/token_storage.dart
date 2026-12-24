@@ -337,6 +337,11 @@ class TokenStorage {
         stored == AuthFlowStage.fullyAuthorized) {
       return derived;
     }
+    if (derived == AuthFlowStage.homeLimited &&
+        stored.index >= AuthFlowStage.authenticated.index &&
+        stored.index <= AuthFlowStage.panVerified.index) {
+      return stored;
+    }
     return stored.index >= derived.index ? stored : derived;
   }
 
@@ -473,13 +478,14 @@ class TokenStorage {
         cachedProgress ??
         VerificationPolicy.effectiveProgress(user);
 
+    final isFullyAuthorized = stage == AuthFlowStage.fullyAuthorized;
     final mergedProgress = baseProgress.copyWith(
       isPhoneVerified: baseProgress.isPhoneVerified ||
           (cachedProgress?.isPhoneVerified ?? false) ||
-          stage.isPhoneOtpVerified,
+          isFullyAuthorized,
       isAadhaarCompleted: baseProgress.isAadhaarCompleted ||
           (cachedProgress?.isAadhaarCompleted ?? false) ||
-          stage.isAadhaarVerified,
+          isFullyAuthorized,
       isPanCompleted: baseProgress.isPanCompleted ||
           (cachedProgress?.isPanCompleted ?? false),
       isPanSkipped: baseProgress.isPanSkipped ||

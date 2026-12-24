@@ -120,7 +120,7 @@ void main() {
       );
     });
 
-    test('placeOrder throws ValidationFailure when user KYC is pending approval', () async {
+    test('placeOrder throws ValidationFailure for rental when user KYC is pending approval', () async {
       final container = ProviderContainer(
         overrides: [
           authSessionProvider.overrideWith(_TestPendingSessionNotifier.new),
@@ -141,6 +141,29 @@ void main() {
         ),
         throwsA(isA<ValidationFailure>()),
       );
+    });
+
+    test('placeOrder succeeds for buy order when user KYC is pending approval', () async {
+      final container = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith(_TestPendingSessionNotifier.new),
+          checkoutRepositoryProvider.overrideWithValue(MockCheckoutRepository()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(checkoutControllerProvider.notifier);
+      final order = await notifier.placeOrder(
+        bookTitle: 'Atomic Habits',
+        total: 299.0,
+        isRental: false,
+        fullName: 'Jane Doe',
+        mobile: '9876543210',
+        deliveryAddress: '123 Baker St',
+      );
+
+      expect(order.bookTitle, 'Atomic Habits');
+      expect(order.isRental, isFalse);
     });
 
     test('submitFullCheckout completes Cash on Delivery without Razorpay gateway',

@@ -188,7 +188,7 @@ class HttpRentalsRepository implements RentalsRepository {
 
     final user = _readCurrentUser?.call();
     final verifiedName = user != null && user.name.trim().isNotEmpty
-        ? (VerificationPolicy.canCheckout(user)
+        ? (VerificationPolicy.evaluateVerifiedActionGate(user) == null
             ? '${user.name.trim()} (Verified)'
             : user.name.trim())
         : 'Verified Reader';

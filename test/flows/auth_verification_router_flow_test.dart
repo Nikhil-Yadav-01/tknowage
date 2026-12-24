@@ -22,7 +22,6 @@ import 'package:tknowage/features/books/data/repositories/mock_cart_repository.d
 import 'package:tknowage/features/books/data/repositories/mock_my_books_repository.dart';
 import 'package:tknowage/features/books/data/repositories/my_books_repository_provider.dart';
 import 'package:tknowage/features/books/presentation/add_book_screen.dart';
-import 'package:tknowage/features/books/presentation/book_cart_screen.dart';
 import 'package:tknowage/features/books/presentation/book_checkout_screen.dart';
 import 'package:tknowage/features/books/presentation/my_books_screen.dart';
 import 'package:tknowage/features/auth/presentation/otp_verification_screen.dart';
@@ -195,7 +194,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
-  testWidgets('Authenticated user must complete OTP and Aadhaar KYC before reaching /home',
+  testWidgets('Authenticated user reaches /home freely without forced OTP/Aadhaar/PAN/Bank redirects',
       (tester) async {
     tester.view.physicalSize = const Size(1440, 1080);
     tester.view.devicePixelRatio = 1.0;
@@ -206,6 +205,9 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(MockAuthRepository()),
+          homeRepositoryProvider.overrideWithValue(
+            MockHomeRepository(latency: Duration.zero),
+          ),
           profileRepositoryProvider.overrideWithValue(MockProfileRepository()),
           membershipRepositoryProvider.overrideWithValue(
             MockMembershipRepository(),
@@ -217,7 +219,7 @@ void main() {
     );
     await tester.pump();
 
-    // 1. Freshly registered / unverified user (OTP=false, KYC=false)
+    // 1. Freshly registered / unverified user (OTP=false, KYC=false) reaches Home directly
     RouteGuards.setAuthenticated(
       const AuthUser(
         id: 'u_new',
@@ -233,14 +235,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(HomeScreen), findsNothing);
-    expect(find.byType(OtpVerificationScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(OtpVerificationScreen), findsNothing);
     expect(
       AppRouter.router.routeInformationProvider.value.uri.path,
-      AppRoutes.otp,
+      AppRoutes.home,
     );
 
-    // 2. Mobile OTP verified, Aadhaar KYC still pending -> must land on Aadhaar, never Home
+    // 2. Mobile OTP verified, Aadhaar KYC still pending -> still accesses Home freely
     RouteGuards.setAuthenticated(
       const AuthUser(
         id: 'u_new',
@@ -256,14 +258,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(HomeScreen), findsNothing);
-    expect(find.byType(AadhaarVerificationScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(AadhaarVerificationScreen), findsNothing);
     expect(
       AppRouter.router.routeInformationProvider.value.uri.path,
-      AppRoutes.kycAadhaar,
+      AppRoutes.home,
     );
 
-    // 2b. Aadhaar completed -> resumes straight at PAN Verification
+    // 2b. Aadhaar completed -> still accesses Home freely (even if local stage passed)
     RouteGuards.setAuthenticated(
       const AuthUser(
         id: 'u_new',
@@ -280,14 +282,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(HomeScreen), findsNothing);
-    expect(find.byType(PanVerificationScreen), findsOneWidget);
-    expect(
-      AppRouter.router.routeInformationProvider.value.uri.path,
-      AppRoutes.kycPan,
-    );
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(PanVerificationScreen), findsNothing);
 
-    // 2c. PAN completed -> resumes straight at Bank Details
+    // 2c. PAN completed -> still accesses Home freely (even if local stage passed)
     RouteGuards.setAuthenticated(
       const AuthUser(
         id: 'u_new',
@@ -304,12 +302,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(HomeScreen), findsNothing);
-    expect(find.byType(KycBankDetailsScreen), findsOneWidget);
-    expect(
-      AppRouter.router.routeInformationProvider.value.uri.path,
-      AppRoutes.kycBankDetails,
-    );
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(KycBankDetailsScreen), findsNothing);
 
     // 3. Both Mobile OTP and Aadhaar KYC verified -> Home renders
     RouteGuards.setAuthenticated(
@@ -627,7 +621,7 @@ void main() {
     expect(secondRedirect, contains('autoSend=true'));
   });
 
-  testWidgets('Pending KYC user (Status: 0) enters Home freely but is blocked from Checkout and Add Book',
+  testWidgets('Pending KYC user (Status: 0) enters Home and Checkout freely but is blocked from Add Book',
       (tester) async {
     tester.view.physicalSize = const Size(1440, 1080);
     tester.view.devicePixelRatio = 1.0;
@@ -693,12 +687,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(MembershipPlansScreen), findsOneWidget);
 
-    // Direct navigation to /books/checkout is redirected back to /books/cart
+    // Direct navigation to /books/checkout is allowed (buy-only allowed; rental enforced in screen/controller)
     AppRouter.router.go(AppRoutes.bookCheckout);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(BookCheckoutScreen), findsNothing);
-    expect(find.byType(BookCartScreen), findsOneWidget);
+    expect(find.byType(BookCheckoutScreen), findsOneWidget);
 
     // Direct navigation to /books/add-book is redirected back to /books/my-books
     AppRouter.router.go(AppRoutes.addBook);
@@ -849,7 +842,7 @@ void main() {
     expect(find.text('Skip Bank & Submit Aadhaar'), findsOneWidget);
   });
 
-  testWidgets('Approved user without Bank Details stays homeLimited and is blocked from Checkout & Add Book',
+  testWidgets('Approved user without Bank Details stays homeLimited, can open Checkout, and is blocked from Add Book',
       (tester) async {
     tester.view.physicalSize = const Size(1440, 1080);
     tester.view.devicePixelRatio = 1.0;
@@ -912,8 +905,7 @@ void main() {
     AppRouter.router.go(AppRoutes.bookCheckout);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(BookCheckoutScreen), findsNothing);
-    expect(find.byType(BookCartScreen), findsOneWidget);
+    expect(find.byType(BookCheckoutScreen), findsOneWidget);
 
     AppRouter.router.go(AppRoutes.addBook);
     await tester.pump();

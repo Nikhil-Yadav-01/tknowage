@@ -178,7 +178,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ? VerificationPolicy.profileStatusLabel(authUser)
                               : user.kycStatus;
                           final isFullyApproved =
-                              VerificationPolicy.canCheckout(authUser);
+                              VerificationPolicy.evaluateVerifiedActionGate(
+                                    authUser,
+                                  ) ==
+                                  null;
                           final subtitleIcon = isFullyApproved
                               ? Icons.check_circle_rounded
                               : (progress.serverKycStatus ==

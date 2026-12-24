@@ -77,15 +77,14 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
         );
 
     final effectiveProgress = VerificationPolicy.effectiveProgress(mergedUser);
+    final isFullyAuthorized = targetStage == AuthFlowStage.fullyAuthorized;
     final syncedProgress = effectiveProgress.copyWith(
-      isPhoneVerified:
-          effectiveProgress.isPhoneVerified || targetStage.isPhoneOtpVerified,
+      isPhoneVerified: effectiveProgress.isPhoneVerified || isFullyAuthorized,
       isAadhaarCompleted:
-          effectiveProgress.isAadhaarCompleted || targetStage.isAadhaarVerified,
+          effectiveProgress.isAadhaarCompleted || isFullyAuthorized,
       isBankDetailsAdded: effectiveProgress.isBankDetailsAdded ||
-          (targetStage.isFullTransactionAuthorized &&
-              !effectiveProgress.isBankDetailsSkipped),
-      serverKycStatus: targetStage == AuthFlowStage.fullyAuthorized &&
+          (isFullyAuthorized && !effectiveProgress.isBankDetailsSkipped),
+      serverKycStatus: isFullyAuthorized &&
               effectiveProgress.serverKycStatus == ServerKycStatus.notSubmitted
           ? ServerKycStatus.approved
           : effectiveProgress.serverKycStatus,
@@ -93,7 +92,7 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
 
     final normalizedUser = mergedUser.copyWith(
       isPhoneVerified:
-          mergedUser.isPhoneVerified || targetStage.isPhoneOtpVerified,
+          mergedUser.isPhoneVerified || syncedProgress.isPhoneVerified,
       isKycVerified:
           syncedProgress.serverKycStatus == ServerKycStatus.approved ||
               targetStage.isFullTransactionAuthorized,

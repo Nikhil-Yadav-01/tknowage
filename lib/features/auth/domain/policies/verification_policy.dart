@@ -64,31 +64,12 @@ class VerificationPolicy {
     }
   }
 
-  /// Whether the user has completed (or bypassed via existing server KYC) the
-  /// initial onboarding gate and may access the Home shell.
-  static bool canAccessHome(AuthUser? user, {AuthFlowStage? localStage}) {
-    if (user == null) return false;
-    final progress = effectiveProgress(user);
-
-    // Server already has a KYC record (Pending=0, Approved=1, or Rejected=2):
-    // never force user back into OTP/Aadhaar/PAN/Bank loops; let them enter Home.
-    if (progress.serverKycStatus != ServerKycStatus.notSubmitted) {
-      return true;
-    }
-
-    // Fresh user (`kyc == null`): entered Home only after finishing mandatory Aadhaar
-    // (and optional PAN/Bank) locally on this device.
-    if (progress.isAadhaarCompleted &&
-        (progress.isBankDetailsAdded || progress.isBankDetailsSkipped)) {
-      return true;
-    }
-
-    if (localStage != null && localStage.canAccessHome && user.isPhoneVerified) {
-      return true;
-    }
-
-    return user.isPhoneVerified && user.isKycVerified;
-  }
+  /// Whether the user may access the Home shell.
+  ///
+  /// Every authenticated user can browse Home, Explore, Book Details, Cart,
+  /// and Buy Checkout without being blocked by Aadhaar/KYC.
+  static bool canAccessHome(AuthUser? user, {AuthFlowStage? localStage}) =>
+      user != null;
 
   /// Whether bank payout details are considered updated and ready for transactions.
   static bool hasBankDetailsUpdated(AuthUser? user) {
@@ -177,8 +158,11 @@ class VerificationPolicy {
     }
   }
 
-  static bool canCheckout(AuthUser? user) =>
-      evaluateVerifiedActionGate(user) == null;
+  static bool canCheckout(AuthUser? user, {bool isRental = false}) {
+    if (user == null) return false;
+    if (!isRental) return true; // Buying does not require Aadhaar/KYC
+    return evaluateVerifiedActionGate(user) == null;
+  }
 
   static bool canListBook(AuthUser? user) =>
       evaluateVerifiedActionGate(user) == null;

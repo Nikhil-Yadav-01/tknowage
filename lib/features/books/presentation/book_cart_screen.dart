@@ -133,7 +133,12 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
     final colors = context.colors;
     final cartState = ref.watch(cartControllerProvider(_query));
     final authUser = ref.watch(authSessionProvider).user;
-    final canCheckout = VerificationPolicy.canCheckout(authUser);
+    final hasRentalItem =
+        cartState.valueOrNull?.items.any((i) => i.isRental) ?? false;
+    final canCheckout = VerificationPolicy.canCheckout(
+      authUser,
+      isRental: hasRentalItem,
+    );
 
     return FullPageShell(
       title: 'My Cart',
@@ -163,11 +168,16 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
                 onPressed: cart.hasStockIssue
                     ? null
                     : () {
-                        if (!canCheckout) {
+                        final cartHasRental =
+                            cart.items.any((i) => i.isRental);
+                        if (!VerificationPolicy.canCheckout(
+                          authUser,
+                          isRental: cartHasRental,
+                        )) {
                           showVerificationRequiredDialog(
                             context,
                             user: authUser,
-                            actionLabel: 'place an order',
+                            actionLabel: 'rent a book',
                           );
                           return;
                         }
@@ -178,7 +188,7 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
                           context,
                           bookTitle: summaryTitle,
                           total: cart.total,
-                          isRental: cart.items.any((i) => i.isRental),
+                          isRental: cartHasRental,
                         );
                       },
               )
@@ -255,7 +265,7 @@ class _BookCartScreenState extends ConsumerState<BookCartScreen> {
               if (!canCheckout && authUser != null)
                 VerificationRestrictionBanner(
                   user: authUser,
-                  actionLabel: 'proceed to checkout',
+                  actionLabel: 'rent a book',
                 ),
             ],
           );

@@ -37,15 +37,19 @@ void main() {
         isKycVerified: false,
       );
 
-      expect(VerificationPolicy.canAccessHome(legacyOtpOnly), isFalse);
-      expect(VerificationPolicy.canCheckout(legacyOtpOnly), isFalse);
+      expect(VerificationPolicy.canAccessHome(legacyOtpOnly), isTrue);
+      expect(VerificationPolicy.canCheckout(legacyOtpOnly), isTrue);
+      expect(
+        VerificationPolicy.canCheckout(legacyOtpOnly, isRental: true),
+        isFalse,
+      );
       expect(
         VerificationPolicy.resolveFlowStage(legacyOtpOnly),
-        AuthFlowStage.phoneOtpVerified,
+        AuthFlowStage.homeLimited,
       );
     });
 
-    test('server kyc Status: 0 (pending) routes to homeLimited and blocks transactions', () {
+    test('server kyc Status: 0 (pending) routes to homeLimited, allows buy, blocks rent/list', () {
       const pendingUser = AuthUser(
         id: 'u_pending',
         name: 'Pending User',
@@ -67,7 +71,11 @@ void main() {
         VerificationPolicy.resolveFlowStage(pendingUser),
         AuthFlowStage.homeLimited,
       );
-      expect(VerificationPolicy.canCheckout(pendingUser), isFalse);
+      expect(VerificationPolicy.canCheckout(pendingUser), isTrue);
+      expect(
+        VerificationPolicy.canCheckout(pendingUser, isRental: true),
+        isFalse,
+      );
       expect(VerificationPolicy.canListBook(pendingUser), isFalse);
       expect(VerificationPolicy.canRentAgain(pendingUser), isFalse);
       expect(
@@ -160,7 +168,11 @@ void main() {
         VerificationPolicy.evaluateVerifiedActionGate(approvedWithoutBank),
         VerificationGateReason.bankDetailsMissing,
       );
-      expect(VerificationPolicy.canCheckout(approvedWithoutBank), isFalse);
+      expect(VerificationPolicy.canCheckout(approvedWithoutBank), isTrue);
+      expect(
+        VerificationPolicy.canCheckout(approvedWithoutBank, isRental: true),
+        isFalse,
+      );
       expect(VerificationPolicy.canListBook(approvedWithoutBank), isFalse);
 
       final nowWithBank = approvedWithoutBank.copyWith(
@@ -181,7 +193,7 @@ void main() {
       expect(VerificationPolicy.canRentAgain(nowWithBank), isTrue);
     });
 
-    test('fresh account (kyc: null) enforces OTP -> Aadhaar -> Bank (skipping PAN cleanly)', () {
+    test('fresh account (kyc: null) enters homeLimited immediately and gates rental checkout', () {
       const fresh = AuthUser(
         id: 'u_fresh',
         name: 'Fresh User',
@@ -194,48 +206,26 @@ void main() {
         ),
       );
 
+      expect(VerificationPolicy.canAccessHome(fresh), isTrue);
       expect(
         VerificationPolicy.resolveFlowStage(fresh, allowSignupCompletion: true),
-        AuthFlowStage.authenticatedPendingWelcome,
+        AuthFlowStage.homeLimited,
       );
       expect(
         VerificationPolicy.resolveFlowStage(fresh),
-        AuthFlowStage.authenticated,
+        AuthFlowStage.homeLimited,
       );
+      expect(VerificationPolicy.canCheckout(fresh), isTrue);
+      expect(VerificationPolicy.canCheckout(fresh, isRental: true), isFalse);
+      expect(VerificationPolicy.canListBook(fresh), isFalse);
+      expect(VerificationPolicy.canRentAgain(fresh), isFalse);
 
-      final otpDone = fresh.copyWith(
+      final aadhaarSubmittedBankSkipped = fresh.copyWith(
         isPhoneVerified: true,
         verificationProgress: fresh.verificationProgress!.copyWith(
           isPhoneVerified: true,
-        ),
-      );
-      expect(
-        VerificationPolicy.resolveFlowStage(otpDone),
-        AuthFlowStage.phoneOtpVerified,
-      );
-
-      final aadhaarDone = otpDone.copyWith(
-        verificationProgress: otpDone.verificationProgress!.copyWith(
           isAadhaarCompleted: true,
-        ),
-      );
-      expect(
-        VerificationPolicy.resolveFlowStage(aadhaarDone),
-        AuthFlowStage.aadhaarVerified,
-      );
-
-      final panSkipped = aadhaarDone.copyWith(
-        verificationProgress: aadhaarDone.verificationProgress!.copyWith(
           isPanSkipped: true,
-        ),
-      );
-      expect(
-        VerificationPolicy.resolveFlowStage(panSkipped),
-        AuthFlowStage.panVerified,
-      );
-
-      final aadhaarSubmittedBankSkipped = panSkipped.copyWith(
-        verificationProgress: panSkipped.verificationProgress!.copyWith(
           isBankDetailsSkipped: true,
           serverKycStatus: ServerKycStatus.pending,
         ),
@@ -245,7 +235,14 @@ void main() {
         VerificationPolicy.resolveFlowStage(aadhaarSubmittedBankSkipped),
         AuthFlowStage.homeLimited,
       );
-      expect(VerificationPolicy.canCheckout(aadhaarSubmittedBankSkipped), isFalse);
+      expect(VerificationPolicy.canCheckout(aadhaarSubmittedBankSkipped), isTrue);
+      expect(
+        VerificationPolicy.canCheckout(
+          aadhaarSubmittedBankSkipped,
+          isRental: true,
+        ),
+        isFalse,
+      );
     });
 
     test('AuthResponseDto maps wire kyc codes 0, 1, 2, null and round-trips VerificationProgress JSON', () {

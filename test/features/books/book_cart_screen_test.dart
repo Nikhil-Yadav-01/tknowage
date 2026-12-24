@@ -241,7 +241,7 @@ void main() {
       expect(find.text('Your Cart is Empty'), findsOneWidget);
     });
 
-    testWidgets('blocks Proceed to Checkout for pending KYC user with verification dialog',
+    testWidgets('blocks Proceed to Checkout for pending KYC user with verification dialog on rental cart',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
@@ -272,6 +272,43 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('View KYC Status'), findsWidgets);
+    });
+
+    testWidgets('allows pending KYC user to proceed on buy-only cart without KYC banner',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authSessionProvider.overrideWith(_PendingSessionNotifier.new),
+            cartRepositoryProvider.overrideWithValue(MockCartRepository()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookCartScreen(
+              bookTitle: 'Atomic Habits',
+              price: 299.0,
+              isRental: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('KYC Approval Pending'), findsNothing);
+      final checkoutBtn = tester.widget<CustomButton>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is CustomButton &&
+              w.text.startsWith('Proceed to Checkout'),
+        ),
+      );
+      expect(checkoutBtn.isEnabled, true);
+      expect(checkoutBtn.onPressed, isNotNull);
     });
 
     testWidgets(

@@ -278,8 +278,8 @@ void main() {
       await storage.saveAuthData(token: userB.token!, user: userB);
       expect(storage.getKycDraftForUser(userB), isNull);
       expect(storage.getKycDraftForUser(testUser), isNull);
-      expect(storage.getFlowStageForUser(userB), AuthFlowStage.authenticated);
-      expect(storage.getFlowStageForUser(testUser), AuthFlowStage.phoneOtpVerified);
+      expect(storage.getFlowStageForUser(userB), AuthFlowStage.homeLimited);
+      expect(storage.getFlowStageForUser(testUser), AuthFlowStage.homeLimited);
     });
 
     test('resolveResumableStage verifies disk images and downgrades if missing', () async {

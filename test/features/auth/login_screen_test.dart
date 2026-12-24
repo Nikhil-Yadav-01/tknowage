@@ -388,7 +388,7 @@ void main() {
       expect(testNav.homeNavigated, true);
     });
 
-    testWidgets('login with unverified mobile routes to OTP instead of Home',
+    testWidgets('login with unverified mobile routes directly to Home without forced OTP',
         (tester) async {
       RouteGuards.reset();
       addTearDown(RouteGuards.reset);
@@ -411,8 +411,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(testNav.otpNavigated, true);
-      expect(testNav.homeNavigated, false);
+      expect(testNav.otpNavigated, false);
+      expect(testNav.homeNavigated, true);
     });
 
     testWidgets('ForgotPasswordSheet Resend OTP on Step 2 triggers sendOtp again',

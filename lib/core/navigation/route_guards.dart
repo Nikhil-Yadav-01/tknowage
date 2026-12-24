@@ -237,10 +237,6 @@ class RouteGuards {
             final decodedFrom = Uri.decodeComponent(fromParam);
             if (decodedFrom.startsWith('/') &&
                 !authOnlyRoutes.contains(decodedFrom)) {
-              if (decodedFrom == AppRoutes.bookCheckout &&
-                  !VerificationPolicy.canCheckout(user)) {
-                return AppRoutes.bookCart;
-              }
               if (decodedFrom == AppRoutes.addBook &&
                   !VerificationPolicy.canListBook(user)) {
                 return AppRoutes.myBooks;
@@ -249,10 +245,6 @@ class RouteGuards {
             }
           }
           return AppRoutes.home;
-        }
-        if (location == AppRoutes.bookCheckout &&
-            !VerificationPolicy.canCheckout(user)) {
-          return AppRoutes.bookCart;
         }
         if (location == AppRoutes.addBook &&
             !VerificationPolicy.canListBook(user)) {
