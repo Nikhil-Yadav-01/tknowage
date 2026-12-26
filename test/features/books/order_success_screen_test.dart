@@ -141,5 +141,55 @@ void main() {
         expect(find.text('Back to Home'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'renders Payment Verification Pending state with amber clock icon for non-COD pending orders',
+      (tester) async {
+        tester.view.physicalSize = const Size(380, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final pendingOrder = CheckoutOrder(
+          orderId: 'ORD-2026-8803',
+          numericOrderId: 8803,
+          bookTitle: 'Atomic Habits',
+          total: 499.0,
+          isRental: false,
+          fullName: 'Reader Three',
+          mobile: '9876543210',
+          deliveryAddress: '221B MG Road, Bengaluru',
+          paymentModeId: 1,
+          status: 'Pending Payment',
+          paymentId: 'pay_rzp_pending_1',
+          paymentMethod: 'Razorpay',
+          placedAt: DateTime(2026, 4, 14),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: OrderSuccessScreen(order: pendingOrder),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(find.text('Payment Verification Pending'), findsOneWidget);
+        expect(find.text('Order Confirmed!'), findsNothing);
+        expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.check_rounded), findsNothing);
+        expect(
+          find.text(
+            'Payment was received by Razorpay and is awaiting server confirmation. Please check My Orders shortly.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('ORD-2026-8803'), findsOneWidget);
+        expect(find.text('pay_rzp_pending_1'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

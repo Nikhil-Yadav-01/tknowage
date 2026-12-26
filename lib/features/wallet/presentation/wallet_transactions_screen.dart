@@ -67,8 +67,9 @@ class _WalletTransactionsScreenState
       maxWidth: 900,
       body: AsyncStateView<WalletFeedData>(
         value: walletState,
-        loading: const Padding(
-          padding: EdgeInsets.all(20),
+        loading: const SingleChildScrollView(
+          physics: NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(20, 12, 20, 28),
           child: WalletLoadingSkeleton(),
         ),
         onRetry: () => ref.read(walletControllerProvider.notifier).refresh(),

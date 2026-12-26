@@ -26,7 +26,14 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
   void initState() {
     super.initState();
     _confettiController =
-        ConfettiController(duration: const Duration(seconds: 3))..play();
+        ConfettiController(duration: const Duration(seconds: 3));
+    final order = widget.order;
+    final isCod = order?.paymentModeId == 2;
+    final isPaymentPending = !isCod &&
+        (order?.status.toLowerCase().contains('pending') ?? false);
+    if (!isPaymentPending) {
+      _confettiController.play();
+    }
   }
 
   @override
@@ -42,6 +49,10 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
     final colors = context.colors;
     final order = widget.order;
     final isCod = order?.paymentModeId == 2;
+    final isPaymentPending = !isCod &&
+        (order?.status.toLowerCase().contains('pending') ?? false);
+    final accentColor =
+        isPaymentPending ? const Color(0xFFD97706) : const Color(0xFF16A34A);
     const successColor = Color(0xFF16A34A);
 
     return PopScope(
@@ -63,17 +74,25 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                     width: 84,
                     height: 84,
                     decoration: BoxDecoration(
-                      color: successColor.withValues(alpha: 0.14),
+                      color: accentColor.withValues(alpha: 0.14),
                       shape: BoxShape.circle,
                       border: Border.all(
-                          color: successColor.withValues(alpha: 0.35), width: 2),
+                          color: accentColor.withValues(alpha: 0.35), width: 2),
                     ),
-                    child: const Icon(Icons.check_rounded,
-                        color: successColor, size: 46),
+                    child: Icon(
+                      isPaymentPending
+                          ? Icons.schedule_rounded
+                          : Icons.check_rounded,
+                      color: accentColor,
+                      size: 46,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text('Order Confirmed!',
+                Text(
+                    isPaymentPending
+                        ? 'Payment Verification Pending'
+                        : 'Order Confirmed!',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         color: colors.onSurface,
@@ -83,7 +102,9 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                 Text(
                   isCod
                       ? 'Your Cash on Delivery order has been placed successfully.'
-                      : 'Your payment is verified and order is being processed.',
+                      : (isPaymentPending
+                          ? 'Payment was received by Razorpay and is awaiting server confirmation. Please check My Orders shortly.'
+                          : 'Your payment is verified and order is being processed.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       color: colors.onSurfaceVariant, fontSize: 14, height: 1.45),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_strings.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/utils/context_extensions.dart';
 
 class AuthBranding extends StatelessWidget {
@@ -17,35 +17,27 @@ class AuthBranding extends StatelessWidget {
 
     return Column(
       children: [
-        Transform.rotate(
-          angle: 0.05,
-          child: Container(
-            width: 80,
-            height: 80,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [colors.primaryContainer, primary],
+        Container(
+          width: 84,
+          height: 84,
+          decoration: BoxDecoration(
+            color: const Color(0xFF081A33),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: isDark ? Colors.black38 : const Color(0x3300658E),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: isDark ? Colors.black38 : const Color(0x3300658E),
-                  blurRadius: 22,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Text(
-              AppStrings.appName,
-              style: TextStyle(
-                color: colors.onPrimary,
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1,
-              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset(
+              AppAssets.appIcon,
+              width: 84,
+              height: 84,
+              fit: BoxFit.cover,
             ),
           ),
         ),

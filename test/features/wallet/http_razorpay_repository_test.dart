@@ -109,6 +109,43 @@ void main() {
       expect(adapter.requests[1].data['isSuccess'], isFalse);
     });
 
+    test('verifyRazorpayPayment returns false when server payload reports unverified or pending/failed',
+        () async {
+      final falsePayloads = [
+        {'statusCode': 200, 'data': {'verified': false}},
+        {'statusCode': 200, 'data': {'isVerified': false}},
+        {'statusCode': 200, 'data': {'paymentStatus': 'Pending'}},
+        {'statusCode': 200, 'data': {'paymentStatus': 'Failed'}},
+        {'statusCode': 200, 'verified': false},
+      ];
+
+      for (final payload in falsePayloads) {
+        adapter.on(ApiEndpoints.verifyRazorpayPayment, body: payload);
+        final ok = await repo.verifyRazorpayPayment(
+          orderNo: 'ORD-77',
+          razorpayOrderId: 'order_rzp_live_1',
+          razorpayPaymentId: 'pay_rzp_1',
+          razorpaySignature: 'sig_abc',
+        );
+        expect(ok, isFalse, reason: 'Expected false for payload $payload');
+      }
+
+      adapter.on(
+        ApiEndpoints.verifyRazorpayPayment,
+        body: {
+          'statusCode': 200,
+          'data': {'verified': true, 'paymentStatus': 'Paid'},
+        },
+      );
+      final ok = await repo.verifyRazorpayPayment(
+        orderNo: 'ORD-77',
+        razorpayOrderId: 'order_rzp_live_1',
+        razorpayPaymentId: 'pay_rzp_1',
+        razorpaySignature: 'sig_abc',
+      );
+      expect(ok, isTrue);
+    });
+
     test('rejects unauthenticated requests with 401', () async {
       final guestRepo =
           HttpRazorpayRepository(apiClient, isGuestSession: () => true);

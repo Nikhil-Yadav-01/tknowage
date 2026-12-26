@@ -193,11 +193,6 @@ class _MembershipPlansScreenState extends ConsumerState<MembershipPlansScreen> {
                                   // Current Membership Metallic Plaque
                                   _CurrentMembershipPlaque(
                                     membershipStatus: currentMembership,
-                                    onViewInvoices: ref
-                                            .watch(authSessionProvider)
-                                            .isGuestSession
-                                        ? null
-                                        : () => AppNavigator.toMyOrders(context),
                                   ),
                                   const SizedBox(height: 26),
 
@@ -320,11 +315,9 @@ enum MembershipPlanTier { silver, gold, platinum }
 /// Luxury Beveled Plaque displaying user's current tier
 class _CurrentMembershipPlaque extends StatelessWidget {
   final String membershipStatus;
-  final VoidCallback? onViewInvoices;
 
   const _CurrentMembershipPlaque({
     required this.membershipStatus,
-    this.onViewInvoices,
   });
 
   @override
@@ -387,36 +380,6 @@ class _CurrentMembershipPlaque extends StatelessWidget {
                     color: Color(0xFF0F172A),
                   ),
                 ),
-                if (onViewInvoices != null) ...[
-                  const SizedBox(height: 4),
-                  InkWell(
-                    onTap: onViewInvoices,
-                    borderRadius: BorderRadius.circular(8),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.receipt_long_rounded,
-                            size: 13,
-                            color: Color(0xFF475569),
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'View Invoices',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF334155),
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

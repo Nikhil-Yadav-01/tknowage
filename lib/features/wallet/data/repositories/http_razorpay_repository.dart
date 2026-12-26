@@ -1,6 +1,7 @@
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/utils/app_logger.dart';
 import '../../domain/repositories/razorpay_repository.dart';
 import '../dto/order_payment_dtos.dart';
 
@@ -95,7 +96,26 @@ class HttpRazorpayRepository implements RazorpayRepository {
         razorpayPaymentId: razorpayPaymentId,
         razorpaySignature: razorpaySignature,
       ).toJson(),
-      parser: (_) => true,
+      parser: (data) {
+        if (data is Map<String, dynamic>) {
+          if (data['verified'] == false || data['isVerified'] == false) {
+            AppLogger.warning(
+              'VerifyRazorpayPayment returned verified=false for $orderNo',
+              tag: 'PAYMENT',
+            );
+            return false;
+          }
+          final status = (data['paymentStatus'] ?? '').toString().trim().toLowerCase();
+          if (status == 'failed' || status == 'pending') {
+            AppLogger.warning(
+              'VerifyRazorpayPayment returned paymentStatus=$status for $orderNo',
+              tag: 'PAYMENT',
+            );
+            return false;
+          }
+        }
+        return true;
+      },
     );
 
     return result.fold(

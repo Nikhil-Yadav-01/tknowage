@@ -35,6 +35,14 @@ class AsyncStateView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // When loading with no cached data (initial load or retrying from an error),
+    // show this screen's own loading view even if the controller uses
+    // copyWithPrevious(state) or ref.invalidateSelf().
+    // Pull-to-refresh from loaded data (value.hasValue == true) still keeps content visible.
+    if (value.isLoading && !value.hasValue) {
+      return loading ?? const LoadingIndicator();
+    }
+
     return value.when(
       skipLoadingOnRefresh: true,
       data: (data) {
