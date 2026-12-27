@@ -36,6 +36,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   late final Animation<double> _successFloatAnimation;
   late final SignupFlowCoordinator _flow;
   bool _isStartingKyc = false;
+  bool _step1Attempted = false;
+  bool _step2Attempted = false;
 
   @override
   void initState() {
@@ -62,6 +64,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       onLogin: widget.onLogin,
       onCompleteKyc: widget.onCompleteKyc,
       onExploreBooks: widget.onExploreBooks,
+      onStepValidationAttempted: (step) {
+        if (step == 1 && !_step1Attempted) {
+          setState(() => _step1Attempted = true);
+        } else if (step == 2 && !_step2Attempted) {
+          setState(() => _step2Attempted = true);
+        }
+      },
     );
   }
 
@@ -125,6 +134,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
                           rolesAsync: rolesAsync,
                           successFloatAnimation: _successFloatAnimation,
                           isStartingKyc: _isStartingKyc,
+                          step1AutovalidateMode: _step1Attempted
+                              ? AutovalidateMode.onUserInteraction
+                              : AutovalidateMode.disabled,
+                          step2AutovalidateMode: _step2Attempted
+                              ? AutovalidateMode.onUserInteraction
+                              : AutovalidateMode.disabled,
                           onSelectDate: () =>
                               _formControllers.selectDateOfBirth(context, controller),
                           onContinue: () => _flow.continueStep(context),

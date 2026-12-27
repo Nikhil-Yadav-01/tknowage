@@ -4,6 +4,8 @@ import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/location/location_service.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
+import 'package:tknowage/features/auth/domain/models/signup_form_state.dart';
 import 'package:tknowage/features/auth/presentation/providers/signup_controller.dart';
 import 'package:tknowage/features/auth/presentation/widgets/signup_form_controllers.dart';
 
@@ -265,8 +267,86 @@ void main() {
         formControllers.stepForErrorMessage('Email or mobile already registered'),
         1,
       );
+      expect(
+        formControllers.stepForFieldErrors({'fullName': 'Required'}),
+        1,
+      );
+      expect(
+        formControllers.stepForFieldErrors({'phoneNumber': 'Already exists'}),
+        1,
+      );
+      expect(
+        formControllers.stepForFieldErrors({'referralCode': 'Invalid code'}),
+        2,
+      );
+      expect(
+        formControllers.focusNodeForError(
+          fieldErrors: {'email': 'Taken', 'mobile': 'Taken'},
+        ),
+        same(formControllers.mobileFocus),
+      );
+      expect(
+        formControllers.focusNodeForError(
+          fieldErrors: {'referralCode': 'Invalid'},
+        ),
+        same(formControllers.referralCodeFocus),
+      );
+    });
+
+    test('submitRegistration infers inline fieldErrors from flat duplicate messages and clears on edit', () async {
+      final failingRepo = _ErrorAuthRepository();
+      final testContainer = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(failingRepo)],
+      );
+      addTearDown(testContainer.dispose);
+      final ctrl = testContainer.read(signupControllerProvider.notifier);
+
+      failingRepo.nextError = const ServerFailure('Email already registered', 409);
+      await expectLater(ctrl.submitRegistration(), throwsA(isA<ServerFailure>()));
+      var st = testContainer.read(signupControllerProvider);
+      expect(st.firstErrorFor(const ['email']), 'Email already registered');
+      expect(st.firstErrorFor(const ['mobile', 'phone']), isNull);
+
+      ctrl.clearFieldErrors(const ['email']);
+      expect(
+        testContainer.read(signupControllerProvider).firstErrorFor(const ['email']),
+        isNull,
+      );
+
+      failingRepo.nextError = const ServerFailure('Email or mobile already exists', 409);
+      await expectLater(ctrl.submitRegistration(), throwsA(isA<ServerFailure>()));
+      st = testContainer.read(signupControllerProvider);
+      expect(st.firstErrorFor(const ['email']), 'Email or mobile already exists');
+      expect(st.firstErrorFor(const ['mobile']), 'Email or mobile already exists');
+
+      ctrl.clearFieldErrors(const ['mobile', 'phone', 'phonenumber']);
+      st = testContainer.read(signupControllerProvider);
+      expect(st.firstErrorFor(const ['mobile']), isNull);
+      expect(st.firstErrorFor(const ['email']), 'Email or mobile already exists');
+    });
+
+    test('updateGender updates optional gender state, serializes JSON, and clears error', () {
+      final ctrl = container.read(signupControllerProvider.notifier);
+      ctrl.updateGender('Female');
+      var st = container.read(signupControllerProvider);
+      expect(st.gender, 'Female');
+      expect(SignupFormState.fromJson(st.toJson()).gender, 'Female');
+      expect(st.missingRegistrationFields.contains('Gender'), isFalse);
+
+      ctrl.updateGender('');
+      expect(container.read(signupControllerProvider).gender, isEmpty);
     });
   });
+}
+
+class _ErrorAuthRepository extends MockAuthRepository {
+  Object? nextError;
+
+  @override
+  Future<AuthUser> registerUser({required SignupFormState data}) async {
+    if (nextError != null) throw nextError!;
+    return super.registerUser(data: data);
+  }
 }
 
 class _FakeSearchLocationService implements LocationService {

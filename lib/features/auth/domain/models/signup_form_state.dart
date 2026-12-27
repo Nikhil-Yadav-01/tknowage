@@ -7,6 +7,7 @@ class SignupFormState {
   final String mobile;
   final String email;
   final DateTime? dob;
+  final String gender;
 
   final String password;
   final String confirmPassword;
@@ -48,6 +49,7 @@ class SignupFormState {
     this.mobile = '',
     this.email = '',
     this.dob,
+    this.gender = '',
     this.password = '',
     this.confirmPassword = '',
     this.roleId = 1,
@@ -109,6 +111,15 @@ class SignupFormState {
     return fieldErrors[field.toLowerCase()];
   }
 
+  /// Looks up the first matching backend error across alias [keys] (case-insensitive).
+  String? firstErrorFor(List<String> keys) {
+    for (final key in keys) {
+      final value = fieldErrors[key.toLowerCase()];
+      if (value != null && value.trim().isNotEmpty) return value;
+    }
+    return null;
+  }
+
   /// Lists any mandatory fields missing prior to final submission.
   List<String> get missingRegistrationFields {
     final missing = <String>[];
@@ -158,6 +169,7 @@ class SignupFormState {
     String? mobile,
     String? email,
     DateTime? dob,
+    String? gender,
     String? password,
     String? confirmPassword,
     int? roleId,
@@ -197,6 +209,7 @@ class SignupFormState {
       mobile: mobile ?? this.mobile,
       email: email ?? this.email,
       dob: dob ?? this.dob,
+      gender: gender ?? this.gender,
       password: password ?? this.password,
       confirmPassword: confirmPassword ?? this.confirmPassword,
       roleId: clearRoleId ? null : (roleId ?? this.roleId),
@@ -242,6 +255,7 @@ class SignupFormState {
       'mobile': mobile,
       'email': email,
       'dob': dob?.toIso8601String(),
+      'gender': gender,
       'roleId': roleId,
       'userType': userType,
       'address': address,
@@ -274,6 +288,7 @@ class SignupFormState {
       dob: json['dob'] != null
           ? DateTime.tryParse(json['dob'] as String)
           : null,
+      gender: json['gender'] as String? ?? '',
       password: '',
       confirmPassword: '',
       roleId: (json['roleId'] as num?)?.toInt() ?? 1,

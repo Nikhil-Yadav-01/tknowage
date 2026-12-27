@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tknowage/core/errors/app_failure.dart';
 import 'package:tknowage/core/navigation/service/app_navigation_service.dart';
 import 'package:tknowage/core/navigation/app_navigator.dart';
 import 'package:tknowage/core/storage/local_storage.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/domain/models/otp_verification_state.dart';
 import 'package:tknowage/features/auth/domain/models/signup_form_state.dart';
 import 'package:tknowage/features/auth/presentation/providers/signup_controller.dart';
@@ -499,5 +501,141 @@ void main() {
       expect(submittedQuery, 'Koramangala');
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'Step 4 duplicate email/mobile error redirects to Step 1, highlights both, focuses mobile, and clears on typing',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 1920);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final duplicateRepo = _DuplicateErrorAuthRepository(
+          const ServerFailure('Email or mobile already exists', 409),
+        );
+        final step4State = SignupFormState(
+          currentStep: 4,
+          fullName: 'Aditya Kumar',
+          mobile: '9876543210',
+          email: 'aditya@example.com',
+          dob: DateTime(1998, 1, 1),
+          password: 'Password1!',
+          confirmPassword: 'Password1!',
+          roleId: 1,
+          userType: 'Reader',
+          address: '123 Mall Road',
+          city: 'Kanpur',
+          stateName: 'Uttar Pradesh',
+          pincode: '208001',
+          latitude: 26.4499,
+          longitude: 80.3319,
+        );
+
+        await tester.pumpWidget(createTestWidget(
+          repository: duplicateRepo,
+          initialFormState: step4State,
+        ));
+        await tester.pump();
+
+        await tester.tap(find.text('Confirm Location'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 450));
+        await tester.pump(const Duration(milliseconds: 350));
+
+        // Moved to Step 1 with both Email and Mobile highlighted inline inside the form.
+        expect(find.text('Personal Details'), findsOneWidget);
+        final formErrors = find.descendant(
+          of: find.byType(Form),
+          matching: find.text('Email or mobile already exists'),
+        );
+        expect(formErrors, findsNWidgets(2));
+
+        // Editing mobile clears only mobile's server error immediately.
+        await tester.enterText(
+          find.widgetWithText(TextFormField, '9876543210'),
+          '9876543211',
+        );
+        await tester.pump();
+        expect(formErrors, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'typing in Step 1 Full Name does not validate untouched fields until Continue is tapped',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 1920);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(createTestWidget(repository: mockRepository));
+        await tester.pump();
+
+        await tester.enterText(find.byType(TextFormField).at(0), 'A');
+        await tester.pump();
+
+        // Untouched fields must NOT show validation errors while typing first field.
+        expect(find.text('Please enter email address'), findsNothing);
+
+        // Once Continue is tapped, errors appear and live-clear as user fixes them.
+        await tester.tap(find.text('Continue'));
+        await tester.pump();
+        expect(find.text('Please enter email address'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextFormField).at(2), 'a@b.com');
+        await tester.pump();
+        expect(find.text('Please enter email address'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Step 1 renders optional Gender chips and allows select and deselect',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 1920);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(createTestWidget(repository: mockRepository));
+        await tester.pump();
+
+        expect(find.text('Gender (Optional)'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'Male'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'Female'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'Other'), findsOneWidget);
+        expect(
+          find.widgetWithText(ChoiceChip, 'Prefer not to say'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Male'));
+        await tester.pump();
+        expect(
+          tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Male')).selected,
+          isTrue,
+        );
+
+        // Tapping again clears selection because the field is optional.
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Male'));
+        await tester.pump();
+        expect(
+          tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Male')).selected,
+          isFalse,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
+}
+
+class _DuplicateErrorAuthRepository extends MockAuthRepository {
+  final Object error;
+  _DuplicateErrorAuthRepository(this.error);
+
+  @override
+  Future<AuthUser> registerUser({required SignupFormState data}) async {
+    throw error;
+  }
 }

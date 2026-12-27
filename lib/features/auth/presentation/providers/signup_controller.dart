@@ -31,10 +31,66 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
   void _clearFieldError(List<String> keys) {
     if (state.fieldErrors.isEmpty) return;
     final next = Map<String, String>.from(state.fieldErrors);
+    bool changed = false;
     for (final k in keys) {
-      next.remove(k.toLowerCase());
+      if (next.remove(k.toLowerCase()) != null) {
+        changed = true;
+      }
     }
-    state = state.copyWith(fieldErrors: next);
+    if (changed) {
+      state = state.copyWith(fieldErrors: next);
+    }
+  }
+
+  /// Clears inline backend errors for [keys] immediately as the user edits a field.
+  void clearFieldErrors(List<String> keys) => _clearFieldError(keys);
+
+  static Map<String, String> _inferFieldErrorsFromMessage(String message) {
+    final trimmed = message.trim();
+    if (trimmed.isEmpty) return const {};
+    final lower = trimmed.toLowerCase();
+    final inferred = <String, String>{};
+
+    final mentionsEmail = lower.contains('email');
+    final mentionsMobile = lower.contains('mobile') || lower.contains('phone');
+    final isDuplicate = lower.contains('already') ||
+        lower.contains('duplicate') ||
+        lower.contains('in use') ||
+        lower.contains('exists') ||
+        lower.contains('taken');
+
+    if ((mentionsEmail && mentionsMobile) ||
+        (isDuplicate &&
+            !mentionsEmail &&
+            !mentionsMobile &&
+            (lower.contains('user') ||
+                lower.contains('account') ||
+                lower.contains('registered')))) {
+      inferred['mobile'] = trimmed;
+      inferred['email'] = trimmed;
+      return inferred;
+    }
+
+    if (mentionsEmail) inferred['email'] = trimmed;
+    if (mentionsMobile) inferred['mobile'] = trimmed;
+    if (lower.contains('full name') ||
+        lower.contains('name is required') ||
+        lower.contains('name field')) {
+      inferred['name'] = trimmed;
+    }
+    if (lower.contains('dob') || lower.contains('birth')) {
+      inferred['dob'] = trimmed;
+    }
+    if (lower.contains('gender')) inferred['gender'] = trimmed;
+    if (lower.contains('password')) inferred['password'] = trimmed;
+    if (lower.contains('address')) inferred['address'] = trimmed;
+    if (lower.contains('city')) inferred['city'] = trimmed;
+    if (lower.contains('state')) inferred['state'] = trimmed;
+    if (lower.contains('pincode') || lower.contains('pin code')) {
+      inferred['pincode'] = trimmed;
+    }
+    if (lower.contains('referral')) inferred['referralcode'] = trimmed;
+    return inferred;
   }
 
   void updateFullName(String name) {
@@ -43,7 +99,7 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
   }
 
   void updateMobile(String mobile) {
-    _clearFieldError(['mobile', 'phonenumber']);
+    _clearFieldError(['mobile', 'phone', 'phonenumber']);
     state = state.copyWith(mobile: mobile, errorMessage: null);
   }
 
@@ -55,6 +111,11 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
   void updateDob(DateTime dob) {
     _clearFieldError(['dob']);
     state = state.copyWith(dob: dob, errorMessage: null);
+  }
+
+  void updateGender(String gender) {
+    _clearFieldError(['gender']);
+    state = state.copyWith(gender: gender, errorMessage: null);
   }
 
   void updatePassword(String password) {
@@ -101,7 +162,7 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
   }
 
   void updateReferralCode(String code) {
-    _clearFieldError(['referralcode']);
+    _clearFieldError(['referralcode', 'referral']);
     state = state.copyWith(
       referralCode: code,
       clearReferralStatus: true,
@@ -409,10 +470,16 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
       );
       return user;
     } on ValidationFailure catch (e) {
+      final resolvedErrors = e.fieldErrors.isNotEmpty
+          ? {
+              for (final entry in e.fieldErrors.entries)
+                entry.key.toLowerCase(): entry.value,
+            }
+          : _inferFieldErrorsFromMessage(e.message);
       state = state.copyWith(
         isSubmitting: false,
         errorMessage: e.message,
-        fieldErrors: e.fieldErrors,
+        fieldErrors: resolvedErrors,
       );
       rethrow;
     } catch (e) {
@@ -420,6 +487,7 @@ class SignupController extends AutoDisposeNotifier<SignupFormState> {
       state = state.copyWith(
         isSubmitting: false,
         errorMessage: msg,
+        fieldErrors: _inferFieldErrorsFromMessage(msg),
       );
       rethrow;
     }

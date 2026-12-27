@@ -208,6 +208,7 @@ void main() {
         mobile: '+91 9876543210',
         email: 'priya@example.com',
         dob: DateTime(1998, 5, 10),
+        gender: 'Female',
         password: 'StrongPassword@1',
         confirmPassword: 'StrongPassword@1',
         roleId: 2,
@@ -234,6 +235,7 @@ void main() {
       expect(regReq.body['roleId'], 2);
       expect(regReq.body['latitude'], '18.5204');
       expect(regReq.body['longitude'], '73.8567');
+      expect(regReq.body['gender'], 'Female');
       expect(regReq.body['referralCode'], 'SAVE20');
     });
 

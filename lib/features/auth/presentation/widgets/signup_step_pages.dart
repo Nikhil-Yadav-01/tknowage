@@ -19,6 +19,8 @@ class SignupStepPages extends StatelessWidget {
   final AsyncValue<List<AuthRole>> rolesAsync;
   final Animation<double> successFloatAnimation;
   final bool isStartingKyc;
+  final AutovalidateMode step1AutovalidateMode;
+  final AutovalidateMode step2AutovalidateMode;
   final VoidCallback onSelectDate;
   final VoidCallback onContinue;
   final VoidCallback onBack;
@@ -40,6 +42,8 @@ class SignupStepPages extends StatelessWidget {
     required this.rolesAsync,
     required this.successFloatAnimation,
     required this.isStartingKyc,
+    this.step1AutovalidateMode = AutovalidateMode.disabled,
+    this.step2AutovalidateMode = AutovalidateMode.disabled,
     required this.onSelectDate,
     required this.onContinue,
     required this.onBack,
@@ -63,6 +67,7 @@ class SignupStepPages extends StatelessWidget {
       children: [
         SignupStep1(
           formKey: controllers.step1FormKey,
+          autovalidateMode: step1AutovalidateMode,
           fullNameController: controllers.fullName,
           mobileController: controllers.mobile,
           emailController: controllers.email,
@@ -71,9 +76,25 @@ class SignupStepPages extends StatelessWidget {
           validateMobile: AppValidators.indianMobile,
           validateEmail: AppValidators.email,
           validateDob: AppValidators.dob,
-          fullNameError: state.errorFor('name'),
-          mobileError: state.errorFor('mobile'),
-          emailError: state.errorFor('email'),
+          fullNameError: state.firstErrorFor(const ['name', 'fullname']),
+          mobileError:
+              state.firstErrorFor(const ['mobile', 'phone', 'phonenumber']),
+          emailError: state.firstErrorFor(const ['email']),
+          dobError: state.firstErrorFor(const ['dob', 'birth']),
+          selectedGender: state.gender,
+          onGenderSelected: controller.updateGender,
+          genderError: state.firstErrorFor(const ['gender']),
+          fullNameFocusNode: controllers.fullNameFocus,
+          mobileFocusNode: controllers.mobileFocus,
+          emailFocusNode: controllers.emailFocus,
+          dobFocusNode: controllers.dobFocus,
+          onFullNameChanged: (_) =>
+              controller.clearFieldErrors(const ['name', 'fullname']),
+          onMobileChanged: (_) => controller
+              .clearFieldErrors(const ['mobile', 'phone', 'phonenumber']),
+          onEmailChanged: (_) => controller.clearFieldErrors(const ['email']),
+          onDobChanged: (_) =>
+              controller.clearFieldErrors(const ['dob', 'birth']),
           onSelectDate: onSelectDate,
           onContinue: onContinue,
           onLogin: onBack,
@@ -81,6 +102,7 @@ class SignupStepPages extends StatelessWidget {
         ),
         SignupStep2(
           formKey: controllers.step2FormKey,
+          autovalidateMode: step2AutovalidateMode,
           passwordController: controllers.password,
           confirmPasswordController: controllers.confirmPassword,
           userTypeController: controllers.userType,
@@ -105,11 +127,29 @@ class SignupStepPages extends StatelessWidget {
           longitude: state.longitude,
           isLocating: state.isLocating,
           locationMissingFields: state.locationMissingFields,
-          passwordError: state.errorFor('password'),
-          addressError: state.errorFor('address'),
-          cityError: state.errorFor('city'),
-          stateError: state.errorFor('state'),
-          pincodeError: state.errorFor('pincode'),
+          passwordError: state.firstErrorFor(const ['password']),
+          addressError: state.firstErrorFor(const ['address']),
+          cityError: state.firstErrorFor(const ['city']),
+          stateError: state.firstErrorFor(const ['state']),
+          pincodeError: state.firstErrorFor(const ['pincode']),
+          referralCodeError:
+              state.firstErrorFor(const ['referralcode', 'referral']),
+          passwordFocusNode: controllers.passwordFocus,
+          addressFocusNode: controllers.addressFocus,
+          cityFocusNode: controllers.cityFocus,
+          stateFocusNode: controllers.stateFocus,
+          pincodeFocusNode: controllers.pincodeFocus,
+          referralCodeFocusNode: controllers.referralCodeFocus,
+          onPasswordChanged: (_) =>
+              controller.clearFieldErrors(const ['password']),
+          onAddressChanged: (_) =>
+              controller.clearFieldErrors(const ['address']),
+          onCityChanged: (_) => controller.clearFieldErrors(const ['city']),
+          onStateChanged: (_) => controller.clearFieldErrors(const ['state']),
+          onPincodeChanged: (_) =>
+              controller.clearFieldErrors(const ['pincode']),
+          onReferralCodeChanged: (_) => controller
+              .clearFieldErrors(const ['referralcode', 'referral']),
           onUseCurrentLocation: onUseCurrentLocation,
           onContinue: onContinue,
           onBack: onBack,

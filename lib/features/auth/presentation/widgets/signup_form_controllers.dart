@@ -28,6 +28,17 @@ class SignupFormControllers {
   final TextEditingController referralCode = TextEditingController();
   final TextEditingController locationSearch = TextEditingController();
 
+  final FocusNode fullNameFocus = FocusNode();
+  final FocusNode mobileFocus = FocusNode();
+  final FocusNode emailFocus = FocusNode();
+  final FocusNode dobFocus = FocusNode();
+  final FocusNode passwordFocus = FocusNode();
+  final FocusNode addressFocus = FocusNode();
+  final FocusNode cityFocus = FocusNode();
+  final FocusNode stateFocus = FocusNode();
+  final FocusNode pincodeFocus = FocusNode();
+  final FocusNode referralCodeFocus = FocusNode();
+
   DateTime? selectedDate;
 
   /// Seeds controllers from persisted [SignupFormState].
@@ -61,6 +72,16 @@ class SignupFormControllers {
     pincode.dispose();
     referralCode.dispose();
     locationSearch.dispose();
+    fullNameFocus.dispose();
+    mobileFocus.dispose();
+    emailFocus.dispose();
+    dobFocus.dispose();
+    passwordFocus.dispose();
+    addressFocus.dispose();
+    cityFocus.dispose();
+    stateFocus.dispose();
+    pincodeFocus.dispose();
+    referralCodeFocus.dispose();
   }
 
   bool validateStep1() => step1FormKey.currentState?.validate() ?? false;
@@ -170,15 +191,19 @@ class SignupFormControllers {
 
   /// Maps backend field-error keys to the earliest affected wizard step.
   int? stepForFieldErrors(Map<String, String> fieldErrors) {
-    for (final key in fieldErrors.keys) {
-      final k = key.toLowerCase();
+    final lowerKeys = fieldErrors.keys.map((k) => k.toLowerCase()).toList();
+    for (final k in lowerKeys) {
       if (k.contains('name') ||
           k.contains('mobile') ||
           k.contains('phone') ||
           k.contains('email') ||
-          k.contains('dob')) {
+          k.contains('dob') ||
+          k.contains('birth') ||
+          k.contains('gender')) {
         return 1;
       }
+    }
+    for (final k in lowerKeys) {
       if (k.contains('password') ||
           k.contains('role') ||
           k.contains('address') ||
@@ -200,18 +225,79 @@ class SignupFormControllers {
         lower.contains('mobile') ||
         lower.contains('phone') ||
         lower.contains('already registered') ||
-        lower.contains('already exists')) {
+        lower.contains('already exists') ||
+        lower.contains('dob') ||
+        lower.contains('birth') ||
+        lower.contains('gender') ||
+        lower.contains('full name')) {
       return 1;
     }
     if (lower.contains('address') ||
         lower.contains('city') ||
         lower.contains('state') ||
         lower.contains('pincode') ||
+        lower.contains('pin code') ||
         lower.contains('password') ||
         lower.contains('role') ||
         lower.contains('referral')) {
       return 2;
     }
     return null;
+  }
+
+  /// Resolves the first matching [FocusNode] in natural top-to-bottom UI order.
+  FocusNode? focusNodeForError({
+    Map<String, String> fieldErrors = const {},
+    String? message,
+  }) {
+    final lowerKeys = fieldErrors.keys.map((k) => k.toLowerCase()).toSet();
+    bool hasAny(bool Function(String k) test) => lowerKeys.any(test);
+
+    if (hasAny((k) => k.contains('name'))) return fullNameFocus;
+    if (hasAny((k) => k.contains('mobile') || k.contains('phone'))) {
+      return mobileFocus;
+    }
+    if (hasAny((k) => k.contains('email'))) return emailFocus;
+    if (hasAny((k) => k.contains('dob') || k.contains('birth'))) return dobFocus;
+    if (hasAny((k) => k.contains('password'))) return passwordFocus;
+    if (hasAny((k) => k.contains('address'))) return addressFocus;
+    if (hasAny((k) => k.contains('city'))) return cityFocus;
+    if (hasAny((k) => k.contains('state'))) return stateFocus;
+    if (hasAny((k) => k.contains('pincode'))) return pincodeFocus;
+    if (hasAny((k) => k.contains('referral'))) return referralCodeFocus;
+
+    final lower = (message ?? '').toLowerCase();
+    if (lower.contains('full name')) return fullNameFocus;
+    if (lower.contains('mobile') || lower.contains('phone')) return mobileFocus;
+    if (lower.contains('email')) return emailFocus;
+    if (lower.contains('dob') || lower.contains('birth')) return dobFocus;
+    if (lower.contains('password')) return passwordFocus;
+    if (lower.contains('address')) return addressFocus;
+    if (lower.contains('city')) return cityFocus;
+    if (lower.contains('state')) return stateFocus;
+    if (lower.contains('pincode') || lower.contains('pin code')) {
+      return pincodeFocus;
+    }
+    if (lower.contains('referral')) return referralCodeFocus;
+    return null;
+  }
+
+  /// Scrolls the target field into view and requests focus after the step page
+  /// transition finishes.
+  Future<void> scrollAndFocus(FocusNode? node) async {
+    if (node == null || !node.canRequestFocus) return;
+    await WidgetsBinding.instance.endOfFrame;
+    final ctx = node.context;
+    if (ctx != null && ctx.mounted) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeInOut,
+        alignment: 0.25,
+      );
+    }
+    if (node.canRequestFocus) {
+      node.requestFocus();
+    }
   }
 }

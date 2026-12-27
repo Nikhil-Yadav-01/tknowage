@@ -31,6 +31,7 @@ class SignupFlowCoordinator {
   final VoidCallback? onLogin;
   final VoidCallback? onCompleteKyc;
   final VoidCallback? onExploreBooks;
+  final ValueChanged<int>? onStepValidationAttempted;
 
   const SignupFlowCoordinator({
     required this.ref,
@@ -42,6 +43,7 @@ class SignupFlowCoordinator {
     this.onLogin,
     this.onCompleteKyc,
     this.onExploreBooks,
+    this.onStepValidationAttempted,
   });
 
   String _formatError(Object e) =>
@@ -62,9 +64,11 @@ class SignupFlowCoordinator {
     final state = ref.read(signupControllerProvider);
 
     if (state.currentStep == 1) {
+      onStepValidationAttempted?.call(1);
       if (!controllers.validateStep1()) return;
       controllers.syncStep1(controller);
     } else if (state.currentStep == 2) {
+      onStepValidationAttempted?.call(2);
       if (!controllers.validateStep2()) return;
       controllers.syncStep2(controller);
       final updated = ref.read(signupControllerProvider);
@@ -216,14 +220,44 @@ class SignupFlowCoordinator {
     await submitRegistration(context);
   }
 
+  Future<void> _redirectToError(
+    BuildContext context, {
+    required String message,
+    Map<String, String> fieldErrors = const {},
+    bool runClientValidation = false,
+    String? missingFieldLabel,
+  }) async {
+    context.showErrorSnackBar(message);
+    final int? targetStep = missingFieldLabel != null
+        ? controllers.stepForMissingField(missingFieldLabel)
+        : (controllers.stepForFieldErrors(fieldErrors) ??
+            controllers.stepForErrorMessage(message));
+    if (targetStep == null) return;
+
+    await jumpToStep(targetStep);
+    if (!context.mounted) return;
+    if (runClientValidation) {
+      onStepValidationAttempted?.call(targetStep);
+      if (targetStep == 1) controllers.validateStep1();
+      if (targetStep == 2) controllers.validateStep2();
+    }
+    final focusNode = controllers.focusNodeForError(
+      fieldErrors: fieldErrors,
+      message: missingFieldLabel ?? message,
+    );
+    await controllers.scrollAndFocus(focusNode);
+  }
+
   Future<void> submitRegistration(BuildContext context) async {
     final controller = ref.read(signupControllerProvider.notifier);
     final missing = ref.read(signupControllerProvider).missingRegistrationFields;
     if (missing.isNotEmpty) {
-      context.showErrorSnackBar(
-        'Missing required details: ${missing.join(', ')}',
+      await _redirectToError(
+        context,
+        message: 'Missing required details: ${missing.join(', ')}',
+        runClientValidation: true,
+        missingFieldLabel: missing.first,
       );
-      await jumpToStep(controllers.stepForMissingField(missing.first));
       return;
     }
 
@@ -240,17 +274,21 @@ class SignupFlowCoordinator {
     } on ValidationFailure catch (e) {
       RouteGuards.allowAuthenticatedSignupCompletion = false;
       if (!context.mounted) return;
-      context.showErrorSnackBar(e.message);
-      final step = controllers.stepForFieldErrors(e.fieldErrors) ??
-          controllers.stepForErrorMessage(e.message);
-      if (step != null) await jumpToStep(step);
+      final latestErrors = ref.read(signupControllerProvider).fieldErrors;
+      await _redirectToError(
+        context,
+        message: e.message,
+        fieldErrors: latestErrors,
+      );
     } catch (e) {
       RouteGuards.allowAuthenticatedSignupCompletion = false;
       if (!context.mounted) return;
-      final msg = _formatError(e);
-      context.showErrorSnackBar(msg);
-      final step = controllers.stepForErrorMessage(msg);
-      if (step != null) await jumpToStep(step);
+      final latestErrors = ref.read(signupControllerProvider).fieldErrors;
+      await _redirectToError(
+        context,
+        message: _formatError(e),
+        fieldErrors: latestErrors,
+      );
     }
   }
 

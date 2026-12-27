@@ -47,4 +47,12 @@ class AppOptions {
     'Good',
     'Fair',
   ];
+
+  /// Optional gender options shown during user registration.
+  static const List<String> genders = [
+    'Male',
+    'Female',
+    'Other',
+    'Prefer not to say',
+  ];
 }

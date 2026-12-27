@@ -28,10 +28,23 @@ class SignupStep1 extends StatelessWidget {
   final String? fullNameError;
   final String? mobileError;
   final String? emailError;
+  final String? dobError;
+  final String selectedGender;
+  final ValueChanged<String>? onGenderSelected;
+  final String? genderError;
+  final FocusNode? fullNameFocusNode;
+  final FocusNode? mobileFocusNode;
+  final FocusNode? emailFocusNode;
+  final FocusNode? dobFocusNode;
+  final ValueChanged<String>? onFullNameChanged;
+  final ValueChanged<String>? onMobileChanged;
+  final ValueChanged<String>? onEmailChanged;
+  final ValueChanged<String>? onDobChanged;
   final VoidCallback onSelectDate;
   final VoidCallback onContinue;
   final VoidCallback onLogin;
   final bool isSubmitting;
+  final AutovalidateMode autovalidateMode;
 
   const SignupStep1({
     required this.formKey,
@@ -46,10 +59,23 @@ class SignupStep1 extends StatelessWidget {
     this.fullNameError,
     this.mobileError,
     this.emailError,
+    this.dobError,
+    this.selectedGender = '',
+    this.onGenderSelected,
+    this.genderError,
+    this.fullNameFocusNode,
+    this.mobileFocusNode,
+    this.emailFocusNode,
+    this.dobFocusNode,
+    this.onFullNameChanged,
+    this.onMobileChanged,
+    this.onEmailChanged,
+    this.onDobChanged,
     required this.onSelectDate,
     required this.onContinue,
     required this.onLogin,
     this.isSubmitting = false,
+    this.autovalidateMode = AutovalidateMode.disabled,
     super.key,
   });
 
@@ -78,31 +104,37 @@ class SignupStep1 extends StatelessWidget {
           AuthGlassCard(
             child: Form(
               key: formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
+              autovalidateMode: autovalidateMode,
               child: Column(
                 children: [
                   AuthTextField(
                     label: AppStrings.fullName,
                     hintText: AppStrings.hintFullName,
                     controller: fullNameController,
+                    focusNode: fullNameFocusNode,
                     validator: validateFullName,
                     errorText: fullNameError,
+                    onChanged: onFullNameChanged,
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
                   ),
                   const SizedBox(height: 16),
                   _MobileField(
                     controller: mobileController,
+                    focusNode: mobileFocusNode,
                     validator: validateMobile,
                     errorText: mobileError,
+                    onChanged: onMobileChanged,
                   ),
                   const SizedBox(height: 16),
                   AuthTextField(
                     label: AppStrings.emailAddress,
                     hintText: AppStrings.hintEmail,
                     controller: emailController,
+                    focusNode: emailFocusNode,
                     validator: validateEmail,
                     errorText: emailError,
+                    onChanged: onEmailChanged,
                     textInputAction: TextInputAction.next,
                     keyboardType: TextInputType.emailAddress,
                   ),
@@ -111,6 +143,9 @@ class SignupStep1 extends StatelessWidget {
                     label: AppStrings.dob,
                     hintText: AppStrings.hintDob,
                     controller: dobController,
+                    focusNode: dobFocusNode,
+                    errorText: dobError,
+                    onChanged: onDobChanged,
                     validator: validateDob ??
                         (v) => (v == null || v.isEmpty)
                             ? AppStrings.selectDobError
@@ -120,6 +155,54 @@ class SignupStep1 extends StatelessWidget {
                     suffixIcon: Icon(
                       Icons.calendar_month_outlined,
                       color: colors.outline,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _FieldLabel(text: 'Gender (Optional)'),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: AppOptions.genders.map((option) {
+                            final selected = selectedGender == option;
+                            return ChoiceChip(
+                              label: Text(option),
+                              selected: selected,
+                              onSelected: onGenderSelected == null
+                                  ? null
+                                  : (isSelected) => onGenderSelected!(
+                                        isSelected ? option : '',
+                                      ),
+                              selectedColor: colors.primary,
+                              labelStyle: TextStyle(
+                                color: selected
+                                    ? colors.onPrimary
+                                    : colors.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        if (genderError != null &&
+                            genderError!.trim().isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Text(
+                              genderError!,
+                              style: TextStyle(
+                                color: colors.error,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -173,6 +256,19 @@ class SignupStep2 extends StatelessWidget {
   final String? cityError;
   final String? stateError;
   final String? pincodeError;
+  final String? referralCodeError;
+  final FocusNode? passwordFocusNode;
+  final FocusNode? addressFocusNode;
+  final FocusNode? cityFocusNode;
+  final FocusNode? stateFocusNode;
+  final FocusNode? pincodeFocusNode;
+  final FocusNode? referralCodeFocusNode;
+  final ValueChanged<String>? onPasswordChanged;
+  final ValueChanged<String>? onAddressChanged;
+  final ValueChanged<String>? onCityChanged;
+  final ValueChanged<String>? onStateChanged;
+  final ValueChanged<String>? onPincodeChanged;
+  final ValueChanged<String>? onReferralCodeChanged;
   final VoidCallback onUseCurrentLocation;
   final VoidCallback onContinue;
   final VoidCallback onBack;
@@ -181,6 +277,7 @@ class SignupStep2 extends StatelessWidget {
   final String? Function(String?) validateConfirmPassword;
   final String? Function(String?) validatePincode;
   final String? Function(String?) requiredValidator;
+  final AutovalidateMode autovalidateMode;
 
   const SignupStep2({
     required this.formKey,
@@ -213,6 +310,19 @@ class SignupStep2 extends StatelessWidget {
     this.cityError,
     this.stateError,
     this.pincodeError,
+    this.referralCodeError,
+    this.passwordFocusNode,
+    this.addressFocusNode,
+    this.cityFocusNode,
+    this.stateFocusNode,
+    this.pincodeFocusNode,
+    this.referralCodeFocusNode,
+    this.onPasswordChanged,
+    this.onAddressChanged,
+    this.onCityChanged,
+    this.onStateChanged,
+    this.onPincodeChanged,
+    this.onReferralCodeChanged,
     required this.onUseCurrentLocation,
     required this.onContinue,
     required this.onBack,
@@ -221,6 +331,7 @@ class SignupStep2 extends StatelessWidget {
     required this.validatePincode,
     required this.requiredValidator,
     this.isSubmitting = false,
+    this.autovalidateMode = AutovalidateMode.disabled,
     super.key,
   });
 
@@ -276,7 +387,7 @@ class SignupStep2 extends StatelessWidget {
           AuthGlassCard(
             child: Form(
               key: formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
+              autovalidateMode: autovalidateMode,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -368,7 +479,9 @@ class SignupStep2 extends StatelessWidget {
                     label: 'Street / House Address',
                     hintText: 'House / Street / Landmark',
                     controller: addressController,
+                    focusNode: addressFocusNode,
                     errorText: addressError,
+                    onChanged: onAddressChanged,
                     validator: requiredValidator,
                     textInputAction: TextInputAction.next,
                   ),
@@ -383,7 +496,9 @@ class SignupStep2 extends StatelessWidget {
                               label: AppStrings.city,
                               hintText: AppStrings.hintCity,
                               controller: cityController,
+                              focusNode: cityFocusNode,
                               errorText: cityError,
+                              onChanged: onCityChanged,
                               validator: requiredValidator,
                               textInputAction: TextInputAction.next,
                             ),
@@ -392,7 +507,9 @@ class SignupStep2 extends StatelessWidget {
                               label: AppStrings.state,
                               hintText: AppStrings.hintState,
                               controller: stateController,
+                              focusNode: stateFocusNode,
                               errorText: stateError,
+                              onChanged: onStateChanged,
                               validator: requiredValidator,
                               textInputAction: TextInputAction.next,
                             ),
@@ -406,7 +523,9 @@ class SignupStep2 extends StatelessWidget {
                               label: AppStrings.city,
                               hintText: AppStrings.hintCity,
                               controller: cityController,
+                              focusNode: cityFocusNode,
                               errorText: cityError,
+                              onChanged: onCityChanged,
                               validator: requiredValidator,
                               textInputAction: TextInputAction.next,
                             ),
@@ -417,7 +536,9 @@ class SignupStep2 extends StatelessWidget {
                               label: AppStrings.state,
                               hintText: AppStrings.hintState,
                               controller: stateController,
+                              focusNode: stateFocusNode,
                               errorText: stateError,
+                              onChanged: onStateChanged,
                               validator: requiredValidator,
                               textInputAction: TextInputAction.next,
                             ),
@@ -431,7 +552,9 @@ class SignupStep2 extends StatelessWidget {
                     label: AppStrings.pincode,
                     hintText: AppStrings.hintPincode,
                     controller: pincodeController,
+                    focusNode: pincodeFocusNode,
                     errorText: pincodeError,
+                    onChanged: onPincodeChanged,
                     validator: validatePincode,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
@@ -443,6 +566,9 @@ class SignupStep2 extends StatelessWidget {
                   const SizedBox(height: 16),
                   _ReferralInputRow(
                     controller: referralCodeController,
+                    focusNode: referralCodeFocusNode,
+                    errorText: referralCodeError,
+                    onChanged: onReferralCodeChanged,
                     isChecking: isCheckingReferral,
                     isValid: isReferralValid,
                     message: referralMessage,
@@ -471,7 +597,9 @@ class SignupStep2 extends StatelessWidget {
       label: AppStrings.password,
       hintText: AppStrings.hintPassword,
       controller: passwordController,
+      focusNode: passwordFocusNode,
       errorText: passwordError,
+      onChanged: onPasswordChanged,
       validator: validatePassword,
       obscureText: obscurePassword,
       textInputAction: TextInputAction.next,
@@ -1053,12 +1181,16 @@ class _ProfilePicture extends StatelessWidget {
 
 class _MobileField extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final String? Function(String?)? validator;
   final String? errorText;
+  final ValueChanged<String>? onChanged;
   const _MobileField({
     required this.controller,
+    this.focusNode,
     this.validator,
     this.errorText,
+    this.onChanged,
   });
   @override
   Widget build(BuildContext context) {
@@ -1104,6 +1236,8 @@ class _MobileField extends StatelessWidget {
             Expanded(
               child: TextFormField(
                 controller: controller,
+                focusNode: focusNode,
+                onChanged: onChanged,
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
                 style: TextStyle(color: colors.onSurface),
@@ -1251,6 +1385,9 @@ class _PasswordChecklist extends StatelessWidget {
 
 class _ReferralInputRow extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode? focusNode;
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
   final bool isChecking;
   final bool? isValid;
   final String? message;
@@ -1258,6 +1395,9 @@ class _ReferralInputRow extends StatelessWidget {
 
   const _ReferralInputRow({
     required this.controller,
+    this.focusNode,
+    this.errorText,
+    this.onChanged,
     required this.isChecking,
     required this.isValid,
     required this.message,
@@ -1279,6 +1419,9 @@ class _ReferralInputRow extends StatelessWidget {
                 label: 'Referral Code (Optional)',
                 hintText: 'e.g. SAVE20',
                 controller: controller,
+                focusNode: focusNode,
+                errorText: errorText,
+                onChanged: onChanged,
                 validator: AppValidators.referralCode,
                 textCapitalization: TextCapitalization.characters,
               ),

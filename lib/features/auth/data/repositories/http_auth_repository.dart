@@ -211,6 +211,7 @@ class HttpAuthRepository implements AuthRepository {
       pincode: data.pincode.trim(),
       latitude: data.latitude?.toString(),
       longitude: data.longitude?.toString(),
+      gender: data.gender.trim().isNotEmpty ? data.gender.trim() : null,
       referralCode:
           data.referralCode.trim().isNotEmpty ? data.referralCode.trim() : null,
     );
