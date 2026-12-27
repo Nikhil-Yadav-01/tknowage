@@ -28,6 +28,7 @@ class _MembershipPlansScreenState extends ConsumerState<MembershipPlansScreen> {
   bool _isProcessingPayment = false;
 
   Future<void> _handleSubscribe(MembershipPlanDto plan) async {
+    if (_isProcessingPayment) return;
     final confirmed = await showLuxurySubscriptionDialog(
       context,
       plan: plan,
@@ -52,12 +53,10 @@ class _MembershipPlansScreenState extends ConsumerState<MembershipPlansScreen> {
       ref.invalidate(activeMembershipTierProvider);
       ref.invalidate(membershipPlansControllerProvider);
       ref.invalidate(ordersControllerProvider);
-      ref
-          .read(profileControllerProvider.notifier)
-          .updateMembership(plan.planName);
+      ref.invalidate(profileControllerProvider);
 
       context.showSuccessSnackBar(
-        'Subscription updated! You are now subscribed to ${plan.planName}.',
+        'Payment verified for ${plan.planName}. Syncing your membership status from the server.',
       );
     } catch (e) {
       if (!mounted) return;
@@ -82,7 +81,9 @@ class _MembershipPlansScreenState extends ConsumerState<MembershipPlansScreen> {
             : 'Free');
     final plansState = ref.watch(membershipPlansControllerProvider);
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_isProcessingPayment,
+      child: Scaffold(
       backgroundColor: const Color(0xFFF7F3EB),
       body: SafeArea(
         top: false,
@@ -242,8 +243,13 @@ class _MembershipPlansScreenState extends ConsumerState<MembershipPlansScreen> {
                 ),
               ],
             ),
+            if (_isProcessingPayment)
+              const Positioned.fill(
+                child: _PaymentProcessingOverlay(),
+              ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -1316,6 +1322,77 @@ class _VectorPlatinumCrownArt extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Non-dismissible full-screen overlay shown while creating or verifying a
+/// membership payment so the user gets immediate feedback and cannot double-tap.
+class _PaymentProcessingOverlay extends StatelessWidget {
+  const _PaymentProcessingOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const ModalBarrier(
+          dismissible: false,
+          color: Color(0x73000000),
+        ),
+        Center(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+            decoration: BoxDecoration(
+              color: const Color(0xFF221610),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x4D000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 10),
+                ),
+              ],
+            ),
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(Color(0xFFFDE68A)),
+                  ),
+                ),
+                SizedBox(height: 16),
+                Text(
+                  'Processing payment...',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFFFFF9F2),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Please wait and do not close this screen.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFFE2D3C1),
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

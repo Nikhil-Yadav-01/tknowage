@@ -30,6 +30,8 @@ class RazorpayPaymentSheet extends StatefulWidget {
     return showModalBottomSheet<RazorpayPaymentResult>(
       context: context,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => RazorpayPaymentSheet(
         amount: amount,

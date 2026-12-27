@@ -82,6 +82,9 @@ class WebRazorpayGateway implements RazorpayGatewayService {
         );
       }).toJS,
       'modal': <String, Object?>{
+        'backdropclose': false,
+        'escape': false,
+        'confirm_close': true,
         'ondismiss': (() {
           completeOnce(
             const RazorpayPaymentResult.failure('Payment cancelled by user.'),

@@ -5,6 +5,7 @@ import '../../../../core/utils/context_extensions.dart';
 class WalletSummaryCard extends StatelessWidget {
   final String title;
   final String balance;
+  final String? subtitle;
   final bool isWithdrawing;
   final bool isAddingMoney;
   final VoidCallback? onWithdraw;
@@ -15,6 +16,7 @@ class WalletSummaryCard extends StatelessWidget {
     super.key,
     this.title = 'Total Balance',
     required this.balance,
+    this.subtitle,
     this.isWithdrawing = false,
     this.isAddingMoney = false,
     this.onWithdraw,
@@ -78,6 +80,29 @@ class WalletSummaryCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: colors.outlineVariant.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Text(
+                    subtitle!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
               if (onWithdraw != null || onAddMoney != null) ...[
                 const SizedBox(height: 28),
                 _WalletActionButtons(

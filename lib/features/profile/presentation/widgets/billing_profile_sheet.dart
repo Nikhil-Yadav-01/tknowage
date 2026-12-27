@@ -29,6 +29,7 @@ class _BillingProfileSheetState extends ConsumerState<BillingProfileSheet> {
   List<GstStateOption> _states = const [];
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _canRetryLoad = true;
   String? _loadError;
 
   @override
@@ -48,6 +49,7 @@ class _BillingProfileSheetState extends ConsumerState<BillingProfileSheet> {
   Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
+      _canRetryLoad = true;
       _loadError = null;
     });
     try {
@@ -70,7 +72,15 @@ class _BillingProfileSheetState extends ConsumerState<BillingProfileSheet> {
       _ctrls['state']!.text = p.stateCode;
       setState(() => _isLoading = false);
     } catch (e) {
-      if (mounted) setState(() { _isLoading = false; _loadError = AppFailure.from(e).message; });
+      final failure = AppFailure.from(e);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadError = failure.message;
+          _canRetryLoad =
+              !(failure is ServerFailure && failure.statusCode == 403);
+        });
+      }
     }
   }
 
@@ -126,8 +136,10 @@ class _BillingProfileSheetState extends ConsumerState<BillingProfileSheet> {
               child: Column(
                 children: [
                   Text(_loadError!, style: TextStyle(color: colors.error)),
-                  const SizedBox(height: 10),
-                  OutlinedButton(onPressed: _loadData, child: const Text('Try Again')),
+                  if (_canRetryLoad) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton(onPressed: _loadData, child: const Text('Try Again')),
+                  ],
                 ],
               ),
             )

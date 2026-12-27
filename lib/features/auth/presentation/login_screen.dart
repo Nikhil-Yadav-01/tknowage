@@ -224,48 +224,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(loginControllerProvider);
+    final isGuest = ref.watch(authSessionProvider).isGuestSession;
 
-    return AuthShell(
-      brandWidget: const AuthBranding(
-        title: AppStrings.welcomeBack,
-        subtitle: AppStrings.authSubtitle,
-      ),
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AuthFooter(
-            promptText: AppStrings.newToApp,
-            actionText: AppStrings.signUp,
-            onActionTap: _handleSignUp,
-          ),
-          const SizedBox(height: 10),
-          TextButton.icon(
-            onPressed: state.isLoading ? null : _handleContinueAsGuest,
-            icon: const Icon(Icons.explore_outlined, size: 18),
-            label: const Text(
-              'Continue as Guest',
-              style: TextStyle(fontWeight: FontWeight.w600),
+    return PopScope(
+      canPop: !isGuest,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !isGuest) return;
+        if (ModalRoute.of(context)?.canPop ?? false) {
+          AppNavigator.pop(context);
+        } else {
+          AppNavigator.toHome(context, clearStack: true);
+        }
+      },
+      child: AuthShell(
+        brandWidget: const AuthBranding(
+          title: AppStrings.welcomeBack,
+          subtitle: AppStrings.authSubtitle,
+        ),
+        footer: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AuthFooter(
+              promptText: AppStrings.newToApp,
+              actionText: AppStrings.signUp,
+              onActionTap: _handleSignUp,
             ),
-          ),
-        ],
-      ),
-      child: LoginFormCard(
-        formKey: _formKey,
-        usernameController: _usernameController,
-        passwordController: _passwordController,
-        usernameFocusNode: _usernameFocusNode,
-        passwordFocusNode: _passwordFocusNode,
-        usernameErrorText: state.errorFor('emailOrMobile'),
-        passwordErrorText: state.errorFor('password'),
-        obscurePassword: state.obscurePassword,
-        onToggleObscurePassword: () {
-          ref.read(loginControllerProvider.notifier).toggleObscurePassword();
-        },
-        isLoading: state.isLoading,
-        onLogin: _handleLogin,
-        onForgotPassword: _handleForgotPassword,
-        onGoogleLogin: _handleGoogleLogin,
-        onAppleLogin: _handleAppleLogin,
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: state.isLoading ? null : _handleContinueAsGuest,
+              icon: const Icon(Icons.explore_outlined, size: 18),
+              label: const Text(
+                'Continue as Guest',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+        child: LoginFormCard(
+          formKey: _formKey,
+          usernameController: _usernameController,
+          passwordController: _passwordController,
+          usernameFocusNode: _usernameFocusNode,
+          passwordFocusNode: _passwordFocusNode,
+          usernameErrorText: state.errorFor('emailOrMobile'),
+          passwordErrorText: state.errorFor('password'),
+          obscurePassword: state.obscurePassword,
+          onToggleObscurePassword: () {
+            ref.read(loginControllerProvider.notifier).toggleObscurePassword();
+          },
+          isLoading: state.isLoading,
+          onLogin: _handleLogin,
+          onForgotPassword: _handleForgotPassword,
+          onGoogleLogin: _handleGoogleLogin,
+          onAppleLogin: _handleAppleLogin,
+        ),
       ),
     );
   }

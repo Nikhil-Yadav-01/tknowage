@@ -225,6 +225,59 @@ void main() {
     );
 
     test(
+      'computes per-listing total earned from SellerReport/Transactions and tolerates 403/500',
+      () async {
+        apiClient.setAuthToken('jwt_lister_1');
+
+        adapter.on(ApiEndpoints.userListedBooks, body: {
+          'statusCode': 200,
+          'data': [
+            {
+              'listingId': 1070,
+              'bookId': 1064,
+              'title': 'Abdul Kalam',
+              'price': 19.0,
+              'stockQuantity': 0,
+              'approvalStatus': 1,
+              'approvalStatusName': 'Approved',
+            },
+            {
+              'listingId': 1115,
+              'bookId': 1111,
+              'title': 'The Man Who Was Everyone',
+              'price': 19.0,
+              'stockQuantity': 2,
+              'approvalStatus': 0,
+              'approvalStatusName': 'Pending',
+            },
+          ],
+        });
+        adapter.on(ApiEndpoints.sellerTransactions, body: {
+          'statusCode': 200,
+          'data': [
+            {'ListingId': 1070, 'TotalAmount': 171.0},
+            {'ListingId': 1070, 'TotalAmount': 19.0},
+            {'ListingId': 9999, 'TotalAmount': 50.0},
+          ],
+        });
+
+        final repo = HttpMyBooksRepository(
+          apiClient,
+          isGuestSession: () => false,
+        );
+        final feed = await repo.getMyBooksFeed();
+        expect(feed.listedBooks[0].earned, '₹190');
+        expect(feed.listedBooks[1].earned, '₹0');
+
+        // SellerReport/Transactions failure must not fail My Books load.
+        adapter.onError(ApiEndpoints.sellerTransactions, statusCode: 403);
+        final fallbackFeed = await repo.getMyBooksFeed();
+        expect(fallbackFeed.listedBooks.length, 2);
+        expect(fallbackFeed.listedBooks[0].earned, '₹0');
+      },
+    );
+
+    test(
       'guest mode returns empty feed without protected calls and rejects mutations with 401',
       () async {
         final repo = HttpMyBooksRepository(

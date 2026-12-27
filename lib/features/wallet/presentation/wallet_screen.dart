@@ -42,22 +42,51 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         builder: (feed) {
           final screenTransactions =
               feed.transactions.map((t) => t.toScreenTransaction()).toList();
+          final gstSubtitle = feed.gstAmount > 0
+              ? 'Before GST: ${feed.formattedRevenueBeforeGst} • GST: ${feed.formattedGstAmount}'
+              : null;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               WalletSummaryCard(
-                title: 'Total Earnings',
+                title: 'Total Revenue',
                 balance: feed.formattedBalance,
+                subtitle: gstSubtitle,
               ),
               const SizedBox(height: 24),
               WalletQuickStatsSection(
-                pendingPayouts: feed.formattedPendingPayouts,
-                totalEarned: feed.formattedTotalEarned,
-                monthlyRevenue: feed.formattedMonthlyRevenue,
+                stats: [
+                  WalletQuickStatData(
+                    icon: Icons.calendar_today_rounded,
+                    title: 'This Month',
+                    amount: feed.formattedMonthlyRevenue,
+                  ),
+                  WalletQuickStatData(
+                    icon: Icons.receipt_long_rounded,
+                    title: 'Transactions',
+                    amount: '${feed.totalTransactions}',
+                    subtitle: feed.transactionsBreakdownLabel,
+                  ),
+                  WalletQuickStatData(
+                    icon: Icons.sell_outlined,
+                    title: 'Books Sold',
+                    amount: '${feed.booksSold}',
+                    subtitle: '${feed.formattedSalesRevenue} sales',
+                  ),
+                  WalletQuickStatData(
+                    icon: Icons.auto_stories_outlined,
+                    title: 'Books Rented',
+                    amount: '${feed.booksRented}',
+                    subtitle: '${feed.formattedRentalRevenue} rentals',
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
-              EarningsChartSection(points: feed.earningsPoints),
+              EarningsChartSection(
+                points: feed.earningsPoints,
+                periodLabel: feed.earningsTrendSubtitle,
+              ),
               const SizedBox(height: 28),
               WalletTransactionHistorySection(
                 transactions: screenTransactions,

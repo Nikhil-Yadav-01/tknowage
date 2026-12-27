@@ -38,7 +38,13 @@ class UserProfile {
 
   bool get isEmpty => id.isEmpty && name.isEmpty;
 
-  /// Business/seller accounts (Lister=2, Vendor=4, Cafes=5) can manage GST billing.
+  /// Platform administrator accounts (Admin=3) can access `/api/Gst/*` billing.
+  bool get isAdminRole {
+    if (roleId == 3) return true;
+    return roleName.trim().toLowerCase() == 'admin';
+  }
+
+  /// Business/seller accounts (Lister=2, Vendor=4, Cafes=5).
   bool get isBusinessRole {
     if (roleId == 2 || roleId == 4 || roleId == 5) return true;
     final clean = roleName.trim().toLowerCase();

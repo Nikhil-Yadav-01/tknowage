@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -173,5 +175,61 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('shows blocking loading overlay and blocks back while payment is processing',
+        (tester) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final completer = Completer<void>();
+      final repo = _PendingPurchaseMembershipRepo(completer);
+      await tester.pumpWidget(
+        createMembershipPlansTestApp(membershipRepository: repo),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Subscribe').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm & Pay'));
+      await tester.pump();
+
+      expect(repo.purchaseCalls, 1);
+      expect(find.text('Processing payment...'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(ModalBarrier), findsWidgets);
+
+      final popScope = tester.widget<PopScope<dynamic>>(
+        find.byWidgetPredicate((w) => w is PopScope),
+      );
+      expect(popScope.canPop, isFalse);
+
+      // Tapping behind the barrier must not trigger a second purchase
+      await tester.tapAt(const Offset(500, 800));
+      await tester.pump();
+      expect(repo.purchaseCalls, 1);
+
+      completer.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Processing payment...'), findsNothing);
+      final popScopeAfter = tester.widget<PopScope<dynamic>>(
+        find.byWidgetPredicate((w) => w is PopScope),
+      );
+      expect(popScopeAfter.canPop, isTrue);
+    });
   });
+}
+
+class _PendingPurchaseMembershipRepo extends _EmptyFeaturesMembershipRepo {
+  final Completer<void> completer;
+
+  _PendingPurchaseMembershipRepo(this.completer);
+
+  @override
+  Future<void> purchaseMembership(int planId) {
+    purchaseCalls++;
+    return completer.future;
+  }
 }

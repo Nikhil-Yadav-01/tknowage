@@ -157,7 +157,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             : 'Invite friends & earn rewards',
                         onTap: () => showReferralSheet(context),
                       ),
-                      if (user.isBusinessRole)
+                      if (user.isAdminRole)
                         ProfileSettingsTile(
                           icon: Icons.receipt_long_outlined,
                           title: 'Business & GST Billing',

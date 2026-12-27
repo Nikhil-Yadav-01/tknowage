@@ -114,6 +114,11 @@ class MobileRazorpayGateway implements RazorpayGatewayService {
           'contact': customerPhone.trim(),
       },
       'retry': {'enabled': true, 'max_count': 1},
+      'modal': {
+        'backdropclose': false,
+        'escape': false,
+        'confirm_close': true,
+      },
     };
 
     try {

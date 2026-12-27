@@ -23,30 +23,33 @@ class WalletLoadingSkeleton extends StatelessWidget {
         ),
         const SizedBox(height: 26),
 
-        // Quick stats row skeleton
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                height: 90,
-                decoration: BoxDecoration(
-                  color: placeholderColor,
-                  borderRadius: BorderRadius.circular(20),
+        // Quick stats 2x2 grid skeleton
+        for (int r = 0; r < 2; r++) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 92,
+                  decoration: BoxDecoration(
+                    color: placeholderColor,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Container(
-                height: 90,
-                decoration: BoxDecoration(
-                  color: placeholderColor,
-                  borderRadius: BorderRadius.circular(20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  height: 92,
+                  decoration: BoxDecoration(
+                    color: placeholderColor,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          if (r == 0) const SizedBox(height: 12),
+        ],
         const SizedBox(height: 30),
 
         // Transaction header skeleton

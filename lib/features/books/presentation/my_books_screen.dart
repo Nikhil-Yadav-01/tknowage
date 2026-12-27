@@ -12,6 +12,7 @@ import '../../auth/domain/policies/verification_policy.dart';
 import '../../auth/presentation/providers/auth_session_provider.dart';
 import '../domain/models/my_books_feed_data.dart';
 import 'providers/my_books_controller.dart';
+import 'widgets/listed_book_details_sheet.dart';
 import 'widgets/my_books_active_tab.dart';
 import 'widgets/my_books_listed_tab.dart';
 import 'widgets/my_books_loading_skeleton.dart';
@@ -51,98 +52,67 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
     final canManageListings = VerificationPolicy.canListBook(authUser);
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) {
-        return SafeArea(
-          child: Material(
-            color: Colors.transparent,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.edit_outlined),
-                    title: const Text('Edit Listing'),
-                    onTap: () async {
-                      AppNavigator.pop(sheetContext);
-                      if (!canManageListings) {
-                        showVerificationRequiredDialog(
-                          context,
-                          user: authUser,
-                          actionLabel: 'manage book listings',
-                        );
-                        return;
-                      }
-                      final saved = await AppNavigator.toEditListing(
-                        context,
-                        book: book,
-                      );
-                      if (saved == true && mounted) {
-                        context.showSuccessSnackBar(
-                          'Updated "${book.title}"',
-                        );
-                      }
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.visibility_outlined),
-                    title: const Text('View Details'),
-                    onTap: () {
-                      AppNavigator.pop(sheetContext);
-                      if (book.listingId != null && book.listingId! > 0) {
-                        AppNavigator.toBookDetails(
-                          context,
-                          listingId: book.listingId!,
-                          bookTitle: book.title,
-                          author: '',
-                          buyPrice: book.price,
-                          rentPrice: book.rentPerDay,
-                          coverImageUrl: book.imageUrl,
-                          listingTypeId: book.listingTypeId,
-                          condition: book.condition,
-                        );
-                      } else {
-                        _showMessage('View details: ${book.title}');
-                      }
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.delete_outline_rounded,
-                      color: context.colors.error,
-                    ),
-                    title: Text(
-                      'Remove Listing',
-                      style: TextStyle(color: context.colors.error),
-                    ),
-                    onTap: () async {
-                      AppNavigator.pop(sheetContext);
-                      if (!canManageListings) {
-                        showVerificationRequiredDialog(
-                          context,
-                          user: authUser,
-                          actionLabel: 'manage book listings',
-                        );
-                        return;
-                      }
-                      final error = await ref
-                          .read(myBooksControllerProvider.notifier)
-                          .removeListing(book);
-                      if (!mounted) return;
-                      if (error != null) {
-                        context.showErrorSnackBar(error);
-                      } else {
-                        context.showSuccessSnackBar(
-                          'Removed listing: ${book.title}',
-                        );
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
+        return ListedBookDetailsSheet(
+          book: book,
+          onEdit: () async {
+            AppNavigator.pop(sheetContext);
+            if (!canManageListings) {
+              showVerificationRequiredDialog(
+                context,
+                user: authUser,
+                actionLabel: 'manage book listings',
+              );
+              return;
+            }
+            final saved = await AppNavigator.toEditListing(
+              context,
+              book: book,
+            );
+            if (saved == true && mounted) {
+              context.showSuccessSnackBar('Updated "${book.title}"');
+            }
+          },
+          onViewDetails: () {
+            AppNavigator.pop(sheetContext);
+            if (book.listingId != null && book.listingId! > 0) {
+              AppNavigator.toBookDetails(
+                context,
+                listingId: book.listingId!,
+                bookTitle: book.title,
+                author: book.author ?? '',
+                buyPrice: book.price,
+                rentPrice: book.rentPerDay,
+                coverImageUrl: book.imageUrl,
+                listingTypeId: book.listingTypeId,
+                condition: book.condition,
+              );
+            } else {
+              _showMessage('View details: ${book.title}');
+            }
+          },
+          onRemove: () async {
+            AppNavigator.pop(sheetContext);
+            if (!canManageListings) {
+              showVerificationRequiredDialog(
+                context,
+                user: authUser,
+                actionLabel: 'manage book listings',
+              );
+              return;
+            }
+            final error = await ref
+                .read(myBooksControllerProvider.notifier)
+                .removeListing(book);
+            if (!mounted) return;
+            if (error != null) {
+              context.showErrorSnackBar(error);
+            } else {
+              context.showSuccessSnackBar('Removed listing: ${book.title}');
+            }
+          },
         );
       },
     );
@@ -279,7 +249,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
       case MyBooksTab.listed:
         return MyBooksListedTab(
           books: feed.listedBooks,
-          onMore: _showListingOptions,
+          onTap: _showListingOptions,
         );
 
       case MyBooksTab.purchased:

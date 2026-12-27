@@ -22,6 +22,9 @@ class TransactionDetailsCard extends StatelessWidget {
     final colors = context.colors;
     final dividerColor = colors.outlineVariant.withValues(alpha: 0.28);
     final referenceId = transaction.id.trim();
+    final paymentStatus = transaction.paymentStatus?.trim() ?? '';
+    final paymentMode = transaction.paymentMode?.trim() ?? '';
+    final quantity = transaction.quantity;
 
     return Container(
       decoration: BoxDecoration(
@@ -38,16 +41,22 @@ class TransactionDetailsCard extends StatelessWidget {
             value: transaction.status,
             valueColor: statusColor,
           ),
+          if (paymentStatus.isNotEmpty) ...[
+            Divider(height: 1, thickness: 1, color: dividerColor),
+            _DetailRow(label: 'Payment Status', value: paymentStatus),
+          ],
+          if (paymentMode.isNotEmpty) ...[
+            Divider(height: 1, thickness: 1, color: dividerColor),
+            _DetailRow(label: 'Payment Mode', value: paymentMode),
+          ],
+          if (quantity != null && quantity > 0) ...[
+            Divider(height: 1, thickness: 1, color: dividerColor),
+            _DetailRow(label: 'Quantity', value: '$quantity'),
+          ],
           Divider(height: 1, thickness: 1, color: dividerColor),
-          _DetailRow(
-            label: 'Date',
-            value: transaction.date,
-          ),
+          _DetailRow(label: 'Date', value: transaction.date),
           Divider(height: 1, thickness: 1, color: dividerColor),
-          _DetailRow(
-            label: 'Category',
-            value: transaction.categoryLabel,
-          ),
+          _DetailRow(label: 'Category', value: transaction.categoryLabel),
           if (referenceId.isNotEmpty) ...[
             Divider(height: 1, thickness: 1, color: dividerColor),
             _CopyableReferenceRow(referenceId: referenceId),

@@ -9,9 +9,11 @@ import 'package:tknowage/core/navigation/route_guards.dart';
 import 'package:tknowage/core/utils/external_link_service.dart';
 import 'package:tknowage/features/auth/data/repositories/auth_repository_provider.dart';
 import 'package:tknowage/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:tknowage/features/auth/domain/models/auth_session.dart';
 import 'package:tknowage/features/auth/domain/models/auth_user.dart';
 import 'package:tknowage/features/auth/domain/models/otp_verification_state.dart';
 import 'package:tknowage/features/auth/presentation/login_screen.dart';
+import 'package:tknowage/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:tknowage/features/auth/presentation/widgets/forgot_password_sheet.dart';
 import 'package:tknowage/features/auth/presentation/widgets/auth_branding.dart';
 import 'package:tknowage/features/auth/presentation/widgets/auth_footer.dart';
@@ -205,10 +207,13 @@ class TestAuthNavigationService extends Fake implements AppNavigationService {
 Widget createTestWidget({
   required MockAuthRepository repository,
   ExternalLinkService? externalLinkService,
+  bool isGuest = false,
 }) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(repository),
+      if (isGuest)
+        authSessionProvider.overrideWith(_TestGuestAuthSessionNotifier.new),
       if (externalLinkService != null)
         externalLinkServiceProvider.overrideWithValue(externalLinkService),
     ],
@@ -490,7 +495,61 @@ void main() {
         [AppLinks.termsUrl, AppLinks.privacyPolicyUrl],
       );
     });
+
+    testWidgets(
+      'pressing Back as a guest on root LoginScreen returns to Home instead of exiting',
+      (tester) async {
+        RouteGuards.setGuest();
+        addTearDown(RouteGuards.reset);
+
+        tester.view.physicalSize = const Size(1080, 1920);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          createTestWidget(repository: mockRepository, isGuest: true),
+        );
+        await tester.pump();
+
+        final popScope = tester.widget<PopScope<dynamic>>(
+          find.byWidgetPredicate((w) => w is PopScope),
+        );
+        expect(popScope.canPop, isFalse);
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+
+        expect(testNav.homeNavigated, isTrue);
+      },
+    );
+
+    testWidgets(
+      'unauthenticated non-guest LoginScreen preserves normal back exit behavior',
+      (tester) async {
+        RouteGuards.reset();
+        addTearDown(RouteGuards.reset);
+
+        tester.view.physicalSize = const Size(1080, 1920);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(createTestWidget(repository: mockRepository));
+        await tester.pump();
+
+        final popScope = tester.widget<PopScope<dynamic>>(
+          find.byWidgetPredicate((w) => w is PopScope),
+        );
+        expect(popScope.canPop, isTrue);
+      },
+    );
   });
+}
+
+class _TestGuestAuthSessionNotifier extends AuthSessionNotifier {
+  @override
+  AuthSession build() => AuthSession.guest;
 }
 
 class _SpyAuthExternalLinkService implements ExternalLinkService {

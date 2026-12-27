@@ -26,9 +26,9 @@ class _DatedCredit {
 
 /// Live HTTP implementation of [WalletRepository] backed by `https://api.tknowage.in`.
 ///
-/// Aggregates earnings, seller transactions, invoices, and user orders from
-/// available backend endpoints. Unsupported payout/wallet mutation endpoints
-/// throw [ServerFailure] instead of mutating fake local state.
+/// Aggregates earnings and seller transactions from `SellerReport` endpoints.
+/// Unsupported payout/wallet mutation endpoints throw [ServerFailure] instead
+/// of mutating fake local state.
 class HttpWalletRepository implements WalletRepository {
   static const List<String> _shortMonths = [
     'Jan',
@@ -101,22 +101,12 @@ class HttpWalletRepository implements WalletRepository {
       endpoint: ApiEndpoints.sellerTransactions,
       parser: SellerTransactionDto.listFromResponse,
     );
-    final invoicesFuture = _apiClient.get<List<SellerInvoiceDto>>(
-      endpoint: ApiEndpoints.sellerInvoices,
-      parser: SellerInvoiceDto.listFromResponse,
-    );
-    final ordersFuture = _apiClient.get<List<UserOrderSummaryDto>>(
-      endpoint: ApiEndpoints.userOrders,
-      parser: UserOrderSummaryDto.listFromResponse,
-    );
 
     final totalRevRes = await totalRevFuture;
     final monthlyRevRes = await monthlyRevFuture;
     final rentalsRes = await rentalsFuture;
     final salesRes = await salesFuture;
     final transactionsRes = await transactionsFuture;
-    final invoicesRes = await invoicesFuture;
-    final ordersRes = await ordersFuture;
 
     final results = <Result<dynamic>>[
       totalRevRes,
@@ -124,8 +114,6 @@ class HttpWalletRepository implements WalletRepository {
       rentalsRes,
       salesRes,
       transactionsRes,
-      invoicesRes,
-      ordersRes,
     ];
 
     int successCount = 0;
@@ -145,7 +133,7 @@ class HttpWalletRepository implements WalletRepository {
           throw failure;
         }
         // Reader accounts commonly receive 403 on SellerReport endpoints;
-        // tolerate 403 there so Order/Order/user can still render cleanly.
+        // tolerate 403 so the wallet dashboard renders cleanly with empty data.
         if (statusCode != 403 && firstFailure == null) {
           firstFailure = failure;
         }
@@ -165,13 +153,9 @@ class HttpWalletRepository implements WalletRepository {
     final salesSummary = salesRes.dataOrNull ?? const SellerReportSummaryDto();
     final rawTransactions =
         transactionsRes.dataOrNull ?? const <SellerTransactionDto>[];
-    final rawInvoices = invoicesRes.dataOrNull ?? const <SellerInvoiceDto>[];
-    final rawOrders = ordersRes.dataOrNull ?? const <UserOrderSummaryDto>[];
 
-    final sellerEntries = _buildSellerEntries(rawTransactions, rawInvoices);
-    final displayTransactions = sellerEntries.isNotEmpty
-        ? sellerEntries.map((e) => e.item).toList()
-        : _buildOrderEntries(rawOrders);
+    final sellerEntries = _buildSellerEntries(rawTransactions);
+    final displayTransactions = sellerEntries.map((e) => e.item).toList();
 
     final double computedCreditSum = sellerEntries
         .where((e) => e.item.type == TransactionType.credit)
@@ -206,14 +190,26 @@ class HttpWalletRepository implements WalletRepository {
         ? totalSummary.pendingAmount
         : computedPendingSum;
 
-    final earningsPoints = _aggregateMonthlyPoints(sellerEntries);
+    final trend = _buildTrendPoints(sellerEntries);
 
     return WalletFeedData(
       availableBalance: totalEarned,
       pendingPayouts: pendingPayouts,
       totalEarned: totalEarned,
       monthlyRevenue: monthlyRevenue,
-      earningsPoints: earningsPoints,
+      totalTransactions: totalSummary.totalCount > 0
+          ? totalSummary.totalCount
+          : sellerEntries.length,
+      totalSalesTransactions: totalSummary.totalSalesTransactions,
+      totalRentalTransactions: totalSummary.totalRentalTransactions,
+      booksSold: totalSummary.booksSold,
+      booksRented: totalSummary.booksRented,
+      revenueBeforeGst: totalSummary.revenueBeforeGst,
+      gstAmount: totalSummary.gstAmount,
+      salesRevenue: salesSummary.totalAmount,
+      rentalRevenue: rentalsSummary.totalAmount,
+      earningsTrendSubtitle: trend.subtitle,
+      earningsPoints: trend.points,
       isBankLinked: false,
       transactions: displayTransactions,
     );
@@ -235,156 +231,120 @@ class HttpWalletRepository implements WalletRepository {
 
   List<_DatedCredit> _buildSellerEntries(
     List<SellerTransactionDto> transactions,
-    List<SellerInvoiceDto> invoices,
   ) {
-    if (transactions.isNotEmpty) {
-      final sorted = [...transactions]
-        ..sort((a, b) => (b.date ?? DateTime.fromMillisecondsSinceEpoch(0))
-            .compareTo(a.date ?? DateTime.fromMillisecondsSinceEpoch(0)));
+    if (transactions.isEmpty) return const [];
 
-      return List.generate(sorted.length, (index) {
-        final dto = sorted[index];
-        final type = _resolveTransactionType(dto.status, dto.type);
-        final category = _resolveCategory(dto.type, dto.title);
-        final amountAbs = dto.amount.abs();
-        final isDebit = _isDebit(dto.type, dto.amount);
-        final sign = isDebit ? '-' : '+';
-
-        return _DatedCredit(
-          date: dto.date,
-          amount: amountAbs,
-          item: WalletTransactionItem(
-            id: dto.id.isNotEmpty ? dto.id : 'txn_$index',
-            title: dto.title,
-            date: _formatDate(dto.date),
-            status: dto.status.isNotEmpty
-                ? dto.status
-                : (type == TransactionType.processing
-                    ? 'Processing'
-                    : 'Completed'),
-            amount: '$sign${AppFormatters.rupeeSymbol}${amountAbs.toStringAsFixed(2)}',
-            type: type,
-            category: category,
-            invoiceOrderId: dto.orderId,
-            isSellerInvoice: dto.orderId != null,
-          ),
-        );
-      });
-    }
-
-    if (invoices.isNotEmpty) {
-      final sorted = [...invoices]
-        ..sort((a, b) =>
-            (b.invoiceDate ?? DateTime.fromMillisecondsSinceEpoch(0)).compareTo(
-                a.invoiceDate ?? DateTime.fromMillisecondsSinceEpoch(0)));
-
-      return List.generate(sorted.length, (index) {
-        final inv = sorted[index];
-        final amountAbs = inv.totalAmount.abs();
-        final label = inv.invoiceNo?.isNotEmpty == true
-            ? 'Invoice ${inv.invoiceNo}'
-            : 'Order #${inv.orderId}';
-        final rawStatus = (inv.orderStatus?.trim().isNotEmpty == true
-                ? inv.orderStatus
-                : inv.paymentStatus)
-            ?.trim() ??
-            '';
-        final type = _resolveTransactionType(rawStatus, null);
-        final statusLabel = rawStatus.isNotEmpty
-            ? rawStatus
-            : (type == TransactionType.processing ? 'Processing' : 'Completed');
-        final prefix = type == TransactionType.credit ? '+' : '';
-
-        return _DatedCredit(
-          date: inv.invoiceDate,
-          amount: amountAbs,
-          item: WalletTransactionItem(
-            id: inv.orderNo?.trim().isNotEmpty == true
-                ? inv.orderNo!.trim()
-                : 'inv_${inv.orderId}_$index',
-            title: label,
-            date: _formatDate(inv.invoiceDate),
-            status: statusLabel,
-            amount:
-                '$prefix${AppFormatters.rupeeSymbol}${amountAbs.toStringAsFixed(2)}',
-            type: type,
-            category: TransactionCategory.other,
-            invoiceOrderId: inv.orderId > 0 ? inv.orderId : null,
-            isSellerInvoice: true,
-          ),
-        );
-      });
-    }
-
-    return const [];
-  }
-
-  List<WalletTransactionItem> _buildOrderEntries(
-    List<UserOrderSummaryDto> orders,
-  ) {
-    final sorted = [...orders]
-      ..sort((a, b) => (b.orderDate ?? DateTime.fromMillisecondsSinceEpoch(0))
-          .compareTo(a.orderDate ?? DateTime.fromMillisecondsSinceEpoch(0)));
+    final sorted = [...transactions]
+      ..sort((a, b) => (b.date ?? DateTime.fromMillisecondsSinceEpoch(0))
+          .compareTo(a.date ?? DateTime.fromMillisecondsSinceEpoch(0)));
 
     return List.generate(sorted.length, (index) {
-      final order = sorted[index];
-      final status = (order.status ?? '').trim();
-      final isPending = status.toLowerCase().contains('pending') ||
-          status.toLowerCase().contains('processing');
-      final amountAbs = order.totalAmount.abs();
-      final itemSuffix =
-          order.totalItems > 1 ? ' (${order.totalItems} items)' : '';
+      final dto = sorted[index];
+      final type = _resolveTransactionType(dto.status, dto.type);
+      final category = _resolveCategory(dto.type, dto.title);
+      final amountAbs = dto.amount.abs();
+      final isDebit = _isDebit(dto.type, dto.amount);
+      final sign = isDebit ? '-' : '+';
 
-      return WalletTransactionItem(
-        id: order.orderNo.isNotEmpty ? order.orderNo : 'order_$index',
-        title: order.orderNo.isNotEmpty
-            ? 'Order #${order.orderNo}$itemSuffix'
-            : 'Book Order$itemSuffix',
-        date: _formatDate(order.orderDate),
-        status: status.isNotEmpty ? status : 'Recorded',
-        amount: '${AppFormatters.rupeeSymbol}${amountAbs.toStringAsFixed(2)}',
-        type:
-            isPending ? TransactionType.processing : TransactionType.credit,
-        category: TransactionCategory.other,
-        invoiceOrderId: order.orderId,
-        isSellerInvoice: false,
+      return _DatedCredit(
+        date: dto.date,
+        amount: amountAbs,
+        item: WalletTransactionItem(
+          id: dto.id.isNotEmpty ? dto.id : 'txn_$index',
+          title: dto.title,
+          date: _formatDate(dto.date),
+          status: dto.status.isNotEmpty
+              ? dto.status
+              : (type == TransactionType.processing
+                  ? 'Processing'
+                  : 'Completed'),
+          amount: '$sign${AppFormatters.rupeeSymbol}${amountAbs.toStringAsFixed(2)}',
+          type: type,
+          category: category,
+          invoiceOrderId: dto.orderId,
+          isSellerInvoice: dto.orderId != null,
+          paymentStatus: dto.paymentStatus,
+          paymentMode: dto.paymentMode,
+          quantity: dto.quantity,
+        ),
       );
     });
   }
 
-  List<EarningsDataPoint> _aggregateMonthlyPoints(List<_DatedCredit> entries) {
-    final Map<String, ({DateTime sortKey, double total})> buckets = {};
+  ({List<EarningsDataPoint> points, String subtitle}) _buildTrendPoints(
+    List<_DatedCredit> entries,
+  ) {
+    final Map<String, ({DateTime sortKey, double total})> monthBuckets = {};
+    final List<_DatedCredit> datedCredits = [];
 
     for (final entry in entries) {
       if (entry.date == null || entry.item.type != TransactionType.credit) {
         continue;
       }
-      final dt = entry.date!;
-      final key = '${dt.year}-${dt.month.toString().padLeft(2, '0')}';
-      final existing = buckets[key];
-      buckets[key] = (
-        sortKey: DateTime.utc(dt.year, dt.month, 1),
+      datedCredits.add(entry);
+      final local = entry.date!.toLocal();
+      final key = '${local.year}-${local.month.toString().padLeft(2, '0')}';
+      final existing = monthBuckets[key];
+      monthBuckets[key] = (
+        sortKey: DateTime(local.year, local.month, 1),
         total: (existing?.total ?? 0.0) + entry.amount,
       );
     }
 
-    if (buckets.isEmpty) return const [];
+    if (datedCredits.isEmpty) {
+      return (points: const [], subtitle: '');
+    }
 
-    final sortedKeys = buckets.entries.toList()
+    if (monthBuckets.length >= 2) {
+      final sorted = monthBuckets.entries.toList()
+        ..sort((a, b) => a.value.sortKey.compareTo(b.value.sortKey));
+      final recent =
+          sorted.length > 6 ? sorted.sublist(sorted.length - 6) : sorted;
+      return (
+        points: recent
+            .map(
+              (entry) => EarningsDataPoint(
+                label: _shortMonths[entry.value.sortKey.month - 1],
+                amount: entry.value.total,
+              ),
+            )
+            .toList(),
+        subtitle: 'Recent Months',
+      );
+    }
+
+    // Single calendar month: fall back to daily buckets so the trend stays informative.
+    final Map<String, ({DateTime sortKey, double total})> dayBuckets = {};
+    for (final entry in datedCredits) {
+      final local = entry.date!.toLocal();
+      final key =
+          '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
+      final existing = dayBuckets[key];
+      dayBuckets[key] = (
+        sortKey: DateTime(local.year, local.month, local.day),
+        total: (existing?.total ?? 0.0) + entry.amount,
+      );
+    }
+
+    final sortedDays = dayBuckets.entries.toList()
       ..sort((a, b) => a.value.sortKey.compareTo(b.value.sortKey));
+    final recentDays = sortedDays.length > 7
+        ? sortedDays.sublist(sortedDays.length - 7)
+        : sortedDays;
 
-    final recent = sortedKeys.length > 6
-        ? sortedKeys.sublist(sortedKeys.length - 6)
-        : sortedKeys;
-
-    return recent
-        .map(
-          (entry) => EarningsDataPoint(
-            label: _shortMonths[entry.value.sortKey.month - 1],
-            amount: entry.value.total,
-          ),
-        )
-        .toList();
+    return (
+      points: recentDays
+          .map(
+            (entry) => EarningsDataPoint(
+              label:
+                  '${entry.value.sortKey.day.toString().padLeft(2, '0')} '
+                  '${_shortMonths[entry.value.sortKey.month - 1]}',
+              amount: entry.value.total,
+            ),
+          )
+          .toList(),
+      subtitle: 'By Date',
+    );
   }
 
   TransactionType _resolveTransactionType(String status, String? type) {

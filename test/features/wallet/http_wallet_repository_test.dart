@@ -169,7 +169,13 @@ void main() {
       expect(feed.transactions[2].id, 't1');
       expect(feed.transactions[2].category, TransactionCategory.bookRental);
 
-      // Chart aggregates only dated credit entries
+      // Verify neither userOrders nor sellerInvoices is called.
+      final paths = adapter.requests.map((r) => r.path).toList();
+      expect(paths, isNot(contains(ApiEndpoints.userOrders)));
+      expect(paths, isNot(contains(ApiEndpoints.sellerInvoices)));
+
+      // Chart aggregates only dated credit entries across multiple months
+      expect(feed.earningsTrendSubtitle, 'Recent Months');
       expect(feed.earningsPoints.length, 2);
       expect(feed.earningsPoints[0].label, 'Aug');
       expect(feed.earningsPoints[0].amount, 240.0);
@@ -177,7 +183,8 @@ void main() {
       expect(feed.earningsPoints[1].amount, 400.0);
     });
 
-    test('falls back to Seller/Invoice & Rentals/Sales when transactions list empty',
+    test(
+        'uses Rentals/Sales for totals and keeps transactions empty when SellerReport/Transactions is empty',
         () async {
       apiClient.setAuthToken('jwt_seller_2');
 
@@ -203,6 +210,18 @@ void main() {
           },
         ],
       });
+      adapter.on(ApiEndpoints.userOrders, body: {
+        'statusCode': 200,
+        'data': [
+          {
+            'orderNo': 'ORD-99',
+            'orderDate': '2026-09-02T09:00:00Z',
+            'totalAmount': 650.0,
+            'status': 'Delivered',
+            'totalItems': 1,
+          },
+        ],
+      });
 
       final repo = HttpWalletRepository(
         apiClient,
@@ -213,33 +232,56 @@ void main() {
 
       expect(payoutsData.totalEarned, 1000.0);
       expect(payoutsData.balance, 1000.0);
-      expect(payoutsData.monthlyRevenue, 650.0);
+      expect(payoutsData.monthlyRevenue, 0.0);
       expect(payoutsData.isBankLinked, isFalse);
-      expect(payoutsData.transactions.length, 1);
-      expect(payoutsData.transactions.first.title, 'Invoice INV-0099');
-      expect(payoutsData.transactions.first.amount, '+₹650.00');
+      expect(payoutsData.transactions, isEmpty);
+
+      final paths = adapter.requests.map((r) => r.path).toList();
+      expect(paths, isNot(contains(ApiEndpoints.userOrders)));
+      expect(paths, isNot(contains(ApiEndpoints.sellerInvoices)));
     });
 
-    test('parses live PascalCase SellerReport/Transactions and Sales rows',
+    test('parses live PascalCase Revenue stats, single-month daily trend, and COD metadata',
         () async {
       apiClient.setAuthToken('jwt_seller_tx_live');
 
       adapter.on(ApiEndpoints.sellerRevenue, body: {
         'statusCode': 200,
         'data': {
-          'TotalTransactions': 1,
-          'TotalRevenue': 19.0,
+          'TotalTransactions': 2,
+          'TotalSalesTransactions': 2,
+          'TotalRentalTransactions': 0,
+          'BooksSold': 10,
+          'BooksRented': 0,
+          'RevenueBeforeGST': 190.0,
+          'GSTAmount': 0.0,
+          'TotalRevenue': 190.0,
         },
       });
       adapter.on(ApiEndpoints.sellerSales, body: {
         'statusCode': 200,
         'data': [
+          {'OrderId': 1173, 'TotalAmount': 171.0},
           {'OrderId': 1162, 'TotalAmount': 19.0},
         ],
       });
       adapter.on(ApiEndpoints.sellerTransactions, body: {
         'statusCode': 200,
         'data': [
+          {
+            'OrderItemId': 1214,
+            'OrderId': 1173,
+            'OrderNo': 'ORD-20261226-C5A25B',
+            'ScrollNo': 'TXN26122647248C',
+            'TransactionDate': '2026-12-26T21:01:36.943',
+            'Title': 'Abdul Kalam',
+            'TransactionType': 'Purchase',
+            'Quantity': 9,
+            'TotalAmount': 171.00,
+            'PaymentStatus': 'Pending',
+            'PaymentMode': 'Cash On Delivery',
+            'OrderStatus': 'Confirmed',
+          },
           {
             'OrderItemId': 1199,
             'OrderId': 1162,
@@ -248,6 +290,7 @@ void main() {
             'TransactionDate': '2026-12-20T21:02:46.683',
             'Title': 'Abdul Kalam',
             'TransactionType': 'Purchase',
+            'Quantity': 1,
             'TotalAmount': 19.00,
             'PaymentStatus': 'Pending',
             'PaymentMode': 'Cash On Delivery',
@@ -259,18 +302,40 @@ void main() {
       final repo = HttpWalletRepository(apiClient);
       final feed = await repo.getWalletFeed();
 
-      expect(feed.totalEarned, 19.0);
-      expect(feed.transactions.length, 1);
+      expect(feed.totalEarned, 190.0);
+      expect(feed.totalTransactions, 2);
+      expect(feed.totalSalesTransactions, 2);
+      expect(feed.totalRentalTransactions, 0);
+      expect(feed.booksSold, 10);
+      expect(feed.booksRented, 0);
+      expect(feed.revenueBeforeGst, 190.0);
+      expect(feed.gstAmount, 0.0);
+      expect(feed.salesRevenue, 190.0);
+      expect(feed.rentalRevenue, 0.0);
+      expect(feed.transactionsBreakdownLabel, '2 sales • 0 rentals');
+
+      // Single calendar month falls back to by-date trend points.
+      expect(feed.earningsTrendSubtitle, 'By Date');
+      expect(feed.earningsPoints.length, 2);
+      expect(feed.earningsPoints[0].label, '20 Dec');
+      expect(feed.earningsPoints[0].amount, 19.0);
+      expect(feed.earningsPoints[1].label, '26 Dec');
+      expect(feed.earningsPoints[1].amount, 171.0);
+
+      expect(feed.transactions.length, 2);
       final tx = feed.transactions.first;
-      expect(tx.id, 'ORD-20261220-B2E8DA');
+      expect(tx.id, 'ORD-20261226-C5A25B');
       expect(tx.title, 'Abdul Kalam');
-      expect(tx.amount, '+₹19.00');
+      expect(tx.amount, '+₹171.00');
       expect(tx.status, 'Confirmed');
-      expect(tx.invoiceOrderId, 1162);
+      expect(tx.paymentStatus, 'Pending');
+      expect(tx.paymentMode, 'Cash On Delivery');
+      expect(tx.quantity, 9);
+      expect(tx.invoiceOrderId, 1173);
       expect(tx.isSellerInvoice, isTrue);
     });
 
-    test('parses live Seller/Invoice sellerTotalAmount, status, and PascalCase Revenue',
+    test('does not fall back to Seller/Invoice when SellerReport/Transactions is empty',
         () async {
       apiClient.setAuthToken('jwt_seller_live');
 
@@ -308,17 +373,13 @@ void main() {
       final repo = HttpWalletRepository(apiClient);
       final feed = await repo.getWalletFeed();
 
-      expect(feed.transactions.length, 1);
-      final tx = feed.transactions.first;
-      expect(tx.id, 'ORD-20261208-8A6278');
-      expect(tx.title, 'Invoice INV-ORD-20261208-8A6278');
-      expect(tx.amount, '₹399.00');
-      expect(tx.status, 'Pending Payment');
-      expect(tx.type, TransactionType.processing);
-      expect(tx.invoiceOrderId, 1127);
-      expect(tx.isSellerInvoice, isTrue);
+      expect(feed.transactions, isEmpty);
       expect(feed.totalEarned, 0.0);
-      expect(feed.pendingPayouts, 399.0);
+      expect(feed.pendingPayouts, 0.0);
+      expect(
+        adapter.requests.map((r) => r.path),
+        isNot(contains(ApiEndpoints.sellerInvoices)),
+      );
     });
 
     test('parses PascalCase TotalRevenue from SellerReport/Revenue', () async {
@@ -349,7 +410,6 @@ void main() {
       adapter.onError(ApiEndpoints.sellerRentals, statusCode: 403);
       adapter.onError(ApiEndpoints.sellerSales, statusCode: 403);
       adapter.onError(ApiEndpoints.sellerTransactions, statusCode: 403);
-      adapter.onError(ApiEndpoints.sellerInvoices, statusCode: 403);
       adapter.on(ApiEndpoints.userOrders, body: {
         'statusCode': 200,
         'data': [
@@ -370,9 +430,11 @@ void main() {
       expect(feed.totalEarned, 0.0);
       expect(feed.monthlyRevenue, 0.0);
       expect(feed.earningsPoints, isEmpty);
-      expect(feed.transactions.length, 1);
-      expect(feed.transactions.first.title, 'Order #ORD-501');
-      expect(feed.transactions.first.amount, '₹180.00');
+      expect(feed.transactions, isEmpty);
+      expect(
+        adapter.requests.map((r) => r.path),
+        isNot(contains(ApiEndpoints.userOrders)),
+      );
     });
 
     test('throws ServerFailure (401) when unauthenticated or guest session',
@@ -401,8 +463,6 @@ void main() {
       adapter.onError(ApiEndpoints.sellerRentals, statusCode: 500);
       adapter.onError(ApiEndpoints.sellerSales, statusCode: 500);
       adapter.onError(ApiEndpoints.sellerTransactions, statusCode: 500);
-      adapter.onError(ApiEndpoints.sellerInvoices, statusCode: 500);
-      adapter.onError(ApiEndpoints.userOrders, statusCode: 500);
 
       final repo = HttpWalletRepository(apiClient);
 

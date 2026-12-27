@@ -10,7 +10,7 @@ import 'package:tknowage/core/theme/app_theme.dart';
 import 'package:tknowage/features/wallet/data/repositories/mock_wallet_repository.dart';
 import 'package:tknowage/features/wallet/data/repositories/wallet_repository_provider.dart';
 import 'package:tknowage/features/wallet/domain/models/wallet_feed_data.dart';
-import 'package:tknowage/features/wallet/domain/models/wallet_transaction_item.dart';
+import 'package:tknowage/features/wallet/domain/models/wallet_payouts_data.dart';
 import 'package:tknowage/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:tknowage/features/wallet/presentation/wallet_screen.dart';
 import 'package:tknowage/features/wallet/presentation/widgets/earnings_chart_section.dart';
@@ -102,16 +102,90 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WalletSummaryCard), findsOneWidget);
-      expect(find.text('Total Earnings'), findsOneWidget);
+      expect(find.text('Total Revenue'), findsOneWidget);
+      expect(find.text('Pending Payouts'), findsNothing);
+      expect(find.text('Total Earned'), findsNothing);
       expect(find.text('Withdraw Funds'), findsNothing);
       expect(find.text('Add Money'), findsNothing);
       expect(find.byTooltip('Payout Methods'), findsNothing);
       expect(find.byType(WalletQuickStatsSection), findsOneWidget);
+      expect(find.text('THIS MONTH'), findsOneWidget);
+      expect(find.text('TRANSACTIONS'), findsOneWidget);
+      expect(find.text('BOOKS SOLD'), findsOneWidget);
+      expect(find.text('BOOKS RENTED'), findsOneWidget);
+      expect(find.text('1 sale • 2 rentals'), findsOneWidget);
       expect(find.byType(EarningsChartSection), findsOneWidget);
+      expect(find.text('Recent Months'), findsOneWidget);
       expect(find.byType(WalletTransactionHistorySection), findsOneWidget);
       expect(find.byType(WalletSecurityCard), findsOneWidget);
       expect(find.text('₹2450.00'), findsOneWidget);
       expect(find.text('Rental Earnings - Atomic Habits'), findsOneWidget);
+    });
+
+    testWidgets(
+        'shows GST breakdown only when GST > 0 and renders By Date single-point chart & COD metadata',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final delayedRepo = DelayedWalletRepository();
+      await tester.pumpWidget(
+        createWalletScreenTestApp(repository: delayedRepo),
+      );
+      delayedRepo.completer.complete(
+        const WalletFeedData(
+          availableBalance: 236,
+          pendingPayouts: 0,
+          totalEarned: 236,
+          monthlyRevenue: 236,
+          totalTransactions: 1,
+          totalSalesTransactions: 1,
+          totalRentalTransactions: 0,
+          booksSold: 2,
+          booksRented: 0,
+          revenueBeforeGst: 200,
+          gstAmount: 36,
+          salesRevenue: 236,
+          rentalRevenue: 0,
+          earningsTrendSubtitle: 'By Date',
+          earningsPoints: [EarningsDataPoint(label: '26 Dec', amount: 236)],
+          transactions: [
+            WalletTransactionItem(
+              id: 'ORD-1173',
+              title: 'Abdul Kalam',
+              date: '26 Dec 2026',
+              status: 'Confirmed',
+              amount: '+₹236.00',
+              type: TransactionType.credit,
+              category: TransactionCategory.other,
+              paymentStatus: 'Pending',
+              paymentMode: 'Cash On Delivery',
+              quantity: 2,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Before GST: ₹200.00 • GST: ₹36.00'),
+        findsOneWidget,
+      );
+      expect(find.text('By Date'), findsOneWidget);
+      expect(find.text('26 Dec'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Abdul Kalam'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Abdul Kalam'));
+      await tester.pumpAndSettle();
+      expect(find.text('Payment Status'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('Payment Mode'), findsOneWidget);
+      expect(find.text('Cash On Delivery'), findsOneWidget);
+      expect(find.text('Quantity'), findsOneWidget);
+      expect(find.text('2'), findsWidgets);
     });
 
     testWidgets('renders error view on failure, and recovers when retry tapped',

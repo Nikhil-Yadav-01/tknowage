@@ -512,6 +512,45 @@ void main() {
       expect(states, isEmpty);
     });
 
+    test('getBillingProfile preserves real server 403 message and uses clear fallback when generic', () async {
+      final repo = HttpProfileRepository(apiClient);
+
+      adapter.onRequest = (options) async {
+        return _json(
+          {'statusCode': 403, 'message': 'GST billing requires Admin approval.'},
+          statusCode: 403,
+        );
+      };
+      await expectLater(
+        repo.getBillingProfile(),
+        throwsA(
+          isA<ServerFailure>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having(
+                (e) => e.message,
+                'message',
+                'GST billing requires Admin approval.',
+              ),
+        ),
+      );
+
+      adapter.onRequest = (options) async {
+        return _json({'statusCode': 403, 'message': 'Forbidden'}, statusCode: 403);
+      };
+      await expectLater(
+        repo.getBillingProfile(),
+        throwsA(
+          isA<ServerFailure>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having(
+                (e) => e.message,
+                'message',
+                contains('Access denied by server (403)'),
+              ),
+        ),
+      );
+    });
+
     test('getUserProfile resolves paid tier from /api/MembershipPurchase/my when ReaderDashboard returns Free', () async {
       adapter.onRequest = (options) async {
         switch (options.path) {

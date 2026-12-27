@@ -498,23 +498,36 @@ void main() {
       expect(spyShare.sharedTexts.single, contains('ALEX100'));
     });
 
-    testWidgets('Business & GST Billing visibility is gated by role and saves updates',
+    testWidgets('Business & GST Billing visibility is gated to Admin only and saves updates',
         (tester) async {
       tester.view.physicalSize = const Size(1200, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        createProfileScreenTestApp(repository: MockProfileRepository()),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Business & GST Billing'), findsNothing);
+      // Reader, Lister, Vendor, and Cafes must NOT see the Admin-only GST billing tile
+      for (final role in const [(1, 'Reader'), (2, 'Lister'), (4, 'Vendor'), (5, 'Cafes')]) {
+        final nonAdminRepo = _StaticProfileRepository(
+          MockProfileRepository.defaultProfile.copyWith(
+            roleId: role.$1,
+            roleName: role.$2,
+          ),
+        );
+        await tester.pumpWidget(
+          createProfileScreenTestApp(repository: nonAdminRepo),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Business & GST Billing'),
+          findsNothing,
+          reason: 'Role ${role.$2} (${role.$1}) gets 403 on /api/Gst/*',
+        );
+      }
 
-      final vendorRepo = _StaticProfileRepository(
-        MockProfileRepository.defaultProfile.copyWith(roleId: 4, roleName: 'Vendor'),
+      final adminRepo = _StaticProfileRepository(
+        MockProfileRepository.defaultProfile.copyWith(roleId: 3, roleName: 'Admin'),
       );
-      await tester.pumpWidget(createProfileScreenTestApp(repository: vendorRepo));
+      await tester.pumpWidget(createProfileScreenTestApp(repository: adminRepo));
       await tester.pumpAndSettle();
       expect(find.text('Business & GST Billing'), findsOneWidget);
 
@@ -524,7 +537,7 @@ void main() {
 
       await tester.tap(find.text('Save Billing Profile'));
       await tester.pumpAndSettle();
-      expect(vendorRepo.savedBilling?.businessName, 'Vendor Books');
+      expect(adminRepo.savedBilling?.businessName, 'Vendor Books');
     });
 
     testWidgets('EditProfileSheet supports gallery image pick, preview, removal, and save',

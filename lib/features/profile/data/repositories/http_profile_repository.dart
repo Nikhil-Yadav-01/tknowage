@@ -399,8 +399,16 @@ class HttpProfileRepository implements ProfileRepository {
           return const BillingProfile();
         }
         if (failure is ServerFailure && failure.statusCode == 403) {
-          throw const ValidationFailure(
-            'Business & GST billing is available for Lister, Vendor, and Cafe accounts.',
+          final serverMsg = failure.message.trim();
+          final lower = serverMsg.toLowerCase();
+          final isGeneric = serverMsg.isEmpty ||
+              lower == 'request failed' ||
+              lower.contains('forbidden');
+          throw ServerFailure(
+            isGeneric
+                ? 'Access denied by server (403) for Business & GST billing. Please ask the server team to verify role access for /api/Gst/billing-profile.'
+                : serverMsg,
+            403,
           );
         }
         throw failure;

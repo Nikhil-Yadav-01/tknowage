@@ -32,6 +32,9 @@ class WalletScreenTransaction {
   final TransactionCategory category;
   final int? invoiceOrderId;
   final bool isSellerInvoice;
+  final String? paymentStatus;
+  final String? paymentMode;
+  final int? quantity;
 
   const WalletScreenTransaction({
     this.id = '',
@@ -44,6 +47,9 @@ class WalletScreenTransaction {
     this.category = TransactionCategory.other,
     this.invoiceOrderId,
     this.isSellerInvoice = false,
+    this.paymentStatus,
+    this.paymentMode,
+    this.quantity,
   });
 
   bool get canDownloadInvoice {
@@ -85,6 +91,9 @@ extension WalletTransactionItemX on WalletTransactionItem {
       category: category,
       invoiceOrderId: invoiceOrderId,
       isSellerInvoice: isSellerInvoice,
+      paymentStatus: paymentStatus,
+      paymentMode: paymentMode,
+      quantity: quantity,
     );
   }
 

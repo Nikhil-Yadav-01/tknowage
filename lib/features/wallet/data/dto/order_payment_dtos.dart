@@ -187,6 +187,12 @@ class SellerReportSummaryDto {
   final double totalAmount;
   final double pendingAmount;
   final int totalCount;
+  final int totalSalesTransactions;
+  final int totalRentalTransactions;
+  final int booksSold;
+  final int booksRented;
+  final double revenueBeforeGst;
+  final double gstAmount;
   final DateTime? fromDate;
   final DateTime? toDate;
 
@@ -194,6 +200,12 @@ class SellerReportSummaryDto {
     this.totalAmount = 0.0,
     this.pendingAmount = 0.0,
     this.totalCount = 0,
+    this.totalSalesTransactions = 0,
+    this.totalRentalTransactions = 0,
+    this.booksSold = 0,
+    this.booksRented = 0,
+    this.revenueBeforeGst = 0.0,
+    this.gstAmount = 0.0,
     this.fromDate,
     this.toDate,
   });
@@ -202,6 +214,12 @@ class SellerReportSummaryDto {
     return SellerReportSummaryDto(
       totalAmount: _parseDouble(json['TotalRevenue']),
       totalCount: _parseInt(json['TotalTransactions']),
+      totalSalesTransactions: _parseInt(json['TotalSalesTransactions']),
+      totalRentalTransactions: _parseInt(json['TotalRentalTransactions']),
+      booksSold: _parseInt(json['BooksSold']),
+      booksRented: _parseInt(json['BooksRented']),
+      revenueBeforeGst: _parseDouble(json['RevenueBeforeGST']),
+      gstAmount: _parseDouble(json['GSTAmount']),
     );
   }
 
@@ -241,6 +259,9 @@ class SellerTransactionDto {
   final DateTime? date;
   final String status;
   final String? type;
+  final String? paymentStatus;
+  final String? paymentMode;
+  final int? quantity;
 
   const SellerTransactionDto({
     required this.id,
@@ -251,6 +272,9 @@ class SellerTransactionDto {
     this.date,
     this.status = '',
     this.type,
+    this.paymentStatus,
+    this.paymentMode,
+    this.quantity,
   });
 
   factory SellerTransactionDto.fromJson(Map<String, dynamic> json) {
@@ -267,6 +291,8 @@ class SellerTransactionDto {
     final dynamic rawDate = json['TransactionDate'];
     final String orderStatus = (json['OrderStatus'] ?? '').toString().trim();
     final String paymentStatus = (json['PaymentStatus'] ?? '').toString().trim();
+    final String paymentMode = (json['PaymentMode'] ?? '').toString().trim();
+    final int parsedQty = _parseInt(json['Quantity']);
 
     return SellerTransactionDto(
       id: rawId,
@@ -277,6 +303,9 @@ class SellerTransactionDto {
       date: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
       status: orderStatus.isNotEmpty ? orderStatus : paymentStatus,
       type: json['TransactionType']?.toString(),
+      paymentStatus: paymentStatus.isNotEmpty ? paymentStatus : null,
+      paymentMode: paymentMode.isNotEmpty ? paymentMode : null,
+      quantity: parsedQty > 0 ? parsedQty : null,
     );
   }
 

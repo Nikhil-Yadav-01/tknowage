@@ -19,6 +19,7 @@ import 'package:tknowage/features/books/domain/models/purchased_book.dart';
 import 'package:tknowage/features/books/domain/models/wishlist_book.dart';
 import 'package:tknowage/features/books/domain/repositories/my_books_repository.dart';
 import 'package:tknowage/features/books/presentation/my_books_screen.dart';
+import 'package:tknowage/features/books/presentation/widgets/listed_book_details_sheet.dart';
 import 'package:tknowage/features/books/presentation/widgets/my_books_active_tab.dart';
 import 'package:tknowage/features/books/presentation/widgets/my_books_listed_tab.dart';
 import 'package:tknowage/features/books/presentation/widgets/my_books_loading_skeleton.dart';
@@ -315,10 +316,117 @@ void main() {
       await tester.tap(find.text('Listed'));
       await tester.pumpAndSettle();
 
+      // Card shows moderate data only: no rejection reason, no more-vert button
       expect(find.text('REJECTED'), findsOneWidget);
-      expect(find.text('Reason: not good condition'), findsOneWidget);
+      expect(find.text('Reason: not good condition'), findsNothing);
+      expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
       expect(find.text('BOOK LISTINGS'), findsOneWidget);
       expect(find.text('ACTIVE LISTINGS'), findsNothing);
+
+      // Tapping the card opens the full details bottom sheet with rejection reason & actions
+      await tester.tap(find.text('QA Book'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ListedBookDetailsSheet), findsOneWidget);
+      expect(find.text('Reason: not good condition'), findsOneWidget);
+      expect(find.text('Edit Listing'), findsOneWidget);
+      expect(find.text('View Book Page'), findsOneWidget);
+      expect(find.text('Remove Listing'), findsOneWidget);
+    });
+
+    testWidgets('Listed card shows conditional type/author/price fields and sheet reveals full details',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final delayedRepo = DelayedMyBooksRepository();
+      await tester.pumpWidget(
+        createMyBooksScreenTestApp(repository: delayedRepo),
+      );
+      delayedRepo.completer.complete(
+        const MyBooksFeedData(
+          activeBooks: [],
+          listedBooks: [
+            ListedBook(
+              listingId: 601,
+              title: 'Dune',
+              author: 'Frank Herbert',
+              location: 'Agra, UP',
+              status: 'Available',
+              earned: '₹750',
+              imageUrl: '',
+              type: ListingStatus.available,
+              price: 499,
+              rentPerDay: 25,
+              listingTypeId: 3,
+              listingTypeName: 'SaleAndRent',
+              condition: 'New',
+              stockQuantity: 4,
+              isOnlineAvailable: true,
+              isPhysicalAvailable: true,
+            ),
+            ListedBook(
+              listingId: 602,
+              title: 'Rent Only Book',
+              location: '',
+              status: 'Available',
+              earned: '₹120',
+              imageUrl: '',
+              type: ListingStatus.available,
+              price: 300, // Must stay hidden because listingTypeId == 2
+              rentPerDay: 15,
+              listingTypeId: 2,
+            ),
+            ListedBook(
+              listingId: 603,
+              title: 'Sale Only Book',
+              location: '',
+              status: 'Available',
+              earned: '₹500',
+              imageUrl: '',
+              type: ListingStatus.available,
+              price: 500,
+              rentPerDay: 20, // Must stay hidden because listingTypeId == 1
+              listingTypeId: 1,
+            ),
+          ],
+          purchasedBooks: [],
+          historyBooks: [],
+          wishlistBooks: [],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Listed'));
+      await tester.pumpAndSettle();
+
+      // Sale & Rent card shows both prices, author, and type pill
+      expect(find.text('SALE & RENT'), findsOneWidget);
+      expect(find.text('by Frank Herbert'), findsOneWidget);
+      expect(find.textContaining('Sale: ₹499'), findsOneWidget);
+      expect(find.textContaining('Rent: ₹25/day'), findsOneWidget);
+
+      // Rent-only hides Sale: even if price is populated
+      expect(find.textContaining('Sale: ₹300'), findsNothing);
+      expect(find.textContaining('Rent: ₹15/day'), findsOneWidget);
+
+      // Sale-only hides Rent: even if rentPerDay is populated
+      expect(find.textContaining('Sale: ₹500'), findsOneWidget);
+      expect(find.textContaining('Rent: ₹20/day'), findsNothing);
+
+      // Condition, stock, and availability are inside the details sheet, not on the card
+      expect(find.text('Online & Physical'), findsNothing);
+      await tester.tap(find.text('Dune'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ListedBookDetailsSheet), findsOneWidget);
+      expect(find.text('#601'), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('Online & Physical'), findsOneWidget);
+      expect(find.text('Agra, UP'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('switching to Listed tab renders ListedTab and FAB', (tester) async {

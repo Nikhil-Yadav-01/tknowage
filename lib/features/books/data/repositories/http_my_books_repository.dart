@@ -91,11 +91,13 @@ class HttpMyBooksRepository implements MyBooksRepository {
     final rentTrackingFuture =
         RentRequestOrderHelper(_apiClient).fetchByOrderNoOptional();
     final listedFuture = _fetchListedDtos();
+    final earningsFuture = _fetchEarningsByListingId();
     final wishlistFuture = _fetchWishlistDtos();
 
     final rawOrderItems = await ordersFuture;
     final rentTrackingByOrderNo = await rentTrackingFuture;
     final listedDtos = await listedFuture;
+    final earningsByListingId = await earningsFuture;
     final rawWishlistDtos = await wishlistFuture;
 
     final mergedOrderItems = _mergeRentTracking(
@@ -146,7 +148,9 @@ class HttpMyBooksRepository implements MyBooksRepository {
       }
     }
 
-    final listedBooks = listedDtos.map(_mapToListedBook).toList();
+    final listedBooks = listedDtos
+        .map((dto) => _mapToListedBook(dto, earningsByListingId))
+        .toList();
 
     final wishlistBooks = wishlistDtos.map(_mapToWishlistBook).toList();
 
@@ -586,6 +590,39 @@ class HttpMyBooksRepository implements MyBooksRepository {
     );
   }
 
+  Future<Map<int, double>> _fetchEarningsByListingId() async {
+    final result = await _apiClient.get<List<Map<String, dynamic>>>(
+      endpoint: ApiEndpoints.sellerTransactions,
+      parser: (data) => _extractList(
+        data,
+        keys: const ['transactions', 'items', 'records', 'data'],
+      ),
+    );
+
+    return result.fold(
+      onSuccess: (rows) {
+        final totals = <int, double>{};
+        for (final row in rows) {
+          final rawListingId = row['ListingId'] ?? row['listingId'];
+          final rawAmount = row['TotalAmount'] ?? row['totalAmount'];
+          final listingId = rawListingId is num
+              ? rawListingId.toInt()
+              : int.tryParse(rawListingId?.toString() ?? '') ?? 0;
+          final amount = rawAmount is num
+              ? rawAmount.toDouble()
+              : double.tryParse(rawAmount?.toString() ?? '') ?? 0.0;
+          if (listingId > 0 && amount != 0.0) {
+            totals[listingId] = (totals[listingId] ?? 0.0) + amount;
+          }
+        }
+        return totals;
+      },
+      // SellerReport endpoints return 403 for Reader accounts and are optional
+      // enrichment for Listed cards; never break My Books if unavailable.
+      onFailure: (_, _) => const <int, double>{},
+    );
+  }
+
   Future<List<WishlistItemDto>> _fetchWishlistDtos() async {
     final result = await _apiClient.get<List<WishlistItemDto>>(
       endpoint: ApiEndpoints.wishlistGet,
@@ -820,7 +857,10 @@ class HttpMyBooksRepository implements MyBooksRepository {
     );
   }
 
-  ListedBook _mapToListedBook(UserListedBookDto dto) {
+  ListedBook _mapToListedBook(
+    UserListedBookDto dto,
+    Map<int, double> earningsByListingId,
+  ) {
     final approvalLower = dto.approvalStatusName?.trim().toLowerCase() ?? '';
     final statusLower = dto.status?.trim().toLowerCase() ?? '';
     final ListingStatus statusType;
@@ -858,23 +898,31 @@ class HttpMyBooksRepository implements MyBooksRepository {
             ? dto.location!
             : (dto.author.isNotEmpty ? 'By ${dto.author}' : ''));
 
+    final resolvedEarned =
+        earningsByListingId[dto.listingId] ?? dto.totalEarned;
+
     return ListedBook(
       listingId: dto.listingId,
       bookId: dto.bookId,
       title: dto.title,
+      author: dto.author.trim().isNotEmpty ? dto.author.trim() : null,
       location: locationLabel,
       status: statusLabel,
-      earned: '${AppFormatters.rupeeSymbol}${_formatCompactAmount(dto.totalEarned)}',
+      earned:
+          '${AppFormatters.rupeeSymbol}${_formatCompactAmount(resolvedEarned)}',
       imageUrl: dto.coverImage,
       type: statusType,
       price: dto.price,
       rentPerDay: dto.rentPerDay,
       listingTypeId: dto.listingTypeId,
+      listingTypeName: dto.listingTypeName,
       condition: dto.condition,
       stockQuantity: dto.stockQuantity,
       latitude: dto.latitude,
       longitude: dto.longitude,
       rejectionReason: dto.rejectionReason,
+      isOnlineAvailable: dto.isOnlineAvailable,
+      isPhysicalAvailable: dto.isPhysicalAvailable,
     );
   }
 

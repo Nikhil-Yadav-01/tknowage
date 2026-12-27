@@ -258,7 +258,7 @@ class GoRouterNavigationService implements AppNavigationService {
       _history.clear();
       go(context, AppRoutes.login);
     } else {
-      go(context, AppRoutes.login);
+      push(context, AppRoutes.login);
     }
   }
 

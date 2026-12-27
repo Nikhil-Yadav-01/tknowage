@@ -15,6 +15,9 @@ class WalletTransactionItem {
   final TransactionCategory category;
   final int? invoiceOrderId;
   final bool isSellerInvoice;
+  final String? paymentStatus;
+  final String? paymentMode;
+  final int? quantity;
 
   const WalletTransactionItem({
     required this.id,
@@ -26,6 +29,9 @@ class WalletTransactionItem {
     this.category = TransactionCategory.other,
     this.invoiceOrderId,
     this.isSellerInvoice = false,
+    this.paymentStatus,
+    this.paymentMode,
+    this.quantity,
   });
 
   WalletTransactionItem copyWith({
@@ -38,6 +44,9 @@ class WalletTransactionItem {
     TransactionCategory? category,
     int? invoiceOrderId,
     bool? isSellerInvoice,
+    String? paymentStatus,
+    String? paymentMode,
+    int? quantity,
   }) {
     return WalletTransactionItem(
       id: id ?? this.id,
@@ -49,6 +58,9 @@ class WalletTransactionItem {
       category: category ?? this.category,
       invoiceOrderId: invoiceOrderId ?? this.invoiceOrderId,
       isSellerInvoice: isSellerInvoice ?? this.isSellerInvoice,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paymentMode: paymentMode ?? this.paymentMode,
+      quantity: quantity ?? this.quantity,
     );
   }
 
@@ -62,6 +74,9 @@ class WalletTransactionItem {
     'category': category.name,
     if (invoiceOrderId != null) 'invoiceOrderId': invoiceOrderId,
     'isSellerInvoice': isSellerInvoice,
+    if (paymentStatus != null) 'paymentStatus': paymentStatus,
+    if (paymentMode != null) 'paymentMode': paymentMode,
+    if (quantity != null) 'quantity': quantity,
   };
 
   factory WalletTransactionItem.fromJson(Map<String, dynamic> json) =>
@@ -79,6 +94,9 @@ class WalletTransactionItem {
         ),
         invoiceOrderId: json['invoiceOrderId'] as int?,
         isSellerInvoice: json['isSellerInvoice'] as bool? ?? false,
+        paymentStatus: json['paymentStatus'] as String?,
+        paymentMode: json['paymentMode'] as String?,
+        quantity: json['quantity'] as int?,
       );
 
   @override
@@ -94,7 +112,10 @@ class WalletTransactionItem {
           type == other.type &&
           category == other.category &&
           invoiceOrderId == other.invoiceOrderId &&
-          isSellerInvoice == other.isSellerInvoice;
+          isSellerInvoice == other.isSellerInvoice &&
+          paymentStatus == other.paymentStatus &&
+          paymentMode == other.paymentMode &&
+          quantity == other.quantity;
 
   @override
   int get hashCode => Object.hash(
@@ -107,5 +128,8 @@ class WalletTransactionItem {
     category,
     invoiceOrderId,
     isSellerInvoice,
+    paymentStatus,
+    paymentMode,
+    quantity,
   );
 }
